@@ -54,4 +54,26 @@ describe('getProjectGroupTargetsByDevice', () => {
       { hostId: 'runtime:m1', available: false, groupChoices: ['Work M1 Max'] }
     ])
   })
+
+  it('treats equivalent spellings of a paired server as the same catalog', () => {
+    const sections = getProjectGroupTargetsByDevice({
+      groups: [group('wsl-work', 'Work', 'runtime:wsl:x')],
+      hostOrder: [],
+      ownerHostId: 'runtime:wsl%3Ax'
+    })
+    expect(sections.map(({ available }) => available)).toEqual([true])
+  })
+
+  it("lets an SSH project join this computer's groups, which share its catalog", () => {
+    const sections = getProjectGroupTargetsByDevice({
+      groups,
+      hostOrder,
+      ownerHostId: 'ssh:devbox'
+    })
+    expect(sections.map(({ hostId, available }) => ({ hostId, available }))).toEqual([
+      { hostId: 'local', available: true },
+      { hostId: 'runtime:m1', available: false },
+      { hostId: 'runtime:msi', available: false }
+    ])
+  })
 })
