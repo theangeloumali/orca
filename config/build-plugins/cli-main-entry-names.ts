@@ -7,7 +7,6 @@ export const CLI_MAIN_ENTRY_NAMES = [
   'agent-hooks/installation/managed-agent-hook-controls',
   'gitlab/projects/project-ref-parser',
   'orca-profiles/profile-index-store',
-  'claude-accounts/runtime-auth/keychain',
   // The CLI checks a relocated runtime socket dir before it sends the auth token.
   'daemon/endpoint/publication/daemon-socket-endpoint-path',
   'skills/bundled-skill-install/bundled-skill-local-host',
@@ -34,5 +33,7 @@ export const CLI_MAIN_ENTRY_NAMES = [
   'persistence/profile-state/legacy-json/profile-state-recovery',
   'startup/network-compatibility/http1-compatibility-marker',
   // The CLI's own app environment, so main-process hook removers can resolve profile paths.
-  'backend/node-service-environment'
+  'backend/node-service-environment',
+  // Vite defines ORCA_FORK_DEV_APP here; tsc-emitted CLI code never sees build defines.
+  'startup/dev-app/orca-dev-app'
 ] as const

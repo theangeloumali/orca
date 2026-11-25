@@ -13,6 +13,8 @@ const NODE_RUNTIME_INCLUDE = [
   'src/main/persistence*.test.ts',
   'src/main/sqlite/**/*.test.ts',
   'src/main/orca-profiles/**/*.test.ts',
+  // Copies real profile-state databases between a prod and an Orca Dev userData.
+  'src/main/startup/dev-app/orca-dev-profile-sync.test.ts',
   'src/main/managed-data-accounts/**/*.test.ts',
   'src/**/*.node-pty.test.ts',
   'src/**/node-pty-*.test.ts',
@@ -34,6 +36,11 @@ const NODE_RUNTIME_INCLUDE = [
   'src/main/native-chat/paste-files/native-chat-paste-files.test.ts',
   'src/main/native-chat/agent-session-journal/**/*.test.ts',
   'src/main/runtime/rpc/methods/structured-sessions/attachments/structured-agent-session-visual.test.ts',
+  // The check:changed slot queue is node:sqlite, which Bun does not provide.
+  'config/scripts/preflight/changed-checks/check-changed-slot.test.mjs',
+  'config/scripts/preflight/changed-checks/check-changed-slot-recovery.test.mjs',
+  'config/scripts/preflight/changed-checks/check-changed-slot-faults.test.mjs',
+  'config/scripts/preflight/changed-checks/check-changed-slot-degraded.test.mjs',
   // Bun on macOS fails its read-only directory case with ENOTEMPTY; Node passes it.
   ...(process.platform === 'darwin'
     ? ['config/scripts/worktree-storage/reclaim-worktree-generated-files.test.mjs']
