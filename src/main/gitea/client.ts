@@ -30,11 +30,15 @@ type RequestOptions = {
   allowNotFound?: boolean
 }
 
-function authHeaders(token: string | null): Record<string, string> {
+export function authHeaders(token: string | null): Record<string, string> {
   return token ? { Authorization: `token ${token}` } : {}
 }
 
-function apiUrl(baseUrl: string, path: string, searchParams?: RequestOptions['searchParams']): URL {
+export function apiUrl(
+  baseUrl: string,
+  path: string,
+  searchParams?: RequestOptions['searchParams']
+): URL {
   const url = new URL(`${baseUrl.replace(/\/+$/, '')}${path}`)
   if (searchParams) {
     for (const [key, value] of Object.entries(searchParams)) {

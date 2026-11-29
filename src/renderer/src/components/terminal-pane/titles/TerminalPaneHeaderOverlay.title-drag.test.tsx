@@ -136,6 +136,34 @@ describe('TerminalPaneHeaderOverlay title drag', () => {
     expect(screen.getByRole('textbox')).not.toBeNull()
   })
 
+  it.each(['pointerCancel', 'lostPointerCapture'] as const)(
+    'drops a press that ends in %s, so a later click still opens rename',
+    (endEvent) => {
+      render(<Harness />)
+      const target = title()
+      fireEvent.pointerDown(target, { button: 0, pointerId: 1, clientX: PRESS_X, clientY: 10 })
+      fireEvent.pointerMove(target, {
+        pointerId: 1,
+        clientX: PRESS_X + PANE_DRAG_THRESHOLD_PX,
+        clientY: 10
+      })
+      fireEvent[endEvent](target, { pointerId: 1 })
+      fireEvent.click(target, { detail: 0 })
+      expect(screen.getByRole('textbox')).not.toBeNull()
+    }
+  )
+
+  it('keeps rename closed when capture is released by the pointerup that ends a drag', () => {
+    render(<Harness />)
+    const target = title()
+    fireEvent.pointerDown(target, { button: 0, pointerId: 1, clientX: PRESS_X, clientY: 10 })
+    fireEvent.pointerMove(target, { pointerId: 1, clientX: PRESS_X + 40, clientY: 10 })
+    fireEvent.pointerUp(target, { pointerId: 1, clientX: PRESS_X + 40, clientY: 10 })
+    fireEvent.lostPointerCapture(target, { pointerId: 1 })
+    fireEvent.click(target, { clientX: PRESS_X + 40, clientY: 10, detail: 1 })
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
   it('keeps rename closed after a drag that comes back to where it started', () => {
     render(<Harness />)
     pressTitle(PRESS_X + 40, PRESS_X)

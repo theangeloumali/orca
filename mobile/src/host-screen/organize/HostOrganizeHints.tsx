@@ -1,7 +1,8 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { colors, radii, spacing } from '../../theme/mobile-theme'
-import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
+import { IDLE_PROJECT_THRESHOLD_DAYS } from '../../../../src/shared/project/catalog/idle-projects'
+import { radii, spacing, typography } from '../../theme/mobile-theme'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { useHostOrganizeHints } from './use-host-organize-hints'
 
 type OrganizeHints = ReturnType<typeof useHostOrganizeHints>
@@ -15,6 +16,7 @@ function HintCard(props: {
   onDismiss: () => void
 }) {
   const t = useMobileTranslation()
+  const colors = useMobileColors()
   return (
     <View
       style={{
@@ -26,10 +28,14 @@ function HintCard(props: {
         gap: spacing.xs
       }}
     >
-      <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: '600' }}>
+      <Text
+        style={{ color: colors.textPrimary, fontSize: typography.titleSize, fontWeight: '600' }}
+      >
         {props.title}
       </Text>
-      <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{props.body}</Text>
+      <Text style={{ color: colors.textSecondary, fontSize: typography.bodySize }}>
+        {props.body}
+      </Text>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm }}>
         <Pressable
           accessibilityRole="button"
@@ -37,7 +43,7 @@ function HintCard(props: {
           disabled={props.busy}
           style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md }}
         >
-          <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
+          <Text style={{ color: colors.textSecondary, fontSize: typography.bodySize }}>
             {t('hostScreen.organize.notNow', 'Not now')}
           </Text>
         </Pressable>
@@ -50,7 +56,9 @@ function HintCard(props: {
           {props.busy ? (
             <ActivityIndicator size="small" color={colors.textSecondary} />
           ) : (
-            <Text style={{ color: colors.accentBlue, fontSize: 14, fontWeight: '600' }}>
+            <Text
+              style={{ color: colors.accentBlue, fontSize: typography.bodySize, fontWeight: '600' }}
+            >
               {props.action}
             </Text>
           )}
@@ -62,7 +70,6 @@ function HintCard(props: {
 
 /** The fork desktop's tidy-up offers: archive idle projects, file projects by client. */
 export function HostOrganizeHints({ hints }: { hints: OrganizeHints }) {
-  useMobileColorScheme()
   const t = useMobileTranslation()
   const { idle, clients } = hints
   return (
@@ -71,10 +78,17 @@ export function HostOrganizeHints({ hints }: { hints: OrganizeHints }) {
         <HintCard
           title={
             idle.repos.length === 1
-              ? t('hostScreen.organize.idleTitle_one', '1 project idle for 30+ days')
-              : t('hostScreen.organize.idleTitle_other', '{{count}} projects idle for 30+ days', {
-                  count: idle.repos.length
+              ? t('hostScreen.organize.idleTitle_one', '1 project idle for {{days}}+ days', {
+                  days: IDLE_PROJECT_THRESHOLD_DAYS
                 })
+              : t(
+                  'hostScreen.organize.idleTitle_other',
+                  '{{count}} projects idle for {{days}}+ days',
+                  {
+                    count: idle.repos.length,
+                    days: IDLE_PROJECT_THRESHOLD_DAYS
+                  }
+                )
           }
           body={idle.repos.map((repo) => repo.displayName).join(', ')}
           action={t('hostScreen.organize.archive', 'Archive')}

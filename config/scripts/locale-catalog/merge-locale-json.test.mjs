@@ -1,10 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'vitest'
 
-import {
-  mergeLocaleCatalogs,
-  pruneToReference
-} from '../../../.github/scripts/merge-locale-json.mjs'
+import { mergeLocaleCatalogs, pruneToReference } from './merge-locale-json.mjs'
 
 test('drops a key upstream deleted when the fork left it unchanged', () => {
   const base = { a: 'A', gone: 'G' }
@@ -39,6 +36,42 @@ test('prunes translated keys the English reference no longer has', () => {
   const reference = { ns: { keep: 'K' }, top: 'T' }
   const catalog = { ns: { keep: 'k', gone: 'g' }, top: 't', extra: { x: 'x' } }
   assert.deepEqual(pruneToReference(catalog, reference), { ns: { keep: 'k' }, top: 't' })
+})
+
+test('keeps CLDR plural variants English lacks when the reference has that plural base', () => {
+  const reference = { ns: { item_one: '{{count}} item', item_other: '{{count}} items', solo: 'S' } }
+  const catalog = {
+    ns: {
+      item_one: 'u',
+      item_few: 'f',
+      item_many: 'm',
+      item_other: 'o',
+      solo_many: 'x',
+      stale_many: 'y'
+    }
+  }
+  assert.deepEqual(pruneToReference(catalog, reference, 'ru'), {
+    ns: { item_one: 'u', item_few: 'f', item_many: 'm', item_other: 'o' }
+  })
+})
+
+test('drops plural forms the locale does not use and keeps the ones it does', () => {
+  const reference = { item_one: '{{count}} item', item_other: '{{count}} items' }
+  assert.deepEqual(
+    pruneToReference({ item_one: 'e', item_few: 'w', item_other: 'n' }, reference, 'de'),
+    {
+      item_one: 'e',
+      item_other: 'n'
+    }
+  )
+  assert.deepEqual(
+    pruneToReference({ item_one: 'u', item_many: 'm', item_other: 'o' }, reference, 'es'),
+    {
+      item_one: 'u',
+      item_many: 'm',
+      item_other: 'o'
+    }
+  )
 })
 
 test('a translated catalog takes upstream wording for a key both sides have', () => {

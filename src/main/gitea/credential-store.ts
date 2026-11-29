@@ -2,6 +2,7 @@ import { inCredentialFileOrder, credentialFileExists } from '../credentials/cred
 import { mkdir, readFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import {
   CredentialDecryptionError,
   credentialFileHasContent,
@@ -52,15 +53,19 @@ function inStoreOrder<T>(run: () => Promise<T>): Promise<T> {
   return inCredentialFileOrder(`${getSecretPath()}.mutation`, run)
 }
 
-const requiredText = z.string().min(1)
+const requiredText = lazyZodSchema(() => z.string().min(1))
 // A wrong-typed display field reads as absent instead of discarding the whole file.
-const optionalText = requiredText.nullish().catch(null)
-const storedMetadataSchema = z.object({
-  baseUrl: requiredText,
-  account: optionalText,
-  updatedAt: optionalText
-})
-const storedSecretSchema = z.object({ token: requiredText, baseUrl: requiredText })
+const optionalText = lazyZodSchema(() => requiredText.nullish().catch(null))
+const storedMetadataSchema = lazyZodSchema(() =>
+  z.object({
+    baseUrl: requiredText,
+    account: optionalText,
+    updatedAt: optionalText
+  })
+)
+const storedSecretSchema = lazyZodSchema(() =>
+  z.object({ token: requiredText, baseUrl: requiredText })
+)
 
 async function readMetadataFromDisk(): Promise<GiteaStoredMetadata | null> {
   const path = getMetadataPath()

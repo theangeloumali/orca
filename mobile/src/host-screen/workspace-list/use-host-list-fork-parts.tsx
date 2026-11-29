@@ -65,6 +65,7 @@ export function useHostListForkParts(args: {
       return (
         <HostMachineSectionHeader
           machine={section.machine}
+          collapseKey={collapseKey}
           pending={pendingCollapseKeys.has(collapseKey)}
           onToggle={settings.toggleCollapsed}
           collapseAll={

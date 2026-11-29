@@ -3,12 +3,12 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { DisclosureChevron } from '../../components/list/DisclosureChevron'
 import { hexToRgba } from '../../../../src/shared/color/rgba-contrast'
-import { colors } from '../../theme/mobile-theme'
 import { ColorDot } from '../../components/feedback/ColorDot'
-import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { MachineSectionHeader } from '../../worktree/workspace-list/workspace-list-types'
-import { hostScreenStyles as styles } from '../host-screen-styles'
+import { hostScreenStylesSheet } from '../host-screen-styles'
 
 const MIN_TOUCH = 44
 
@@ -22,12 +22,14 @@ function tintBackground(color: string | null, percent: number): string | undefin
 /** One computer's header: color, name, workspace count and reachability; the first also folds them all. */
 export const HostMachineSectionHeader = memo(function HostMachineSectionHeader(props: {
   machine: MachineSectionHeader
+  collapseKey: string
   pending: boolean
   onToggle: (collapseKey: string) => void
   /** Only on the first machine header. */
   collapseAll: { allCollapsed: boolean; onPress: () => void } | null
 }) {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(hostScreenStylesSheet)
   const t = useMobileTranslation()
   const { machine } = props
   const railColor = machine.color ?? colors.textMuted
@@ -58,7 +60,7 @@ export const HostMachineSectionHeader = memo(function HostMachineSectionHeader(p
           { flex: 1, minHeight: MIN_TOUCH },
           pressed && { backgroundColor: colors.translucentFill }
         ]}
-        onPress={() => props.onToggle(`host:${machine.hostId}`)}
+        onPress={() => props.onToggle(props.collapseKey)}
       >
         <View style={styles.sectionChevron}>
           <DisclosureChevron expanded={!machine.collapsed} collapsedDeg={0} expandedDeg={90}>

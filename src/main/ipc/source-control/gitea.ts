@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
   connectGitea,
   disconnectGitea,
@@ -14,10 +15,13 @@ import {
 } from '../../../shared/gitea/gitea-credentials'
 
 // Caps keep an oversized renderer payload out of URL parsing and the keychain.
-const connectArgsSchema = z.object({
-  baseUrl: z.string().max(2048),
-  token: z.string().max(4096)
-}) satisfies z.ZodType<GiteaConnectArgs>
+const connectArgsSchema = lazyZodSchema(
+  () =>
+    z.object({
+      baseUrl: z.string().max(2048),
+      token: z.string().max(4096)
+    }) satisfies z.ZodType<GiteaConnectArgs>
+)
 
 export function registerGiteaHandlers(): void {
   ipcMain.handle('gitea:connect', async (_event, args: unknown): Promise<GiteaConnectResult> => {

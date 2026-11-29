@@ -1,18 +1,22 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
+import { apiUrl, authHeaders } from './client'
 
 type GiteaUserFailure = { ok: false; reason: 'rejected' | 'unreachable' | 'notGiteaServer' }
 
 export type GiteaUserResult = { ok: true; account: string | null } | GiteaUserFailure
 
-const accountField = z.string().min(1).optional().catch(undefined)
-const giteaUserSchema = z.object({
-  id: z.number().optional().catch(undefined),
-  login: accountField,
-  username: accountField,
-  full_name: accountField
-})
-const giteaVersionSchema = z.object({ version: z.string() })
+const accountField = lazyZodSchema(() => z.string().min(1).optional().catch(undefined))
+const giteaUserSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.number().optional().catch(undefined),
+    login: accountField,
+    username: accountField,
+    full_name: accountField
+  })
+)
+const giteaVersionSchema = lazyZodSchema(() => z.object({ version: z.string() }))
 
 const NOT_GITEA_SERVER: GiteaUserFailure = { ok: false, reason: 'notGiteaServer' }
 
@@ -27,9 +31,14 @@ function readJsonBody(response: Response): Promise<unknown> {
   return response.json().catch(() => undefined)
 }
 
-function getWithToken(url: string, token: string, signal: AbortSignal): Promise<Response> {
-  return fetch(url, {
-    headers: { Accept: 'application/json', Authorization: `token ${token}` },
+function getWithToken(
+  apiBaseUrl: string,
+  path: string,
+  token: string,
+  signal: AbortSignal
+): Promise<Response> {
+  return fetch(apiUrl(apiBaseUrl, path), {
+    headers: { Accept: 'application/json', ...authHeaders(token) },
     signal
   })
 }
@@ -40,7 +49,7 @@ async function verifyTokenByVersion(
   token: string,
   signal: AbortSignal
 ): Promise<GiteaUserResult> {
-  const response = await getWithToken(`${apiBaseUrl}/version`, token, signal)
+  const response = await getWithToken(apiBaseUrl, '/version', token, signal)
   if (!response.ok) {
     await cancelUnreadResponseBody(response)
     return failureForStatus(response.status)
@@ -67,7 +76,7 @@ export async function fetchGiteaUserResult(
 ): Promise<GiteaUserResult> {
   try {
     const signal = AbortSignal.timeout(timeoutMs)
-    const response = await getWithToken(`${apiBaseUrl}/user`, token, signal)
+    const response = await getWithToken(apiBaseUrl, '/user', token, signal)
     if (response.status === 403) {
       // Repo-scoped tokens lack read:user; Gitea names the missing scope in the 403 body.
       const refusedForScope = /scope/i.test(await response.text())
