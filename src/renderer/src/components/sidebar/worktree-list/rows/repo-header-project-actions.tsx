@@ -1,79 +1,33 @@
 import { useTranslation } from 'react-i18next'
 import React, { use, useState } from 'react'
 import { useRepoSshGate } from '@/lib/workspace/catalog/use-repo-ssh-gate'
-import {
-  Archive,
-  CircleX,
-  Ellipsis,
-  Eye,
-  FolderInput,
-  FolderTree,
-  Plus,
-  // `Shapes` is lucide-react's own export name; exempted in config/oxlint-anti-slop.json.
-  Shapes,
-  SlidersHorizontal,
-  Trash2
-} from 'lucide-react'
+import { Ellipsis, Plus } from 'lucide-react'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
-import { translate } from '@/i18n/i18n'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { getRepositoryIconSectionId } from '@/components/settings/repository/repository-settings-targets'
-import { WslMoveProjectMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
-import { WslMovedRepoUseHereMenuItem } from '@/components/wsl-move/WslMovedUseHereMenuItem'
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useTranslate } from '@/i18n/use-translate'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type {
   Repo,
   WorktreeVisibilityDefaults
 } from '../../../../../../shared/repository/repo-types'
-import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import '../../../../../../shared/worktree/visibility/ownership'
-import {
-  effectiveExternalWorktreeVisibility,
-  isLegacyRepoForExternalWorktreeVisibility
-} from '../../../../../../shared/worktree/visibility/external-worktree-visibility'
 import { REPO_HEADER_ACTION_BUTTON_CLASS } from './repo-header-action-button-class'
-import { GroupSelectedMenuItems } from './GroupSelectedMenuItems'
 import { ProjectHeaderSelectionActionsContext } from './project-header-selection-context'
-import { ProjectGroupTargetsByDevice } from './ProjectGroupTargetsByDevice'
-import { setProjectHidden } from '../../hidden-projects/set-project-hidden'
 import { getRepoHeaderCreateState } from './repo-header-create-state'
 import {
   handleRepoHeaderActionPointerDown,
-  stopRepoHeaderKeyboardToggle,
-  stopRepoHeaderMenuEvent
+  stopRepoHeaderKeyboardToggle
 } from './header-event-guards'
 
-function getWorktreeVisibilityMenuLabel(
-  repo: Repo,
-  visibilityDefaults?: WorktreeVisibilityDefaults,
-  t: Translate = translate
-): string {
-  const visibility = effectiveExternalWorktreeVisibility(
-    repo,
-    isLegacyRepoForExternalWorktreeVisibility(repo),
-    visibilityDefaults
-  )
-  return visibility === 'show'
-    ? t(
-        'auto.components.sidebar.repoHeaderProjectActions.hideNonOrcaWorktrees',
-        'Hide non-Orca worktrees'
-      )
-    : t(
-        'auto.components.sidebar.repoHeaderProjectActions.showHiddenWorktrees',
-        'Show hidden worktrees'
-      )
-}
+const LazyRepoHeaderProjectActionsMenuContent = lazyWithRetry(
+  () =>
+    import('./RepoHeaderProjectActionsMenuContent').then((module) => ({
+      default: module.RepoHeaderProjectActionsMenuContent
+    })),
+  { reloadKey: 'repo-header-project-actions-menu-content' }
+)
 
 export type RepoHeaderProjectActions = {
   getWorktreeVisibilityDefaults: (repo: Repo) => WorktreeVisibilityDefaults | undefined
@@ -105,15 +59,19 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
   const t = useTranslate()
   // Memoized: subscribe so a language change still repaints its labels.
   useTranslation()
+  const [open, setOpen] = useState(false)
+  const hasOpened = useLatchedOpen(open)
   const selectionActions = use(ProjectHeaderSelectionActionsContext)
   // Snapshot on open: clicking into the portaled menu clears the live selection.
   const [menuSelection, setMenuSelection] = useState<readonly Repo[] | null>(null)
   return (
     <DropdownMenu
       modal={false}
-      onOpenChange={(open) =>
-        setMenuSelection(open ? (selectionActions?.getMenuSelection(repo) ?? null) : null)
-      }
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        setMenuSelection(next ? (selectionActions?.getMenuSelection(repo) ?? null) : null)
+      }}
     >
       <Tooltip>
         <TooltipTrigger asChild>
@@ -141,93 +99,18 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
           {t('auto.components.sidebar.WorktreeList.2ef41bf9a7', 'Project actions')}
         </TooltipContent>
       </Tooltip>
-      <DropdownMenuContent
-        align="end"
-        side="bottom"
-        sideOffset={6}
-        // Why: Radix portals keep React bubbling through the project header; block menu events from arming row drag/collapse.
-        onPointerDown={stopRepoHeaderMenuEvent}
-        onMouseDown={stopRepoHeaderMenuEvent}
-        onPointerUp={stopRepoHeaderMenuEvent}
-        onMouseUp={stopRepoHeaderMenuEvent}
-        onClick={stopRepoHeaderMenuEvent}
-        onKeyDown={stopRepoHeaderMenuEvent}
-      >
-        <DropdownMenuItem onSelect={() => actions.onOpenRepoSettings(repo.id)}>
-          <SlidersHorizontal className="size-3.5" />
-          {t('auto.components.sidebar.WorktreeList.2cdffbc728', 'Project Settings')}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() => actions.onOpenRepoSettings(repo.id, getRepositoryIconSectionId(repo.id))}
-        >
-          <Shapes className="size-3.5" />
-          {t('auto.components.sidebar.WorktreeList.e82d3589a1', 'Change Project Icon')}
-        </DropdownMenuItem>
-        {isGitRepoKind(repo) ? (
-          <DropdownMenuItem onSelect={() => actions.onOpenWorktreeVisibility(repo)}>
-            <Eye className="size-3.5" />
-            {getWorktreeVisibilityMenuLabel(repo, actions.getWorktreeVisibilityDefaults(repo), t)}
-          </DropdownMenuItem>
-        ) : null}
-        <DropdownMenuItem onSelect={() => actions.onCreateGroupFromRepo(repo)}>
-          {/* Not FolderPlus: that now means "Add project" in the sidebar header above. */}
-          <FolderTree className="size-3.5" />
-          {t('auto.components.sidebar.WorktreeList.cbfd565f83', 'New group from project')}
-        </DropdownMenuItem>
-        {menuSelection ? (
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <FolderTree className="size-3.5" />
-              {t(
-                'auto.components.sidebar.projectSelection.groupCount',
-                'Group {{count}} selected…',
-                {
-                  count: menuSelection.length
-                }
-              )}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <GroupSelectedMenuItems repos={menuSelection} projectGroups={projectGroups} />
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        ) : null}
-        {projectGroups.length > 0 ? (
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <FolderInput className="size-3.5" />
-              {t('auto.components.sidebar.WorktreeList.4a08fb55f2', 'Move to group')}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <ProjectGroupTargetsByDevice
-                repo={repo}
-                projectGroups={projectGroups}
-                onSelect={(groupId) => actions.onMoveProjectToGroup(repo, groupId)}
-              />
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        ) : null}
-        {repo.projectGroupId ? (
-          <DropdownMenuItem onSelect={() => actions.onRemoveProjectFromGroup(repo)}>
-            <CircleX className="size-3.5" />
-            {t('auto.components.sidebar.WorktreeList.64e55f7f01', 'Remove from group')}
-          </DropdownMenuItem>
-        ) : null}
-        <WslMoveProjectMenuItem repo={repo} />
-        <WslMovedRepoUseHereMenuItem repo={repo} />
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() =>
-            void setProjectHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
-          }
-        >
-          <Archive className="size-3.5" />
-          {t('auto.components.sidebar.repoHeaderProjectActions.archive', 'Archive')}
-        </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onSelect={() => actions.onRemoveProject(repo)}>
-          <Trash2 className="size-3.5" />
-          {t('auto.components.sidebar.WorktreeList.c83968f87f', 'Remove Project')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
+      {hasOpened ? (
+        <React.Suspense fallback={null}>
+          <LazyRepoHeaderProjectActionsMenuContent
+            repo={repo}
+            hostRepos={hostRepos}
+            label={label}
+            projectGroups={projectGroups}
+            menuSelection={menuSelection}
+            actions={actions}
+          />
+        </React.Suspense>
+      ) : null}
     </DropdownMenu>
   )
 })

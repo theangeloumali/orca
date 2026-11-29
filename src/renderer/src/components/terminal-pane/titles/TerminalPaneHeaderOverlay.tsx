@@ -20,7 +20,8 @@ import { TerminalPaneHeaderDropSurface } from '../input/file-drop/TerminalPaneHe
 import { TerminalPaneResumeInChatButton } from '../chat/TerminalPaneResumeInChatButton'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import { NativeChatSettingsButton } from '../../native-chat/appearance/NativeChatSettingsButton'
-import { usePaneTitleTopRowHover } from './use-pane-title-top-row-hover'
+
+type TitlePress = { x: number; y: number; dragged: boolean; released: boolean }
 
 type TerminalPaneHeaderOverlayProps = {
   tabId: string
@@ -104,9 +105,7 @@ export default function TerminalPaneHeaderOverlay({
   onRenameBlur
 }: TerminalPaneHeaderOverlayProps): React.JSX.Element {
   const t = useTranslate()
-  const titlePressRef = useRef<{ x: number; y: number; dragged: boolean } | null>(null)
-  const layerRef = useRef<HTMLDivElement>(null)
-  usePaneTitleTopRowHover(layerRef)
+  const titlePressRef = useRef<TitlePress | null>(null)
   const recentImagesEnabled = useAppStore(
     (state) => state.settings?.terminalDroppedImagesPreview !== false
   )
@@ -192,7 +191,12 @@ export default function TerminalPaneHeaderOverlay({
                   type="button"
                   className="pane-title-text"
                   onPointerDown={(event) => {
-                    titlePressRef.current = { x: event.clientX, y: event.clientY, dragged: false }
+                    titlePressRef.current = {
+                      x: event.clientX,
+                      y: event.clientY,
+                      dragged: false,
+                      released: false
+                    }
                     if (paneCount > 1) {
                       onBeginPaneDrag(pane.id, event.currentTarget, event.nativeEvent)
                     }
@@ -206,6 +210,21 @@ export default function TerminalPaneHeaderOverlay({
                         PANE_DRAG_THRESHOLD_PX
                     ) {
                       press.dragged = true
+                    }
+                  }}
+                  onPointerUp={() => {
+                    if (titlePressRef.current) {
+                      titlePressRef.current.released = true
+                    }
+                  }}
+                  // A press the OS took away never gets its click, so it must not veto a later one.
+                  onPointerCancel={() => {
+                    titlePressRef.current = null
+                  }}
+                  // Capture is also released by the pointerup that ends a drag, before its click.
+                  onLostPointerCapture={() => {
+                    if (!titlePressRef.current?.released) {
+                      titlePressRef.current = null
                     }
                   }}
                   onClick={() => {
@@ -371,7 +390,6 @@ export default function TerminalPaneHeaderOverlay({
 
   return (
     <div
-      ref={layerRef}
       className="pane-title-overlay-layer"
       data-pane-title-surface={titleUsesLightSurface ? 'light' : 'dark'}
       style={{

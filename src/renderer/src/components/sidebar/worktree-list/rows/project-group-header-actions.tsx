@@ -1,27 +1,17 @@
-import React from 'react'
-import { Ellipsis, FolderPlus, Plus, RefreshCw } from 'lucide-react'
+import React, { useState } from 'react'
+import { Ellipsis, Plus } from 'lucide-react'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { getFolderWorkspacePathStatusDescription } from '@/lib/workspace/paths/folder-workspace-path-status'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { FolderWorkspacePathStatus } from '../../../../../../shared/folder-workspaces/folder-workspace-path-status'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import { getFolderProjectGroupRefreshHandler } from './project-group-folder-refresh'
-import { useProjectGroupAppearanceControls, type ShownGroupColor } from './appearance-controls'
-import { AppearanceMenuItems } from './AppearanceMenuItems'
-import { useOpenGroupColorDialog } from './GroupColorDialogHost'
-import { ProjectGroupMoveSubmenu } from './ProjectGroupMoveSubmenu'
-import { useRuntimeEnvironmentCapability } from '@/runtime/rpc/compatibility/use-runtime-environment-capability'
-import { PROJECT_GROUP_PARENT_UPDATE_RUNTIME_CAPABILITY } from '../../../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
+import type { ShownGroupColor } from './appearance-controls'
 import { REPO_HEADER_ACTION_BUTTON_CLASS } from './repo-header-action-button-class'
 import { SectionCollapseAllButton } from '../controls/SectionCollapseAllButton'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
@@ -35,9 +25,16 @@ import {
 } from './use-project-group-agent-activity-counts'
 import {
   handleRepoHeaderActionPointerDown,
-  stopRepoHeaderKeyboardToggle,
-  stopRepoHeaderMenuEvent
+  stopRepoHeaderKeyboardToggle
 } from './header-event-guards'
+
+const LazyProjectGroupHeaderMenuContent = lazyWithRetry(
+  () =>
+    import('./ProjectGroupHeaderMenuContent').then((module) => ({
+      default: module.ProjectGroupHeaderMenuContent
+    })),
+  { reloadKey: 'project-group-header-menu-content' }
+)
 
 export function ProjectGroupHeaderMenu({
   groupId,
@@ -72,19 +69,8 @@ export function ProjectGroupHeaderMenu({
   onMoveGroup?: (groupId: string, parentGroupId: string | null, hostId?: ExecutionHostId) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const onRefresh = getFolderProjectGroupRefreshHandler(projectGroup, onRefreshProjectGroup)
-  // Moving needs the server's parent-update capability (an older one drops parentGroupId and still
-  // reports success); creating a subgroup does not, since every server accepts a parent on create.
-  const runtimeEnvironmentId = hostId?.startsWith('runtime:')
-    ? hostId.slice('runtime:'.length)
-    : null
-  const remoteSupportsNesting = useRuntimeEnvironmentCapability(
-    runtimeEnvironmentId,
-    PROJECT_GROUP_PARENT_UPDATE_RUNTIME_CAPABILITY
-  )
-  const nestingSupported = runtimeEnvironmentId === null || remoteSupportsNesting
-  const appearance = useProjectGroupAppearanceControls(groupId, shownColor)
-  const openColorDialog = useOpenGroupColorDialog()
+  const [open, setOpen] = useState(false)
+  const hasOpened = useLatchedOpen(open)
   return (
     <>
       <ProjectGroupCollapseAllButton
@@ -93,7 +79,7 @@ export function ProjectGroupHeaderMenu({
         collapsedGroups={collapsedGroups}
         onToggleSubtree={onToggleSubtree}
       />
-      <DropdownMenu modal={false}>
+      <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
@@ -113,61 +99,23 @@ export function ProjectGroupHeaderMenu({
             <Ellipsis className="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          side="bottom"
-          sideOffset={6}
-          // Why: Radix portals keep React bubbling through the project header; block menu events from arming row drag/collapse.
-          onPointerDown={stopRepoHeaderMenuEvent}
-          onMouseDown={stopRepoHeaderMenuEvent}
-          onPointerUp={stopRepoHeaderMenuEvent}
-          onMouseUp={stopRepoHeaderMenuEvent}
-          onClick={stopRepoHeaderMenuEvent}
-          onKeyDown={stopRepoHeaderMenuEvent}
-        >
-          {onRefresh ? (
-            <DropdownMenuItem onSelect={onRefresh}>
-              <RefreshCw className="size-3.5" />
-              {t('auto.components.sidebar.WorktreeList.refreshProjectGroup', 'Refresh projects')}
-            </DropdownMenuItem>
-          ) : null}
-          {onCreateSubgroup ? (
-            <DropdownMenuItem onSelect={() => onCreateSubgroup(groupId, label, hostId)}>
-              <FolderPlus className="size-3.5" />
-              {t('auto.components.sidebar.WorktreeList.newSubgroup', 'New subgroup…')}
-            </DropdownMenuItem>
-          ) : null}
-          {onMoveGroup && projectGroups ? (
-            <ProjectGroupMoveSubmenu
+        {hasOpened ? (
+          <React.Suspense fallback={null}>
+            <LazyProjectGroupHeaderMenuContent
               groupId={groupId}
               hostId={hostId}
+              label={label}
+              projectGroup={projectGroup}
+              onRefreshProjectGroup={onRefreshProjectGroup}
+              onRename={onRename}
+              onDelete={onDelete}
+              shownColor={shownColor}
               projectGroups={projectGroups}
-              disabled={!nestingSupported}
-              onMove={onMoveGroup}
+              onCreateSubgroup={onCreateSubgroup}
+              onMoveGroup={onMoveGroup}
             />
-          ) : null}
-          <DropdownMenuSeparator />
-          <AppearanceMenuItems
-            controls={appearance}
-            swatchLabel={(color) =>
-              t(
-                'auto.components.sidebar.WorktreeList.groupColorSwatch',
-                'Use {{color}} for this group',
-                {
-                  color
-                }
-              )
-            }
-            onCustomColor={() => openColorDialog({ groupId, ...shownColor })}
-          />
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => onRename(groupId, label, hostId)}>
-            {t('auto.components.sidebar.WorktreeList.4d7b73658c', 'Rename group')}
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onSelect={() => onDelete(groupId, label, hostId)}>
-            {t('auto.components.sidebar.WorktreeList.902115cdbe', 'Delete group')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
+          </React.Suspense>
+        ) : null}
       </DropdownMenu>
     </>
   )

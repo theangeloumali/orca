@@ -1,10 +1,12 @@
 import { Text, View } from 'react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { colors } from '../../theme/mobile-theme'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { useThemedStyles } from '../../theme/themed-styles'
 import { ColorDot } from '../../components/feedback/ColorDot'
-import { hostScreenStyles as styles } from '../host-screen-styles'
+import { hostScreenStylesSheet } from '../host-screen-styles'
 
 function Badge({ color, count }: { color: string; count: number }) {
+  const styles = useThemedStyles(hostScreenStylesSheet)
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
       <ColorDot color={color} />
@@ -22,6 +24,7 @@ export function HostProjectActivityBadges({
   needsYou: number
 }) {
   const t = useMobileTranslation()
+  const colors = useMobileColors()
   if (working === 0 && needsYou === 0) {
     return null
   }

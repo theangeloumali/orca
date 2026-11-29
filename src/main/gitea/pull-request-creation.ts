@@ -13,7 +13,12 @@ import {
   requestHostedReviewJson
 } from '../source-control/hosted-review-api-request'
 import { readHostedPullRequestTemplate } from '../source-control/pull-request-template'
-import { getGiteaPullRequestForBranch, invalidateGiteaPullRequestScanForRepo } from './client'
+import {
+  apiUrl,
+  authHeaders,
+  getGiteaPullRequestForBranch,
+  invalidateGiteaPullRequestScanForRepo
+} from './client'
 import { mapGiteaPullRequest, type RawGiteaPullRequest } from './pull-request-mappers'
 import { getGiteaRepoRef, type GiteaRepoRef } from './repository-ref'
 import { hasGiteaCredentialForRepo, resolveGiteaAuthForRepo } from './resolve-auth'
@@ -24,17 +29,21 @@ import {
 
 const CREATE_REQUEST_TIMEOUT_MS = 60_000
 
+function repoRefFor(
+  repoPath: string,
+  connectionId: string | null,
+  options: HostedReviewExecutionOptions
+): Promise<GiteaRepoRef | null> {
+  return getGiteaRepoRef(repoPath, connectionId, getHostedReviewLocalGitOptions(options))
+}
+
 // Sidebar eligibility must avoid keychain prompts; creation validates the actual credential.
 export async function isGiteaReviewCreationAuthenticated(
   repoPath: string,
   executionHostId: ExecutionHostId,
   options: HostedReviewExecutionOptions = {}
 ): Promise<boolean> {
-  const repo = await getGiteaRepoRef(
-    repoPath,
-    hostedReviewSshConnectionId(executionHostId),
-    getHostedReviewLocalGitOptions(options)
-  )
+  const repo = await repoRefFor(repoPath, hostedReviewSshConnectionId(executionHostId), options)
   return repo !== null && hasGiteaCredentialForRepo(repo)
 }
 
@@ -76,7 +85,7 @@ function classifyCreateError(error: unknown): CreateHostedReviewResult {
       reason: 'existing_review'
     }
   }
-  if (error instanceof HostedReviewApiRequestError && error.timedOut) {
+  if (error instanceof HostedReviewApiRequestError && error.unconfirmed) {
     return {
       ok: false,
       code: 'unknown_completion',
@@ -104,21 +113,23 @@ function classifyCreateError(error: unknown): CreateHostedReviewResult {
 async function findExistingPullRequest(
   repoPath: string,
   head: string,
-  connectionId?: string | null
+  connectionId: string | null,
+  options: HostedReviewExecutionOptions
 ): Promise<{ number: number; url: string } | null> {
   // A create attempt may already have mutated the remote; discard pre-POST listings.
-  const repo = await getGiteaRepoRef(repoPath, connectionId)
+  const repo = await repoRefFor(repoPath, connectionId, options)
   if (repo) {
     await invalidateGiteaPullRequestScanForRepo(repo)
   }
-  const existing = await getGiteaPullRequestForBranch(repoPath, head, null, connectionId)
+  const existing = await getGiteaPullRequestForBranch(repoPath, head, null, connectionId, options)
   return existing ? { number: existing.number, url: existing.url } : null
 }
 
 export async function createGiteaPullRequest(
   repoPath: string,
   input: CreateHostedReviewInput,
-  executionHostId: ExecutionHostId
+  executionHostId: ExecutionHostId,
+  options: HostedReviewExecutionOptions = {}
 ): Promise<CreateHostedReviewResult> {
   if (input.provider !== 'gitea') {
     return {
@@ -132,7 +143,7 @@ export async function createGiteaPullRequest(
   // The Gitea REST calls run on this client; only the git reads under them are routed.
   const connectionId = hostedReviewSshConnectionId(executionHostId)
 
-  const repo = await getGiteaRepoRef(repoPath, connectionId)
+  const repo = await repoRefFor(repoPath, connectionId, options)
   if (!repo) {
     return {
       ok: false,
@@ -175,16 +186,15 @@ export async function createGiteaPullRequest(
   }
 
   const auth = await resolveGiteaAuthForRepo(repo)
-  const apiBaseUrl = (auth.apiBaseUrl ?? repo.apiBaseUrl).replace(/\/+$/, '')
   try {
     const raw = await requestHostedReviewJson<RawGiteaPullRequest>(
-      new URL(`${apiBaseUrl}/repos/${encodedRepoPath(repo)}/pulls`),
+      apiUrl(auth.apiBaseUrl ?? repo.apiBaseUrl, `/repos/${encodedRepoPath(repo)}/pulls`),
       {
         method: 'POST',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          ...(auth.token ? { Authorization: `token ${auth.token}` } : {})
+          ...authHeaders(auth.token)
         },
         body: JSON.stringify(requestBody)
       },
@@ -195,7 +205,9 @@ export async function createGiteaPullRequest(
       await invalidateGiteaPullRequestScanForRepo(repo)
       return { ok: true, number: created.number, url: created.url }
     }
-    const found = await findExistingPullRequest(repoPath, head, connectionId).catch(() => null)
+    const found = await findExistingPullRequest(repoPath, head, connectionId, options).catch(
+      () => null
+    )
     return found
       ? { ok: true, ...found }
       : {
@@ -210,7 +222,9 @@ export async function createGiteaPullRequest(
       !classified.ok &&
       (classified.code === 'already_exists' || classified.code === 'unknown_completion')
     ) {
-      const existing = await findExistingPullRequest(repoPath, head, connectionId).catch(() => null)
+      const existing = await findExistingPullRequest(repoPath, head, connectionId, options).catch(
+        () => null
+      )
       if (existing) {
         return {
           ok: false,

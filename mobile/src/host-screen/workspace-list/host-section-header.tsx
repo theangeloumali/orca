@@ -6,14 +6,14 @@ import { ChevronRight, FolderTree, Pin } from 'lucide-react-native'
 import { DisclosureChevron } from '../../components/list/DisclosureChevron'
 import { MobileRepoIcon } from '../../components/icons/MobileRepoIcon'
 import { WORKTREE_ROW_LAYOUT } from '../../worktree/row-presentation/worktree-list-row-layout'
-import { colors } from '../../theme/mobile-theme'
 import { ColorDot } from '../../components/feedback/ColorDot'
-import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { Section } from '../../worktree/workspace-list/workspace-list-types'
-import { hostScreenStyles as styles } from '../host-screen-styles'
+import { hostScreenStylesSheet } from '../host-screen-styles'
 import type { RepoLook } from '../catalog/host-repo-looks'
 import { HostPendingCreationRow } from './host-pending-creation-row'
 import { projectGroupHeaderIndent } from '../../worktree/project-sections/project-group-indent'
+import { useThemedStyles } from '../../theme/themed-styles'
 
 // Takes the header's own fields, not the section, so a poll that rebuilds sections skips unchanged headers.
 export const HostSectionHeader = memo(function HostSectionHeader(props: {
@@ -39,7 +39,8 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
   activityWorking?: number
   activityNeedsYou?: number
 }) {
-  useMobileColorScheme()
+  const styles = useThemedStyles(hostScreenStylesSheet)
+  const colors = useMobileColors()
   const t = useMobileTranslation()
   const { subtreeKeys, onToggleSubtree } = props
   const { foldProjects, foldNeedsYou } = props
@@ -47,11 +48,17 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
   if (props.collapsed && foldProjects !== undefined) {
     const projects =
       foldProjects === 1
-        ? t('hostScreen.groupFold.projects_one', '{{count}} project', { count: 1 })
-        : t('hostScreen.groupFold.projects_other', '{{count}} projects', { count: foldProjects })
+        ? t('hostScreen.groupFold.projects_one', '{{count}} project', {
+            count: 1
+          })
+        : t('hostScreen.groupFold.projects_other', '{{count}} projects', {
+            count: foldProjects
+          })
     let needsYou: string | null = null
     if (foldNeedsYou === 1) {
-      needsYou = t('hostScreen.groupFold.needsYou_one', '{{count}} needs you', { count: 1 })
+      needsYou = t('hostScreen.groupFold.needsYou_one', '{{count}} needs you', {
+        count: 1
+      })
     } else if (foldNeedsYou) {
       needsYou = t('hostScreen.groupFold.needsYou_other', '{{count}} need you', {
         count: foldNeedsYou

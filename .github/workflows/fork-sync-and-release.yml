@@ -75,7 +75,7 @@ jobs:
           unresolved="$(git diff --name-only --diff-filter=U)"
           if [ -n "$unresolved" ] && ! printf '%s\n' "$unresolved" | grep -qv '^src/renderer/src/i18n/locales/[^/]*\.json$'; then
             for file in $unresolved; do
-              node .github/scripts/merge-locale-json.mjs "$file"
+              node config/scripts/locale-catalog/merge-locale-json.mjs "$file"
               git add -- "$file"
             done
           fi

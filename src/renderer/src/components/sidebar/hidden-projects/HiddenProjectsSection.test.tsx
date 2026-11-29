@@ -6,6 +6,7 @@ import { useAppStore } from '@/store'
 import { repo, worktree } from '../worktree-list/grouping/worktree-list-groups-test-fixtures'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import HiddenProjectsSection from './HiddenProjectsSection'
+import HiddenProjectsSectionSurface from './HiddenProjectsSectionSurface'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
@@ -71,7 +72,7 @@ describe('HiddenProjectsSection', () => {
 
   it('shows one unnamed Archive section when only this computer has archived projects', () => {
     setProjects([project('anno', { hiddenAt: 2 }), project('civ', { hiddenAt: 1 })], { anno: 94 })
-    render(<HiddenProjectsSection />)
+    render(<HiddenProjectsSectionSurface />)
     const toggle = screen.getByRole('button', { name: 'Archive · 2' })
     fireEvent.click(toggle)
     expect(screen.getByText('94d')).toBeTruthy()
@@ -79,7 +80,7 @@ describe('HiddenProjectsSection', () => {
 
   it('points aria-controls at the list only while it is open, with the note outside it', () => {
     setProjects([project('anno', { hiddenAt: 2 })], {})
-    render(<HiddenProjectsSection />)
+    render(<HiddenProjectsSectionSurface />)
     const toggle = screen.getByRole('button', { name: 'Archive · 1' })
     expect(toggle.hasAttribute('aria-controls')).toBe(false)
     fireEvent.click(toggle)
@@ -94,7 +95,7 @@ describe('HiddenProjectsSection', () => {
       [project('anno', { hiddenAt: 2 }), project('remote', { connectionId: 'box', hiddenAt: 1 })],
       {}
     )
-    render(<HiddenProjectsSection />)
+    render(<HiddenProjectsSectionSurface />)
     const toggles = screen.getAllByRole('button', { name: /^Archive · / })
     expect(toggles).toHaveLength(2)
     expect(toggles[0].textContent).toMatch(/· 1$/)
@@ -104,7 +105,7 @@ describe('HiddenProjectsSection', () => {
 
   it('restores an archived project', async () => {
     setProjects([project('anno', { hiddenAt: 2 })], {})
-    render(<HiddenProjectsSection />)
+    render(<HiddenProjectsSectionSurface />)
     fireEvent.click(screen.getByRole('button', { name: 'Archive · 1' }))
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Restore anno' }))
@@ -120,7 +121,7 @@ describe('HiddenProjectsSection', () => {
         stale: 31
       }
     )
-    render(<HiddenProjectsSection />)
+    render(<HiddenProjectsSectionSurface />)
     expect(screen.getByText('2 projects idle 30+ days')).toBeTruthy()
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Archive them' }))
@@ -130,7 +131,7 @@ describe('HiddenProjectsSection', () => {
 
   it('dismisses the idle suggestion without archiving', () => {
     setProjects([project('stale')], { stale: 40 })
-    render(<HiddenProjectsSection />)
+    render(<HiddenProjectsSectionSurface />)
     expect(screen.getByText('1 project idle 30+ days')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss idle projects suggestion' }))
     expect(screen.queryByText('1 project idle 30+ days')).toBeNull()
@@ -139,15 +140,38 @@ describe('HiddenProjectsSection', () => {
 
   it('keeps the idle suggestion dismissed across remounts until the idle set changes', () => {
     setProjects([project('stale')], { stale: 40 })
-    const first = render(<HiddenProjectsSection />)
+    const first = render(<HiddenProjectsSectionSurface />)
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss idle projects suggestion' }))
     const dismissedKey = useAppStore.getState().dismissedIdleProjectsKey
     expect(dismissedKey).toBeTruthy()
     expect(uiSet).toHaveBeenCalledWith({ dismissedIdleProjectsKey: dismissedKey })
     first.unmount()
-    render(<HiddenProjectsSection />)
+    render(<HiddenProjectsSectionSurface />)
     expect(screen.queryByText('1 project idle 30+ days')).toBeNull()
     act(() => setProjects([project('stale'), project('older')], { stale: 40, older: 50 }))
     expect(screen.getByText('2 projects idle 30+ days')).toBeTruthy()
+  })
+})
+
+describe('HiddenProjectsSection wrapper', () => {
+  afterEach(cleanup)
+
+  it('skips the lazy surface with no projects and loads it once any are listed', async () => {
+    setProjects([], {})
+    const empty = render(<HiddenProjectsSection />)
+    expect(empty.container.innerHTML).toBe('')
+    empty.unmount()
+
+    // A project id no earlier case dismissed, since the store outlives each case.
+    setProjects([project('dormant')], { dormant: 40 })
+    render(<HiddenProjectsSection />)
+    expect(await screen.findByText('1 project idle 30+ days')).toBeTruthy()
+  })
+
+  it('skips the lazy surface when every project is recent and visible', async () => {
+    setProjects([project('fresh', { addedAt: NOW })], { fresh: 1 })
+    const { container } = render(<HiddenProjectsSection />)
+    await act(async () => {})
+    expect(container.innerHTML).toBe('')
   })
 })
