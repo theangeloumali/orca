@@ -39,16 +39,18 @@ describe('SharedControlReconnectScheduler backoff', () => {
     }
   })
 
-  it('backs off the same way after a socket close with subscribers', () => {
+  it.each([
+    { label: 'with subscribers', subscriptionCount: 2 },
+    { label: 'without subscribers', subscriptionCount: 0 }
+  ])('backs off the full sequence after a socket close $label', ({ subscriptionCount }) => {
     const scheduler = new SharedControlReconnectScheduler()
-    failThroughFastDelays(scheduler)
-    for (const delayMs of SLOW_DELAYS_MS) {
+    for (const delayMs of [...FAST_DELAYS_MS, ...SLOW_DELAYS_MS]) {
       const open = vi.fn()
       scheduler.scheduleAfterSocketClose({
         intentionallyClosed: false,
         manuallyDisconnected: false,
         capabilityPaused: false,
-        subscriptionCount: 2,
+        subscriptionCount,
         open
       })
       vi.advanceTimersByTime(delayMs - 1)
@@ -56,6 +58,18 @@ describe('SharedControlReconnectScheduler backoff', () => {
       vi.advanceTimersByTime(1)
       expect(open).toHaveBeenCalledTimes(1)
     }
+  })
+
+  it('schedules nothing for a capability-paused connection with no subscribers', () => {
+    const scheduler = new SharedControlReconnectScheduler()
+    scheduler.scheduleAfterSocketClose({
+      intentionallyClosed: false,
+      manuallyDisconnected: false,
+      capabilityPaused: true,
+      subscriptionCount: 0,
+      open: vi.fn()
+    })
+    expect(scheduler.isScheduled).toBe(false)
   })
 
   it('returns to 250 ms after retryNow clears a pending long wait', () => {
