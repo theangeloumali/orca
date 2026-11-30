@@ -2,8 +2,6 @@ import { withReconnectJitter } from '../../network/reconnect-jitter'
 
 const ACTIVE_RECONNECT_DELAYS_MS = [250, 500, 1000, 2000, 4000, 8000, 15_000, 30_000]
 const IDLE_RECONNECT_DELAYS_MS = [...ACTIVE_RECONNECT_DELAYS_MS, 60_000, 120_000, 300_000]
-// Why: a host that stays down must not be redialed every 30 s forever while the UI still subscribes.
-const FAST_RECONNECT_ATTEMPTS = 5
 
 export class SharedControlReconnectScheduler {
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -42,13 +40,12 @@ export class SharedControlReconnectScheduler {
     this.attempt = scheduled.reconnectAttempt
   }
 
+  // Why: a host that stays down must not be redialed every 30 s forever while the UI subscribes;
+  // retryNow() (OS resume / browser online) still returns to fast retries.
   scheduleWithDefaultBackoff(intentionallyClosed: boolean, open: () => void): void {
     this.schedule({
       intentionallyClosed,
-      delaysMs:
-        this.attempt >= FAST_RECONNECT_ATTEMPTS
-          ? IDLE_RECONNECT_DELAYS_MS
-          : ACTIVE_RECONNECT_DELAYS_MS,
+      delaysMs: IDLE_RECONNECT_DELAYS_MS,
       open
     })
   }

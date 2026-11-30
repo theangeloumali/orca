@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SharedControlReconnectScheduler } from './remote-runtime-shared-control-reconnect'
 
-const FAST_ATTEMPT_DELAYS_MS = [250, 500, 1000, 2000, 4000]
-const SLOW_TAIL_DELAYS_MS = [8000, 15_000, 30_000, 60_000, 120_000, 300_000, 300_000]
+const FAST_DELAYS_MS = [250, 500, 1000, 2000, 4000, 8000, 15_000, 30_000]
+const SLOW_DELAYS_MS = [60_000, 120_000, 300_000, 300_000, 300_000]
 
-function failOneAttempt(scheduler: SharedControlReconnectScheduler, expectedDelayMs: number): void {
+function failAttempt(scheduler: SharedControlReconnectScheduler, expectedDelayMs: number): void {
   const open = vi.fn()
   scheduler.scheduleWithDefaultBackoff(false, open)
   vi.advanceTimersByTime(expectedDelayMs - 1)
@@ -13,9 +13,9 @@ function failOneAttempt(scheduler: SharedControlReconnectScheduler, expectedDela
   expect(open).toHaveBeenCalledTimes(1)
 }
 
-function exhaustFastAttempts(scheduler: SharedControlReconnectScheduler): void {
-  for (const delayMs of FAST_ATTEMPT_DELAYS_MS) {
-    failOneAttempt(scheduler, delayMs)
+function failThroughFastDelays(scheduler: SharedControlReconnectScheduler): void {
+  for (const delayMs of FAST_DELAYS_MS) {
+    failAttempt(scheduler, delayMs)
   }
 }
 
@@ -31,16 +31,18 @@ describe('SharedControlReconnectScheduler backoff', () => {
     vi.restoreAllMocks()
   })
 
-  it('keeps the fast table for the first five attempts', () => {
+  it('keeps 250 ms to 30 s for the first eight attempts, then backs off to 5 min', () => {
     const scheduler = new SharedControlReconnectScheduler()
-    exhaustFastAttempts(scheduler)
-    expect(scheduler.attemptCount).toBe(5)
+    failThroughFastDelays(scheduler)
+    for (const delayMs of SLOW_DELAYS_MS) {
+      failAttempt(scheduler, delayMs)
+    }
   })
 
-  it('switches to the idle table after five failures even with subscribers', () => {
+  it('backs off the same way after a socket close with subscribers', () => {
     const scheduler = new SharedControlReconnectScheduler()
-    exhaustFastAttempts(scheduler)
-    for (const delayMs of SLOW_TAIL_DELAYS_MS) {
+    failThroughFastDelays(scheduler)
+    for (const delayMs of SLOW_DELAYS_MS) {
       const open = vi.fn()
       scheduler.scheduleAfterSocketClose({
         intentionallyClosed: false,
@@ -56,57 +58,52 @@ describe('SharedControlReconnectScheduler backoff', () => {
     }
   })
 
-  it('returns to the fast table after a stable open resets the attempt counter', () => {
+  it('returns to 250 ms after retryNow clears a pending long wait', () => {
     const scheduler = new SharedControlReconnectScheduler()
-    exhaustFastAttempts(scheduler)
-    failOneAttempt(scheduler, 8000)
-    scheduler.resetAttempt()
-    failOneAttempt(scheduler, 250)
-  })
-
-  it('returns to the fast table after a user-initiated retryNow', () => {
-    const scheduler = new SharedControlReconnectScheduler()
-    exhaustFastAttempts(scheduler)
-    scheduler.scheduleWithDefaultBackoff(false, vi.fn())
+    failThroughFastDelays(scheduler)
+    failAttempt(scheduler, 60_000)
+    const pendingOpen = vi.fn()
+    scheduler.scheduleWithDefaultBackoff(false, pendingOpen)
     expect(scheduler.retryNow()).toBe(true)
-    failOneAttempt(scheduler, 250)
+    expect(pendingOpen).toHaveBeenCalledTimes(1)
+    failAttempt(scheduler, 250)
   })
 
-  it('keeps the idle table for a caller that already passes it', () => {
+  it('returns to 250 ms after retryNow even when no wait is pending', () => {
     const scheduler = new SharedControlReconnectScheduler()
-    const open = vi.fn()
-    scheduler.scheduleWithIdleBackoff(false, open)
-    vi.advanceTimersByTime(250)
-    expect(open).toHaveBeenCalledTimes(1)
-    for (let attempt = 1; attempt < 8; attempt += 1) {
-      scheduler.scheduleWithIdleBackoff(false, vi.fn())
-      vi.runOnlyPendingTimers()
-    }
-    scheduler.scheduleWithIdleBackoff(false, open)
-    vi.advanceTimersByTime(60_000)
-    expect(open).toHaveBeenCalledTimes(2)
+    failThroughFastDelays(scheduler)
+    expect(scheduler.retryNow()).toBe(false)
+    failAttempt(scheduler, 250)
+  })
+
+  it('returns to 250 ms after resetAttempt, which a stable open triggers', () => {
+    const scheduler = new SharedControlReconnectScheduler()
+    failThroughFastDelays(scheduler)
+    failAttempt(scheduler, 60_000)
+    scheduler.resetAttempt()
+    failAttempt(scheduler, 250)
   })
 
   it('schedules nothing when intentionally closed', () => {
     const scheduler = new SharedControlReconnectScheduler()
-    exhaustFastAttempts(scheduler)
+    failThroughFastDelays(scheduler)
     const open = vi.fn()
     scheduler.scheduleWithDefaultBackoff(true, open)
     vi.advanceTimersByTime(600_000)
     expect(open).not.toHaveBeenCalled()
     expect(scheduler.isScheduled).toBe(false)
-    expect(scheduler.attemptCount).toBe(5)
+    expect(scheduler.attemptCount).toBe(FAST_DELAYS_MS.length)
   })
 
   it('treats a schedule call as a no-op while a timer is pending', () => {
     const scheduler = new SharedControlReconnectScheduler()
-    exhaustFastAttempts(scheduler)
+    failThroughFastDelays(scheduler)
     const first = vi.fn()
     const second = vi.fn()
     scheduler.scheduleWithDefaultBackoff(false, first)
     scheduler.scheduleWithDefaultBackoff(false, second)
-    expect(scheduler.attemptCount).toBe(6)
-    vi.advanceTimersByTime(8000)
+    expect(scheduler.attemptCount).toBe(FAST_DELAYS_MS.length + 1)
+    vi.advanceTimersByTime(60_000)
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).not.toHaveBeenCalled()
   })
