@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { AgentListStateDot } from '@/components/agent-state-icon/AgentListStateDot'
-import type { AgentDotState } from '@/components/agent/status/AgentStateDot'
+import { AgentStateDot, type AgentDotState } from '@/components/agent/status/AgentStateDot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { cn } from '@/lib/class-names'
@@ -111,7 +110,7 @@ export function CrewAgentIcons({
 }): React.JSX.Element {
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
-      <AgentListStateDot state={look.dotState} size="sm" />
+      <AgentStateDot state={look.dotState} size="sm" />
       <Tooltip>
         <TooltipTrigger asChild>
           <span

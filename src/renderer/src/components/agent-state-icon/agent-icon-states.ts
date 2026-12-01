@@ -45,11 +45,11 @@ const WORKTREE_STATUS_ICON: Record<WorktreeStatus, AgentIconState> = {
   inactive: 'idle'
 }
 
-// A waiting agent has no tool name to approve, so waiting and blocked are Question; permission is the tool prompt.
+// Waiting with a tool name arrives as permission; a bare waiting agent is a Question; blocked needs approval.
 const LIST_STATUS_ICON: Record<AgentListStatus, AgentIconState> = {
   working: 'working',
   monitoring: 'working',
-  blocked: 'question',
+  blocked: 'permission',
   waiting: 'question',
   permission: 'permission',
   interrupted: 'paused',

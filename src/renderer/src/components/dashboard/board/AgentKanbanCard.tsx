@@ -1,5 +1,4 @@
 import { memo } from 'react'
-import { AgentListStateDot } from '@/components/agent-state-icon/AgentListStateDot'
 import { useTranslation } from 'react-i18next'
 import {
   ChevronRight,
@@ -9,6 +8,7 @@ import {
   GitPullRequestDraft
 } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
+import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -250,9 +250,7 @@ export const AgentKanbanCard = memo(
             >
               {heading}
             </span>
-            {card.askSummary ? null : (
-              <AgentListStateDot state={displayState} className="ml-auto" />
-            )}
+            {card.askSummary ? null : <AgentStateDot state={displayState} className="ml-auto" />}
           </div>
 
           {hasAgentCardLastMessages(card) ? (
@@ -291,7 +289,7 @@ export const AgentKanbanCard = memo(
                     key={subagent.id}
                     className="flex items-center gap-1.5 py-0.5 text-[11px] text-muted-foreground"
                   >
-                    <AgentListStateDot state={subagent.failed ? 'failed' : subagent.dotState} />
+                    <AgentStateDot state={subagent.failed ? 'failed' : subagent.dotState} />
                     <span className="truncate">{subagent.name}</span>
                   </div>
                 ))}

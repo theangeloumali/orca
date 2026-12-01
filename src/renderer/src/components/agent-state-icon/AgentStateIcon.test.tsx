@@ -47,9 +47,14 @@ it.each(Object.entries(WORKTREE_EXPECTED))(
   }
 )
 
-it('maps agent list statuses, sending a waiting agent with no tool name to Question', () => {
+it('maps agent list statuses per the shared state table', () => {
   expect(agentIconStateForListStatus('waiting')).toBe('question')
-  expect(agentIconStateForListStatus('blocked')).toBe('question')
+  expect(agentIconStateForListStatus('unconfirmed')).toBe('question')
+  expect(agentIconStateForListStatus('blocked')).toBe('permission')
+  expect(agentIconStateForListStatus('interrupted')).toBe('paused')
+  expect(agentIconStateForListStatus('failed')).toBe('failed')
+  expect(agentIconStateForListStatus('unverifiable')).toBe('idle')
+  expect(agentIconStateForListStatus('idle')).toBe('idle')
   expect(agentIconStateForListStatus('permission')).toBe('permission')
   expect(agentIconStateForListStatus('monitoring')).toBe('working')
   expect(agentIconStateForListStatus('done')).toBe('review')
