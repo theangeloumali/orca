@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ReactTestRenderer } from 'react-test-renderer'
 import type * as NativeChatTextSettings from './native-chat-text-settings'
 
 vi.mock('react-native', () => ({
@@ -49,7 +48,7 @@ async function open(saved?: SavedText) {
       held = settings.useNativeChatTextSettings()
       return null
     }
-    let renderer: ReactTestRenderer | null = null
+    let renderer: ReturnType<typeof create> | null = null
     act(() => {
       renderer = create(createElement(Probe))
     })

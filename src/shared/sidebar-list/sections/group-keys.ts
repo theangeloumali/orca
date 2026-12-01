@@ -22,6 +22,10 @@ export function parseProjectGroupHeaderKey(key: string): { groupId: string | nul
     : null
 }
 
+export function isProjectGroupHeaderKey(key: string): boolean {
+  return key.startsWith(PROJECT_GROUP_KEY_PREFIX)
+}
+
 export const PINNED_GROUP_KEY = 'pinned'
 
 export const BOTS_GROUP_KEY = 'bots'
@@ -31,11 +35,7 @@ export const PROJECTS_SECTION_GROUP_KEY = 'projects-section'
 
 /** Repo, project, and project-group headers; never status, PR, pinned, lineage, or host sections. */
 export function isProjectSectionGroupKey(key: string): boolean {
-  return (
-    key.startsWith('repo:') ||
-    key.startsWith('project:') ||
-    key.startsWith(PROJECT_GROUP_KEY_PREFIX)
-  )
+  return key.startsWith('repo:') || key.startsWith('project:') || isProjectGroupHeaderKey(key)
 }
 
 export function isProjectOrPinnedSectionGroupKey(key: string): boolean {

@@ -161,6 +161,7 @@ export async function installManagedAgentHooks(
     )
   }
 
+  const { shouldContinue } = options
   const results: AgentHookInstallStatus[] = []
   for (const entry of installers) {
     const [agent] = entry
@@ -168,7 +169,7 @@ export async function installManagedAgentHooks(
       results.push(skippedStatus(agent, 'agent_disabled', 'Agent is disabled in Settings.'))
       continue
     }
-    if (options.shouldContinue && !options.shouldContinue(agent)) {
+    if (shouldContinue && !shouldContinue(agent)) {
       results.push(
         skippedStatus(
           agent,
@@ -196,7 +197,8 @@ export async function installManagedAgentHooks(
     results.push(
       await runInstaller(entry, options.onInstallError, {
         ...(options.userInitiated !== undefined ? { userInitiated: options.userInitiated } : {}),
-        ...(cliVersion ? { cliVersion } : {})
+        ...(cliVersion ? { cliVersion } : {}),
+        ...(shouldContinue ? { shouldContinue: () => shouldContinue(agent) } : {})
       })
     )
   }

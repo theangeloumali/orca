@@ -1,6 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { useAppStore } from '@/store'
+import { moveProjectGroupToParent } from '@/store/project-groups/move-project-group'
 import {
   findProjectGroupNestTarget,
+  hasSameHostGroupPair,
   type ProjectGroupNestTarget
 } from './project-group-header-nest-drop'
 import type { ProjectGroupHeaderDragItem } from './project-group-header-drop'
@@ -53,4 +56,33 @@ export function useProjectGroupNestDrop(args: NestDropArgs): ProjectGroupNestDro
   }, [])
 
   return useMemo(() => ({ resolve, current, finish }), [current, finish, resolve])
+}
+
+/** Nesting needs another group on the same machine; then even a lone subgroup can be dragged. */
+export function useProjectGroupHeaderNesting(args: {
+  projectGroupById: NestDropArgs['projectGroupById']
+  projectGroupOwnerHostIdByGroupId: NestDropArgs['projectGroupOwnerHostIdByGroupId']
+  enabled: boolean
+  onScrollIntent: () => void
+}): { canNest: boolean; nestDrop: ProjectGroupNestDrop | undefined } {
+  const { projectGroupOwnerHostIdByGroupId, onScrollIntent } = args
+  const commitProjectGroupParent = useCallback(
+    (groupId: string, parentGroupId: string) => {
+      onScrollIntent()
+      void moveProjectGroupToParent({
+        updateProjectGroup: useAppStore.getState().updateProjectGroup,
+        groupId,
+        parentGroupId,
+        hostId: projectGroupOwnerHostIdByGroupId.get(groupId) ?? undefined
+      })
+    },
+    [projectGroupOwnerHostIdByGroupId, onScrollIntent]
+  )
+  const nestDrop = useProjectGroupNestDrop({
+    projectGroupById: args.projectGroupById,
+    projectGroupOwnerHostIdByGroupId,
+    onCommitProjectGroupParent: commitProjectGroupParent
+  })
+  const canNest = args.enabled && hasSameHostGroupPair(projectGroupOwnerHostIdByGroupId)
+  return { canNest, nestDrop: canNest ? nestDrop : undefined }
 }

@@ -16,11 +16,13 @@ import type { SshConnectionStatus } from '../../remote-runtime/ssh/ssh-types'
 import type { Row } from '../row-types'
 import type { ClientGroupingHintRow } from './client-grouping-hint-row'
 import { getFolderWorkspaceHostId } from './folder-workspace-host-id'
+import { getVisibleSidebarHostIds } from './host-filtering'
 import { countWorkspaceRows } from './host-section-workspace-count'
 import { getFallbackHost } from './host-section-fallback-host'
 import {
   enclosingPendingHeaders,
   getGroupHeaderOwnerHostId,
+  getProjectGroupHeaderDepth,
   pendingRowsForHost
 } from './host-section-group-owner'
 import { localizeProjectHeader, localizeRowsToHost } from './project-header-localization'
@@ -108,13 +110,6 @@ function getPendingRowKey(row: Extract<Row, { type: 'header' }>): string {
   return `${row.key}:${row.count}:${row.worktreeIds?.join(',') ?? ''}`
 }
 
-/** A project group's header (it names no host itself): its nesting depth, else null. */
-function getProjectGroupHeaderDepth(row: Row): number | null {
-  return row.type === 'header' && row.projectGroup && !row.repo
-    ? (row.projectGroupDepth ?? 0)
-    : null
-}
-
 export function addHostSectionRows(args: {
   rows: readonly Row[]
   hostOptions: readonly HostSectionOption[]
@@ -131,9 +126,10 @@ export function addHostSectionRows(args: {
   /** The "Machines" layout: one section per host even when every host is shown. */
   showHostSections?: boolean
 }): HostSectionRow[] {
-  const visibleHostIds =
-    args.visibleWorkspaceHostIds ??
-    (args.workspaceHostScope === ALL_EXECUTION_HOSTS_SCOPE ? null : [args.workspaceHostScope])
+  const visibleHostIds = getVisibleSidebarHostIds(
+    args.visibleWorkspaceHostIds,
+    args.workspaceHostScope
+  )
   if (
     args.preferProjectGrouping &&
     !args.showHostSections &&
@@ -169,10 +165,7 @@ export function addHostSectionRows(args: {
         const ownerHostId = getGroupHeaderOwnerHostId(row, args.defaultHostId)
         if (ownerHostId) {
           // Draw it like any row of its machine, so its parent header comes first.
-          const queued = pendingRows
-          pendingRows = enclosingPendingHeaders(queued, row)
-          pushHostRow(row, ownerHostId)
-          pendingRows = queued
+          pushHostRow(row, ownerHostId, enclosingPendingHeaders(pendingRows, row))
         } else {
           globalRows.push(row)
         }
@@ -197,11 +190,22 @@ export function addHostSectionRows(args: {
     }
   }
 
-  const pushHostRow = (row: Row, rowHostId: ExecutionHostId): void => {
+  // Why: path keys join worktree ids, so build them once per pending path and host, not per row.
+  const pendingPathByHostId = new Map<
+    ExecutionHostId,
+    { pending: readonly Row[]; hostPending: Row[]; rows: typeof pendingRows; keys: string[] }
+  >()
+  // `pending` replaces the queued headers for one row, e.g. an empty group's own parents.
+  const pushHostRow = (row: Row, rowHostId: ExecutionHostId, pending = pendingRows): void => {
     const hostRows = rowsByHostId.get(rowHostId) ?? []
-    const hostPendingRows = pendingRowsForHost(pendingRows, rowHostId, args.defaultHostId)
-    const localizedPendingRows = localizePendingRowsForHost(hostPendingRows, rowHostId)
-    const path = localizedPendingRows.map(getPendingRowKey)
+    let pendingPath = pendingPathByHostId.get(rowHostId)
+    if (pendingPath?.pending !== pending) {
+      const hostPending = pendingRowsForHost(pending, rowHostId, args.defaultHostId)
+      const rows = localizePendingRowsForHost(hostPending, rowHostId)
+      pendingPath = { pending, hostPending, rows, keys: rows.map(getPendingRowKey) }
+      pendingPathByHostId.set(rowHostId, pendingPath)
+    }
+    const { rows: localizedPendingRows, keys: path, hostPending } = pendingPath
     const emitted = emittedPathByHostId.get(rowHostId) ?? []
     let shared = 0
     while (shared < path.length && path[shared] === emitted[shared]) {
@@ -212,7 +216,7 @@ export function addHostSectionRows(args: {
       emittedPathByHostId.set(rowHostId, path)
     }
     if (localizedPendingRows.length > 0) {
-      hostPendingRows.forEach((pendingRow) => usedPendingRows.add(pendingRow))
+      hostPending.forEach((pendingRow) => usedPendingRows.add(pendingRow))
     }
     hostRows.push(row)
     rowsByHostId.set(rowHostId, hostRows)
