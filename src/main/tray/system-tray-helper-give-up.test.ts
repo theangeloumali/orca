@@ -33,7 +33,11 @@ vi.mock('../window/desktop-integration/appkit-scene-mutation', () => ({
 }))
 vi.mock('../window/desktop-integration/app-icon', () => ({ createAppIconImage: vi.fn() }))
 vi.mock('../i18n/main-i18n', () => ({ translateMain: (_key: string, text: string) => text }))
-vi.mock('../menu/app-menu-quit-item', () => ({ quitAndStopAllSessionsMenuText: () => 'Quit' }))
+// resolveUpdateMenuItem is the fork's Orca Dev relabel, re-exported through this module.
+vi.mock('../menu/app-menu-quit-item', () => ({
+  quitAndStopAllSessionsMenuText: () => 'Quit',
+  resolveUpdateMenuItem: <Item>(item: Item) => item
+}))
 vi.mock('./tray-attention-icon', () => ({
   composeTrayAttentionIcon: () => image,
   tintTrayTemplateForAttention: () => image

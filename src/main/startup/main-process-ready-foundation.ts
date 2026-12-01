@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- Why: upstream keeps this file at the limit; the fork's Orca Dev profile sync must run here, before the profile store loads. */
 import { app, session } from 'electron'
 import { configureMacMenuDeadKeyGuard } from '../menu/macos-menu-dead-key'
 import * as activation from '../window/activation/foreground-activation-policy'
@@ -14,9 +13,7 @@ import {
   browserManager
 } from '../browser/guest-lifecycle/manager/browser-manager'
 import { browserSiteDisplayController } from '../browser/site-settings/display/browser-site-display-controller'
-import { ensureActiveOrcaProfile } from '../orca-profiles/profile-index-store'
-import { IS_ORCA_DEV_APP } from './dev-app/orca-dev-app'
-import { syncOrcaDevProfileAtStartup } from './dev-app/orca-dev-profile-sync-worker'
+import { ensureActiveOrcaProfileAfterDevSync } from './dev-app/ensure-orca-profile-after-dev-sync'
 import { initializeTeamCapabilities } from '../orca-profiles/cloud-auth/initialize-team-capabilities'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
@@ -142,11 +139,7 @@ export async function initializeReadyFoundation(): Promise<void> {
     state.managedWslCliReconciliationReady = Promise.resolve()
     state.managedWslCliStartupBarrierReady = Promise.resolve()
   }
-  if (IS_ORCA_DEV_APP) {
-    // Before the profile store loads, so each launch opens on Orca's latest state.
-    await syncOrcaDevProfileAtStartup()
-  }
-  const profile = ensureActiveOrcaProfile()
+  const profile = await ensureActiveOrcaProfileAfterDevSync()
   state.activeOrcaProfile = profile
   await initializeTeamCapabilities(getProfileUserDataPath(), profile.profile)
   // Read durable browser hosting ID before window argv stamps it or renderer and lease ownership diverge.

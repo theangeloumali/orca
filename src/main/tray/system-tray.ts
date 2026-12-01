@@ -1,10 +1,8 @@
-/* eslint-disable max-lines -- Why: upstream keeps this file at the limit; the fork relabels the tray's update item for Orca Dev. */
 import { Menu, Tray, nativeTheme, type NativeImage } from 'electron'
 import { deferAppKitSceneMutation } from '../window/desktop-integration/appkit-scene-mutation'
 import { createAppIconImage } from '../window/desktop-integration/app-icon'
 import { translateMain } from '../i18n/main-i18n'
-import { quitAndStopAllSessionsMenuText } from '../menu/app-menu-quit-item'
-import { resolveUpdateMenuItem } from '../menu/app-menu-refresh-from-orca-item'
+import { quitAndStopAllSessionsMenuText, resolveUpdateMenuItem } from '../menu/app-menu-quit-item'
 import { composeTrayAttentionIcon, tintTrayTemplateForAttention } from './tray-attention-icon'
 import { createMacMenuBarImage, stampMacDevBadge } from './mac-menu-bar-image'
 import { MacMenuBarTray, waitForMacMenuBarRetirement, type TrayMenuItem } from './mac-menu-bar-tray'
