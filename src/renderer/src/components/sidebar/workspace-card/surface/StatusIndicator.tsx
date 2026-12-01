@@ -39,7 +39,7 @@ const StatusIndicator = React.memo(function StatusIndicator({
 
   return (
     <StateIndicatorTooltip label={tooltipLabel} side={tooltipSide}>
-      {/* Every state draws the same 14px disc or glyph, so connectors key off one ink size. */}
+      {/* 12px icon fits the 12px box exactly, so nothing spills past it. */}
       <span
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
         data-status-glyph-ink="question"
@@ -47,6 +47,7 @@ const StatusIndicator = React.memo(function StatusIndicator({
       >
         <AgentStateIcon
           state={agentIconStateForWorktreeStatus(status)}
+          size={12}
           still={status === 'inactive'}
           label={showTooltip ? label : null}
         />

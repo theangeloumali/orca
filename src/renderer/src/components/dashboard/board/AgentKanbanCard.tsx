@@ -9,7 +9,7 @@ import {
   GitPullRequestDraft
 } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
-import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
+import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
@@ -265,7 +265,7 @@ export const AgentKanbanCard = memo(
 
           {card.askSummary ? (
             <div className="flex w-full items-start gap-1 rounded-md bg-agent-question/15 px-1.5 py-1 text-[11px] text-agent-question-text ring-1 ring-inset ring-agent-question/25">
-              <AgentQuestionIcon className="mt-px size-3 shrink-0" />
+              <AgentStateIcon state="question" size={12} label={null} className="mt-px shrink-0" />
               <span className="line-clamp-2">{card.askSummary}</span>
             </div>
           ) : null}
