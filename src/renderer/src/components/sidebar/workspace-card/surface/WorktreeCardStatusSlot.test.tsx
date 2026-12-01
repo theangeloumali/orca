@@ -30,15 +30,15 @@ function renderUnreadClassicSlot(status: WorktreeStatus): HTMLElement {
   ).container
 }
 
-it('keeps the working spinner, with an unread dot, on an unread classic card', () => {
+it('keeps the working icon, with an unread dot, on an unread classic card', () => {
   const container = renderUnreadClassicSlot('working')
-  expect(container.querySelector('button [data-agent-spinner]')).not.toBeNull()
+  expect(container.querySelector('button [data-agent-state-icon="working"]')).not.toBeNull()
   expect(container.querySelector('button [data-worktree-unread-alert]')).not.toBeNull()
 })
 
-it('keeps the question glyph, with an unread dot, on an unread classic card waiting on permission', () => {
+it('keeps the permission icon, with an unread dot, on an unread classic card waiting on permission', () => {
   const container = renderUnreadClassicSlot('permission')
-  expect(container.querySelector('button svg.text-agent-question')).not.toBeNull()
+  expect(container.querySelector('button [data-agent-state-icon="permission"]')).not.toBeNull()
   expect(container.querySelector('button [data-worktree-unread-alert]')).not.toBeNull()
 })
 

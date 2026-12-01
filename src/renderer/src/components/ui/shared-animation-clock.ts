@@ -8,7 +8,10 @@ const SHIMMER_ANIMATION_NAME = 'tw-shimmer'
 const DOT_WAVE_ANIMATION_NAME = 'worker-dock-dot-wave'
 
 // Anchor Web Animations only on animationstart for phase sync without recurring JS. Mount-time queries force style recalculation (~24ms/200 mounts).
-function anchorToDocumentClock(event: React.AnimationEvent<HTMLElement>, name: string): void {
+export function anchorToDocumentClock(
+  event: React.AnimationEvent<HTMLElement>,
+  name: string
+): void {
   if (event.animationName !== name) {
     return
   }

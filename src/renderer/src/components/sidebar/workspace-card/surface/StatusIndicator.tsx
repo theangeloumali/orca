@@ -1,9 +1,7 @@
 import React from 'react'
-import { Activity } from 'lucide-react'
 import { cn } from '@/lib/class-names'
-import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
-import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
-import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
+import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
+import { agentIconStateForWorktreeStatus } from '@/components/agent-state-icon/agent-icon-states'
 import {
   StateIndicatorTooltip,
   type StateIndicatorTooltipSide
@@ -29,15 +27,6 @@ const AGENT_STATUS_TOOLTIP_STATUSES = new Set<Status>([
   'done'
 ])
 
-// Glyphs whose ink isn't the default 8px dot; lineage connectors keep a fixed gap from the ink.
-const STATUS_GLYPH_INK: Partial<Record<Status, 'question' | 'activity' | 'small'>> = {
-  monitoring: 'activity',
-  permission: 'question',
-  unconfirmed: 'question',
-  failed: 'small',
-  interrupted: 'small'
-}
-
 const StatusIndicator = React.memo(function StatusIndicator({
   status,
   className,
@@ -45,96 +34,23 @@ const StatusIndicator = React.memo(function StatusIndicator({
   tooltipSide,
   ...rest
 }: StatusIndicatorProps) {
-  const tooltipLabel =
-    showTooltip && AGENT_STATUS_TOOLTIP_STATUSES.has(status) ? getWorktreeStatusLabel(status) : null
-  const glyphInk = STATUS_GLYPH_INK[status]
-  let indicator: React.JSX.Element
-
-  if (status === 'working') {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
-        {...rest}
-      >
-        <AgentWorkingSpinner className="size-2" />
-      </span>
-    )
-  } else if (status === 'monitoring') {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
-        {...rest}
-      >
-        <Activity className="size-3 text-agent-working" aria-hidden="true" />
-      </span>
-    )
-  } else if (status === 'failed') {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
-        {...rest}
-      >
-        <span className="block size-1.5 rounded-full bg-red-500" />
-      </span>
-    )
-  } else if (status === 'interrupted') {
-    // User-requested Stop is neutral rather than failure or completion.
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
-        {...rest}
-      >
-        <span className="block size-1.5 rounded-full bg-muted-foreground" />
-      </span>
-    )
-  } else if (status === 'unconfirmed') {
-    // Reuse the missing-evidence glyph/tone without nesting its tooltip.
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
-        {...rest}
-      >
-        <AgentStateDot state="unconfirmed" size="md" title={null} />
-      </span>
-    )
-  } else if (status === 'permission') {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
-        {...rest}
-      >
-        <AgentQuestionIcon className="size-3" />
-      </span>
-    )
-  } else {
-    indicator = (
-      <span
-        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
-        data-status-glyph-ink={glyphInk}
-        {...rest}
-      >
-        <span
-          className={cn(
-            'block size-2 rounded-full',
-            status === 'done' || status === 'active'
-              ? // Quiet active terminals share the completed-session dot.
-                'bg-emerald-500'
-              : 'bg-neutral-500/40'
-          )}
-        />
-      </span>
-    )
-  }
+  const label = getWorktreeStatusLabel(status)
+  const tooltipLabel = showTooltip && AGENT_STATUS_TOOLTIP_STATUSES.has(status) ? label : null
 
   return (
     <StateIndicatorTooltip label={tooltipLabel} side={tooltipSide}>
-      {indicator}
+      {/* Every state draws the same 14px disc or glyph, so connectors key off one ink size. */}
+      <span
+        className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
+        data-status-glyph-ink="question"
+        {...rest}
+      >
+        <AgentStateIcon
+          state={agentIconStateForWorktreeStatus(status)}
+          still={status === 'inactive'}
+          label={showTooltip ? label : null}
+        />
+      </span>
     </StateIndicatorTooltip>
   )
 })

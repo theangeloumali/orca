@@ -1,8 +1,8 @@
 import type { AgentGroupSummary } from '@/store/slices/agent-status/projection/agent-row-display-model'
+import { AgentListStateDot } from '@/components/agent-state-icon/AgentListStateDot'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import React, { useCallback, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { IconStack } from '@/components/IconStack'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
@@ -203,7 +203,7 @@ export function CompactAgentSummaryButton({
                   key={group.state}
                   className="inline-flex min-w-0 shrink-0 items-center gap-0.5 rounded-sm bg-worktree-sidebar/70 px-1 py-0.5"
                 >
-                  <AgentStateDot state={group.state} size="sm" tooltipSide="right" />
+                  <AgentListStateDot state={group.state} size="sm" tooltipSide="right" />
                   {/* Overlap identities only within the same status cluster to save width. */}
                   <IconStack
                     items={iconAgents.map((agent) => ({

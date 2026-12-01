@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react'
+import { AgentListStateDot } from '@/components/agent-state-icon/AgentListStateDot'
 import { ChevronDown } from 'lucide-react'
-import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -132,7 +132,7 @@ export function IdleChildAgentGroupRow({
       onDragStart={stopPropagation}
     >
       <span className="inline-flex shrink-0 opacity-60">
-        <AgentStateDot state="idle" size="sm" title={null} />
+        <AgentListStateDot state="idle" size="sm" title={null} />
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <ChevronDown

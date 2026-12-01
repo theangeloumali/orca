@@ -1,11 +1,8 @@
 import React, { useCallback, useState } from 'react'
+import { AgentListStateDot } from '@/components/agent-state-icon/AgentListStateDot'
 import { DashboardAgentChildDisclosure } from '@/components/dashboard/rows/DashboardAgentChildDisclosure'
 import { AGENT_ROW_TITLE_BESIDE_MODEL_CHIP } from '@/components/dashboard/rows/agent-row-title-floor'
-import {
-  AgentStateDot,
-  agentStateLabel,
-  type AgentDotState
-} from '@/components/agent/status/AgentStateDot'
+import { agentStateLabel, type AgentDotState } from '@/components/agent/status/AgentStateDot'
 import { AgentChildRowContent } from '@/components/agent/status/AgentChildRowContent'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
@@ -250,7 +247,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       ) : (
         <>
           {/* Show the actionable disabled reason over every hit area. */}
-          <AgentStateDot
+          <AgentListStateDot
             state={dotState}
             size="sm"
             title={sendTargetDisabledReason ? null : undefined}
@@ -281,7 +278,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           )}
         >
           {collapsedChildAgentsState && (
-            <AgentStateDot state={collapsedChildAgentsState} size="sm" tooltipSide="right" />
+            <AgentListStateDot state={collapsedChildAgentsState} size="sm" tooltipSide="right" />
           )}
           +{childAgentCount}
         </span>

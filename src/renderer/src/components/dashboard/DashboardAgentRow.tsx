@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import { AgentListStateDot } from '@/components/agent-state-icon/AgentListStateDot'
 import { cn } from '@/lib/class-names'
 import {
   opensClaudeParentConversation,
@@ -7,7 +8,6 @@ import {
 import { useClaudeAgentRowView } from './rows/use-claude-agent-row-view'
 import { useAgentSendTargetRow } from './rows/use-agent-send-target-row'
 import {
-  AgentStateDot,
   agentStateLabel,
   agentStateProgressLabel,
   type AgentDotState
@@ -316,7 +316,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
               className="inline-flex shrink-0 items-center justify-center"
               aria-label={dotTooltipLabel}
             >
-              <AgentStateDot
+              <AgentListStateDot
                 state={dotState}
                 size={stateDotSize}
                 title={null}
@@ -353,7 +353,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         {hasChildDisclosure && !childAgentsExpanded && (
           <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-normal leading-none text-muted-foreground/70 tabular-nums">
             {collapsedChildAgentsState && (
-              <AgentStateDot state={collapsedChildAgentsState} size="sm" tooltipSide="right" />
+              <AgentListStateDot state={collapsedChildAgentsState} size="sm" tooltipSide="right" />
             )}
             <span aria-hidden>+{childAgentCount}</span>
           </span>
