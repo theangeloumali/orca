@@ -47,17 +47,22 @@ it.each(Object.entries(WORKTREE_EXPECTED))(
   }
 )
 
-it('maps agent list statuses per the shared state table', () => {
-  expect(agentIconStateForListStatus('waiting')).toBe('question')
-  expect(agentIconStateForListStatus('unconfirmed')).toBe('question')
-  expect(agentIconStateForListStatus('blocked')).toBe('permission')
-  expect(agentIconStateForListStatus('interrupted')).toBe('paused')
-  expect(agentIconStateForListStatus('failed')).toBe('failed')
-  expect(agentIconStateForListStatus('unverifiable')).toBe('idle')
-  expect(agentIconStateForListStatus('idle')).toBe('idle')
-  expect(agentIconStateForListStatus('permission')).toBe('permission')
-  expect(agentIconStateForListStatus('monitoring')).toBe('working')
-  expect(agentIconStateForListStatus('done')).toBe('review')
+it.each([
+  ['working', undefined, 'working'],
+  ['monitoring', undefined, 'working'],
+  ['blocked', undefined, 'permission'],
+  ['waiting', undefined, 'question'],
+  ['permission', undefined, 'permission'],
+  ['unconfirmed', undefined, 'question'],
+  ['interrupted', undefined, 'paused'],
+  ['failed', undefined, 'failed'],
+  ['done', true, 'review'],
+  ['done', undefined, 'review'],
+  ['done', false, 'idle'],
+  ['idle', undefined, 'idle'],
+  ['unverifiable', undefined, 'idle']
+] as const)('maps list status %s (unread %s) to the %s icon', (status, unread, state) => {
+  expect(agentIconStateForListStatus(status, unread)).toBe(state)
 })
 
 it('falls back to Idle for a status it does not know', () => {

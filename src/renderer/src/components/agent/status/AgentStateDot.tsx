@@ -99,11 +99,11 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   title,
   tooltipSide,
   progress,
-  unread = false
+  unread
 }: Props): React.JSX.Element {
   const t = useTranslate()
   const ring = progressRing(state, progress)
-  const announceUnread = unread && state === 'done'
+  const announceUnread = unread === true && state === 'done'
   const label = announceUnread
     ? t('workspace.activity.unreadLabel', '{{status}} · Unread', {
         status: agentStateLabel(state, t)
@@ -129,7 +129,7 @@ export const AgentStateDot = React.memo(function AgentStateDot({
     </span>
   ) : (
     <AgentStateIcon
-      state={agentIconStateForListStatus(state)}
+      state={agentIconStateForListStatus(state, unread)}
       size={ICON_SIZE[size]}
       label={label}
       className={className}

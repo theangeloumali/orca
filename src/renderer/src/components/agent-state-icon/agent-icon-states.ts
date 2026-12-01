@@ -45,7 +45,9 @@ const WORKTREE_STATUS_ICON: Record<WorktreeStatus, AgentIconState> = {
   inactive: 'idle'
 }
 
-// Waiting with a tool name arrives as permission; a bare waiting agent is a Question; blocked needs approval.
+// State table shared with zkidz-claude-team mods/zk-fleet/src/agent-states.ts and scripts/fleet/agents.sh.
+// Orca's list status carries no tool name: waiting is a bare Question, permission is the tool prompt (a question
+// tool behind it cannot be told apart). Done is Idle only when the caller says it was read; unknown → Review.
 const LIST_STATUS_ICON: Record<AgentListStatus, AgentIconState> = {
   working: 'working',
   monitoring: 'working',
@@ -60,6 +62,7 @@ const LIST_STATUS_ICON: Record<AgentListStatus, AgentIconState> = {
   unconfirmed: 'question'
 }
 
+// Worktree status has no read flag, so done cannot be told read from unread and stays Review.
 function lookupIconState(table: Record<string, AgentIconState>, status: string): AgentIconState {
   return Object.hasOwn(table, status) ? table[status] : 'idle'
 }
@@ -68,6 +71,6 @@ export function agentIconStateForWorktreeStatus(status: string): AgentIconState 
   return lookupIconState(WORKTREE_STATUS_ICON, status)
 }
 
-export function agentIconStateForListStatus(status: string): AgentIconState {
-  return lookupIconState(LIST_STATUS_ICON, status)
+export function agentIconStateForListStatus(status: string, unread?: boolean): AgentIconState {
+  return status === 'done' && unread === false ? 'idle' : lookupIconState(LIST_STATUS_ICON, status)
 }
