@@ -3,10 +3,10 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { ColorDot } from '../../components/feedback/ColorDot'
-import { hostScreenStylesSheet } from '../host-screen-styles'
+import { hostMachineSectionStylesSheet } from './host-machine-section-styles'
 
 function Badge({ color, count }: { color: string; count: number }) {
-  const styles = useThemedStyles(hostScreenStylesSheet)
+  const styles = useThemedStyles(hostMachineSectionStylesSheet)
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
       <ColorDot color={color} />

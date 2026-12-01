@@ -25,7 +25,10 @@ export type ConnectorLinkDeepLink = { source: ConnectorLinkSource; token: string
 const CONNECTOR_LINK_TOKEN_PATTERN = /^[A-Za-z0-9_-]{1,512}$/
 
 /** A connect trip's `orca://<source>/link?t=<result>`, its result unchecked against the cloud contract. */
-export function parseConnectorLinkUrl(value: string, scheme = 'orca'): ConnectorLinkDeepLink | null {
+export function parseConnectorLinkUrl(
+  value: string,
+  scheme = 'orca'
+): ConnectorLinkDeepLink | null {
   let url: URL
   try {
     url = new URL(value.trim())

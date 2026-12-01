@@ -137,12 +137,13 @@ export function useWorktreeSidebarHeaderDrag(args: {
   )
   const { orderedHostIds, nonHostRows } = useMemo(() => {
     const hosts: ExecutionHostId[] = []
+    // Hint rows are left out: the header buckets take sidebar rows only.
     const nonHosts: Row[] = []
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i]
       if (row.type === 'host-header') {
         hosts.push(row.hostId)
-      } else {
+      } else if (row.type !== 'client-grouping-hint') {
         nonHosts.push(row)
       }
     }

@@ -66,6 +66,10 @@ export function selectSidebarFilterState(
       state.hideWorkspacesFromOtherDevices &&
     cachedSidebarFilterState.alwaysShowDefaultBranchWorkspace ===
       state.alwaysShowDefaultBranchWorkspace &&
+    // The fork's Active only, Needs you and find fields must break the cache too.
+    cachedSidebarFilterState.showOnlyRunningTerminals === state.showOnlyRunningTerminals &&
+    cachedSidebarFilterState.showOnlyNeedsYou === state.showOnlyNeedsYou &&
+    cachedSidebarFilterState.sidebarFindQuery === state.sidebarFindQuery &&
     cachedSidebarFilterState.visibleWorkspaceHostIds === state.visibleWorkspaceHostIds &&
     cachedSidebarFilterState.workspaceHostScope === state.workspaceHostScope
   ) {

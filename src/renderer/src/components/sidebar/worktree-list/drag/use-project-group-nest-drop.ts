@@ -7,6 +7,7 @@ import {
   type ProjectGroupNestTarget
 } from './project-group-header-nest-drop'
 import type { ProjectGroupHeaderDragItem } from './project-group-header-drop'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type {
   ProjectGroupHeaderDragSession,
   ProjectGroupNestDrop
@@ -61,7 +62,7 @@ export function useProjectGroupNestDrop(args: NestDropArgs): ProjectGroupNestDro
 /** Nesting needs another group on the same machine; then even a lone subgroup can be dragged. */
 export function useProjectGroupHeaderNesting(args: {
   projectGroupById: NestDropArgs['projectGroupById']
-  projectGroupOwnerHostIdByGroupId: NestDropArgs['projectGroupOwnerHostIdByGroupId']
+  projectGroupOwnerHostIdByGroupId: ReadonlyMap<string, ExecutionHostId | null>
   enabled: boolean
   onScrollIntent: () => void
 }): { canNest: boolean; nestDrop: ProjectGroupNestDrop | undefined } {

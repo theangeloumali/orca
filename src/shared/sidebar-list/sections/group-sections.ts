@@ -144,6 +144,7 @@ export function appendOrderedGroups(
         header.hostRepos = hostScope.hostRepos
         header.hostWorktreeCounts = hostScope.hostWorktreeCounts
         header.hostWorktreeIds = hostScope.hostWorktreeIds
+        header.worktreeIds = hostScope.worktreeIds
       }
     } else if (groupBy === 'workspace-status') {
       const workspaceStatus =
