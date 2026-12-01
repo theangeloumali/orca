@@ -15,6 +15,8 @@ type StatusIndicatorProps = Omit<React.ComponentProps<'span'>, 'title'> & {
   status: Status
   showTooltip?: boolean
   tooltipSide?: StateIndicatorTooltipSide
+  /** A finished workspace already read shows Idle; omitted, done stays Review. */
+  unread?: boolean
 }
 
 const AGENT_STATUS_TOOLTIP_STATUSES = new Set<Status>([
@@ -32,6 +34,7 @@ const StatusIndicator = React.memo(function StatusIndicator({
   className,
   showTooltip = true,
   tooltipSide,
+  unread,
   ...rest
 }: StatusIndicatorProps) {
   const label = getWorktreeStatusLabel(status)
@@ -46,7 +49,7 @@ const StatusIndicator = React.memo(function StatusIndicator({
         {...rest}
       >
         <AgentStateIcon
-          state={agentIconStateForWorktreeStatus(status)}
+          state={agentIconStateForWorktreeStatus(status, unread)}
           size={12}
           still={status === 'inactive'}
           label={showTooltip ? label : null}

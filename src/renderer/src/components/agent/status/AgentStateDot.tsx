@@ -59,6 +59,8 @@ type Props = {
   progress?: number
   /** Unread completion is spoken in the label only; the card's status lane owns the one unread dot. */
   unread?: boolean
+  /** The agent's current tool; a waiting agent on a non-question tool is asking for permission. */
+  toolName?: string
 }
 
 const ICON_SIZE = { sm: 12, md: 14 } as const
@@ -99,7 +101,8 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   title,
   tooltipSide,
   progress,
-  unread
+  unread,
+  toolName
 }: Props): React.JSX.Element {
   const t = useTranslate()
   const ring = progressRing(state, progress)
@@ -129,7 +132,7 @@ export const AgentStateDot = React.memo(function AgentStateDot({
     </span>
   ) : (
     <AgentStateIcon
-      state={agentIconStateForListStatus(state, unread)}
+      state={agentIconStateForListStatus(state, { unread, toolName })}
       size={ICON_SIZE[size]}
       label={label}
       className={className}

@@ -48,21 +48,36 @@ it.each(Object.entries(WORKTREE_EXPECTED))(
 )
 
 it.each([
-  ['working', undefined, 'working'],
-  ['monitoring', undefined, 'working'],
-  ['blocked', undefined, 'permission'],
-  ['waiting', undefined, 'question'],
-  ['permission', undefined, 'permission'],
-  ['unconfirmed', undefined, 'question'],
-  ['interrupted', undefined, 'paused'],
-  ['failed', undefined, 'failed'],
+  ['working', undefined, undefined, 'working'],
+  ['monitoring', undefined, undefined, 'working'],
+  ['blocked', undefined, undefined, 'permission'],
+  ['waiting', undefined, undefined, 'question'],
+  ['waiting', undefined, 'AskUserQuestion', 'question'],
+  ['waiting', undefined, 'request_user_input', 'question'],
+  ['waiting', undefined, 'Bash', 'permission'],
+  ['permission', undefined, undefined, 'permission'],
+  ['unconfirmed', undefined, undefined, 'question'],
+  ['interrupted', undefined, undefined, 'paused'],
+  ['failed', undefined, undefined, 'failed'],
+  ['done', true, undefined, 'review'],
+  ['done', undefined, undefined, 'review'],
+  ['done', false, undefined, 'idle'],
+  ['idle', undefined, undefined, 'idle'],
+  ['unverifiable', undefined, undefined, 'idle']
+] as const)(
+  'maps list status %s (unread %s, tool %s) to the %s icon',
+  (status, unread, toolName, state) => {
+    expect(agentIconStateForListStatus(status, { unread, toolName })).toBe(state)
+  }
+)
+
+it.each([
   ['done', true, 'review'],
   ['done', undefined, 'review'],
   ['done', false, 'idle'],
-  ['idle', undefined, 'idle'],
-  ['unverifiable', undefined, 'idle']
-] as const)('maps list status %s (unread %s) to the %s icon', (status, unread, state) => {
-  expect(agentIconStateForListStatus(status, unread)).toBe(state)
+  ['working', false, 'working']
+] as const)('maps worktree status %s (unread %s) to the %s icon', (status, unread, state) => {
+  expect(agentIconStateForWorktreeStatus(status, unread)).toBe(state)
 })
 
 it('falls back to Idle for a status it does not know', () => {

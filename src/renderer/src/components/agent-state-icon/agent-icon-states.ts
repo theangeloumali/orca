@@ -46,8 +46,7 @@ const WORKTREE_STATUS_ICON: Record<WorktreeStatus, AgentIconState> = {
 }
 
 // State table shared with zkidz-claude-team mods/zk-fleet/src/agent-states.ts and scripts/fleet/agents.sh.
-// Orca's list status carries no tool name: waiting is a bare Question, permission is the tool prompt (a question
-// tool behind it cannot be told apart). Done is Idle only when the caller says it was read; unknown → Review.
+// Waiting reads the caller's tool name (no name → Question); done is Idle only when the caller says it was read.
 const LIST_STATUS_ICON: Record<AgentListStatus, AgentIconState> = {
   working: 'working',
   monitoring: 'working',
@@ -62,15 +61,39 @@ const LIST_STATUS_ICON: Record<AgentListStatus, AgentIconState> = {
   unconfirmed: 'question'
 }
 
-// Worktree status has no read flag, so done cannot be told read from unread and stays Review.
+// A caller that omits the read flag cannot tell read from unread, so done stays Review.
 function lookupIconState(table: Record<string, AgentIconState>, status: string): AgentIconState {
   return Object.hasOwn(table, status) ? table[status] : 'idle'
 }
 
-export function agentIconStateForWorktreeStatus(status: string): AgentIconState {
-  return lookupIconState(WORKTREE_STATUS_ICON, status)
+// Kept in step with QUESTION_TOOLS in the zk-fleet copy; names compare lowercased without punctuation.
+const QUESTION_TOOLS: ReadonlySet<string> = new Set([
+  'askuserquestion',
+  'requestuserinput',
+  'requestuserinputasync'
+])
+
+function isQuestionTool(toolName: string): boolean {
+  return QUESTION_TOOLS.has(toolName.replaceAll(/[^a-z0-9]/gi, '').toLowerCase())
 }
 
-export function agentIconStateForListStatus(status: string, unread?: boolean): AgentIconState {
-  return status === 'done' && unread === false ? 'idle' : lookupIconState(LIST_STATUS_ICON, status)
+export function agentIconStateForWorktreeStatus(status: string, unread?: boolean): AgentIconState {
+  return status === 'done' && unread === false
+    ? 'idle'
+    : lookupIconState(WORKTREE_STATUS_ICON, status)
+}
+
+type ListIconContext = { unread?: boolean; toolName?: string }
+
+export function agentIconStateForListStatus(
+  status: string,
+  { unread, toolName }: ListIconContext = {}
+): AgentIconState {
+  if (status === 'done' && unread === false) {
+    return 'idle'
+  }
+  if (status === 'waiting' && toolName && !isQuestionTool(toolName)) {
+    return 'permission'
+  }
+  return lookupIconState(LIST_STATUS_ICON, status)
 }

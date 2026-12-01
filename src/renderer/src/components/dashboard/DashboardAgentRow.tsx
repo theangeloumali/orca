@@ -322,6 +322,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
                 title={null}
                 progress={presentation.progress}
                 unread={isUnvisited}
+                toolName={agent.entry.toolName}
               />
             </span>
           </TooltipTrigger>
