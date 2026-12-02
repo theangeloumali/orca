@@ -1,0 +1,154 @@
+/* Agent state icons: loops hold their frame while paused; only transform and opacity animate. */
+.agent-state-icon {
+  --agent-icon-beat: 2400ms;
+  --agent-icon-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+.agent-state-icon[data-agent-state-icon='permission'] {
+  color: var(--agent-question);
+}
+.agent-state-icon[data-agent-state-icon='question'] {
+  color: var(--unread);
+}
+.agent-state-icon[data-agent-state-icon='review'],
+.agent-state-icon[data-agent-state-icon='working'] {
+  color: var(--color-emerald-500);
+}
+.agent-state-icon[data-agent-state-icon='failed'] {
+  color: var(--destructive);
+}
+.agent-state-icon[data-agent-state-icon='thinking'],
+.agent-state-icon[data-agent-state-icon='paused'] {
+  color: var(--foreground);
+}
+.agent-state-icon[data-agent-state-icon='idle'] {
+  color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
+}
+
+.agent-state-icon__layer {
+  position: absolute;
+  inset: 0;
+}
+.agent-state-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.agent-state-icon__disc circle {
+  fill: currentColor;
+}
+.agent-state-icon__disc path {
+  fill: none;
+  stroke: var(--color-neutral-900);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.agent-state-icon__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Working: the trace scrolls one tile per beat and covers the still glyph. */
+.agent-state-icon__trace {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--background);
+}
+.agent-state-icon__trace svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  animation: agent-icon-trace var(--agent-icon-beat) steps(var(--agent-icon-steps, 14), end)
+    infinite;
+}
+@keyframes agent-icon-trace {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.agent-state-icon__flip {
+  animation: agent-icon-flip var(--agent-icon-beat) infinite;
+}
+@keyframes agent-icon-flip {
+  0%,
+  70% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  95%,
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+.agent-state-icon__halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0;
+  animation: agent-icon-halo var(--agent-icon-beat) infinite;
+}
+@keyframes agent-icon-halo {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.6;
+    animation-timing-function: var(--agent-icon-ease);
+  }
+  50%,
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* Pause and hold the frame: unfocused window, still icon, or a row scrolled off screen. */
+.agent-state-icon:not(.agent-state-icon--moving) *,
+.agent-state-icon[data-animation-offscreen] *,
+[data-row-offscreen] .agent-state-icon * {
+  animation-play-state: paused !important;
+}
+
+/* State change: 200 ms in, 150 ms out; only while the window is focused. */
+.agent-state-icon--live .agent-state-icon__layer--enter {
+  transition:
+    opacity 200ms var(--agent-icon-ease),
+    transform 200ms var(--agent-icon-ease);
+}
+@starting-style {
+  .agent-state-icon--live .agent-state-icon__layer--enter {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  .agent-state-icon--reduced.agent-state-icon--live .agent-state-icon__layer--enter {
+    transform: none;
+  }
+}
+.agent-state-icon__layer--leave {
+  animation: agent-icon-leave 150ms var(--agent-icon-ease) forwards;
+}
+@keyframes agent-icon-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.agent-state-icon--reduced .agent-state-icon__layer--leave {
+  animation-name: agent-icon-leave-fade;
+}
+@keyframes agent-icon-leave-fade {
+  to {
+    opacity: 0;
+  }
+}

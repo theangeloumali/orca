@@ -229,6 +229,8 @@ export function WorktreeCardStatusSlot({
   )
   const branchStatusIcon = <GitBranch className={branchStatusIconClassName} aria-hidden="true" />
   const sleepingStatusIcon = <Moon className={sleepingStatusIconClassName} aria-hidden="true" />
+  // StatusIndicator props shared by every glyph below; unread lets a read, finished workspace show Idle.
+  const glyph = { status, unread: isUnread }
   const passiveStatus = canShowSleepingStatus ? (
     <span className={cn('inline-flex size-5 items-center justify-center p-0.5', className)}>
       {sleepingStatusIcon}
@@ -257,18 +259,13 @@ export function WorktreeCardStatusSlot({
   ) : newCardStyle && showStatus ? (
     <>
       <span className={cn('inline-flex size-5 items-center justify-center', className)}>
-        <StatusIndicator status={status} aria-hidden="true" tooltipSide="right" />
+        <StatusIndicator {...glyph} aria-hidden="true" tooltipSide="right" />
       </span>
       <span className="sr-only">{passiveStatusAnnouncement}</span>
     </>
   ) : (
     <>
-      <StatusIndicator
-        status={status}
-        aria-hidden="true"
-        className={className}
-        tooltipSide="right"
-      />
+      <StatusIndicator {...glyph} aria-hidden="true" className={className} tooltipSide="right" />
       <span className="sr-only">{passiveStatusAnnouncement}</span>
     </>
   )
@@ -374,7 +371,7 @@ export function WorktreeCardStatusSlot({
                   {branchStatusIcon}
                 </span>
               ) : showStatus ? (
-                <StatusIndicator status={status} aria-hidden="true" showTooltip={false} />
+                <StatusIndicator {...glyph} aria-hidden="true" showTooltip={false} />
               ) : (
                 <span className="sr-only">{actionLabel}</span>
               )
@@ -394,7 +391,7 @@ export function WorktreeCardStatusSlot({
                   </span>
                 ) : (
                   <StatusIndicator
-                    status={status}
+                    {...glyph}
                     aria-hidden="true"
                     showTooltip={false}
                     className="transition-opacity group-hover/unread:opacity-0 group-focus-within/unread:opacity-0"

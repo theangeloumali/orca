@@ -1,8 +1,7 @@
 import { composeWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import React, { useCallback, useState } from 'react'
 import { Activity, CircleX } from 'lucide-react'
-import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
-import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
+import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,24 +22,22 @@ import { openSlotTarget, type SlotTarget } from './worktree-card-slot-targets'
 /** The slot's glyphs, so a count or menu item reads the same as the row it stands for. */
 export function SlotKindGlyph({
   kind,
-  monitoring = false,
-  spinnerClassName = 'size-2'
+  monitoring = false
 }: {
   kind: SlotLineKind
   /** Working, but watching rather than taking turns. */
   monitoring?: boolean
-  spinnerClassName?: string
 }): React.JSX.Element | null {
   switch (kind) {
     case 'needs':
-      return <AgentQuestionIcon className="size-2.5 shrink-0" />
+      return <AgentStateIcon state="question" size={12} label={null} className="shrink-0" />
     case 'failed':
       return <CircleX className="size-2.5 shrink-0 text-destructive" aria-hidden />
     case 'working':
       return monitoring ? (
         <Activity className="size-2.5 shrink-0 text-agent-working" aria-hidden />
       ) : (
-        <AgentWorkingSpinner className={cn(spinnerClassName, 'border-[1.5px]')} />
+        <AgentStateIcon state="working" size={12} label={null} className="shrink-0" />
       )
     case 'unread':
       return <span className="size-1.5 shrink-0 rounded-full bg-unread" />
