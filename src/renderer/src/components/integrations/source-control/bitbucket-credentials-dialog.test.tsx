@@ -15,7 +15,14 @@ it('shows the unwrapped IPC error when the connect call throws', async () => {
       new Error("Error invoking remote method 'bitbucket:connect': Error: keychain is locked")
     )
   Reflect.set(window, 'api', { bitbucket: { connect } })
-  render(<BitbucketCredentialsDialog open onOpenChange={() => {}} initialAuthMode="token" />)
+  render(
+    <BitbucketCredentialsDialog
+      open
+      onOpenChange={() => {}}
+      initialAuthMode="token"
+      target={{ kind: 'local' }}
+    />
+  )
   fireEvent.change(screen.getByLabelText('Access token'), {
     target: { value: 'fake-bitbucket-token' }
   })

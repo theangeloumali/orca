@@ -8,7 +8,7 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { MachineSectionHeader } from '../../worktree/workspace-list/workspace-list-types'
-import { hostScreenStylesSheet } from '../host-screen-styles'
+import { hostMachineSectionStylesSheet } from './host-machine-section-styles'
 
 const MIN_TOUCH = 44
 
@@ -29,7 +29,7 @@ export const HostMachineSectionHeader = memo(function HostMachineSectionHeader(p
   collapseAll: { allCollapsed: boolean; onPress: () => void } | null
 }) {
   const colors = useMobileColors()
-  const styles = useThemedStyles(hostScreenStylesSheet)
+  const styles = useThemedStyles(hostMachineSectionStylesSheet)
   const t = useMobileTranslation()
   const { machine } = props
   const railColor = machine.color ?? colors.textMuted

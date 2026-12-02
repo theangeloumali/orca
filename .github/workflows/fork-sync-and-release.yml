@@ -203,6 +203,8 @@ jobs:
             body="A step of the daily sync failed (merge, verify, push to main, installer build or release); see the run for which. A failed verify or push publishes nothing. Run: $RUN_URL"
           fi
           gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          # A conflict needs a hand merge, so end the run red rather than green; this job runs last.
+          [ "$CONFLICT" != "true" ] || exit 1
 
   build:
     needs: [merge, verify, publish-main]

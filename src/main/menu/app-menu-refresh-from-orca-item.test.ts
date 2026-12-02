@@ -36,4 +36,10 @@ describe('resolveUpdateMenuItem', () => {
     // relaunch only schedules; quit must follow or nothing restarts.
     expect(calls).toEqual(['relaunch', 'quit'])
   })
+
+  it('keeps the item id in Orca Dev, which the tray reads to find its row', async () => {
+    vi.stubGlobal('ORCA_FORK_DEV_APP', true)
+    const { resolveUpdateMenuItem } = await import('./app-menu-refresh-from-orca-item')
+    expect(resolveUpdateMenuItem({ ...updateItem, id: 'updates' }).id).toBe('updates')
+  })
 })

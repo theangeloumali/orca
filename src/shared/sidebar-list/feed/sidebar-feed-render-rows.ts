@@ -1,17 +1,26 @@
+import { mayDrawHostSections } from '../hosts/host-filtering'
 import { deferHostSectionCollapse, scopeHostSectionCollapse } from '../hosts/host-section-collapse'
 import { addHostSectionRows } from '../hosts/host-section-rows'
 import type { SidebarFeedPlan, SidebarFeedRows, SidebarFeedView } from './sidebar-feed-rows'
 
 /** The planned rows under `collapsedGroups`, wrapped in host sections. */
 export function renderSidebarFeedRows(
-  planned: SidebarFeedPlan,
-  view: SidebarFeedView,
+  planned: Pick<SidebarFeedPlan, 'plan' | 'orderedHostOptions' | 'hostScoped'>,
+  view: Pick<
+    SidebarFeedView,
+    | 'workspaceHostScope'
+    | 'visibleWorkspaceHostIds'
+    | 'defaultHostId'
+    | 'localHostLabel'
+    | 'showHostSections'
+  >,
   collapsedGroups: ReadonlySet<string>,
   forceCollapseHosts = false
 ): Pick<SidebarFeedRows, 'rows' | 'sectionRows'> {
   const collapsed = new Set(collapsedGroups)
+  const sectionsMayDraw = mayDrawHostSections({ ...view, hostOptions: planned.orderedHostOptions })
   const rows = planned.plan.render(
-    planned.hostScoped ? deferHostSectionCollapse(collapsed) : collapsed
+    planned.hostScoped ? deferHostSectionCollapse(collapsed, sectionsMayDraw) : collapsed
   )
   const sectioned = addHostSectionRows({
     rows,
@@ -26,7 +35,7 @@ export function renderSidebarFeedRows(
     showHostSections: view.showHostSections
   })
   const sectionRows = planned.hostScoped
-    ? scopeHostSectionCollapse({ rows: sectioned, collapsedGroups: collapsed })
+    ? scopeHostSectionCollapse({ rows: sectioned, plannedRows: rows, collapsedGroups: collapsed })
     : sectioned
   return { rows, sectionRows }
 }

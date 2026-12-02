@@ -9,7 +9,7 @@ import type {
 import { hasServeUpdateSupervisor } from '../serve-update-handoff'
 import { getLinuxPackageType } from '../linux-package/linux-update-package-type'
 import { UpdaterNudge } from '../nudges/updater-nudge'
-import type { UpdateInstallMode } from './updater-state'
+import type { UpdateInstallMode, UpdateInstallTrigger } from './updater-state'
 
 export abstract class UpdaterRemoteStatus extends UpdaterNudge {
   protected getUpdateStatus(): UpdateStatus {
@@ -98,6 +98,7 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
       targetVersion,
       runtimeId
     }
+    // No local window asked, so main must back up editors and save state before the restart.
     this.startRemoteInstall()
     return result
   }
@@ -109,7 +110,7 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
 
   /** Starts a paired client's install; fork builds route it to their own updater. */
   protected startRemoteInstall(): void {
-    this.quitAndInstall()
+    this.quitAndInstall('remote')
   }
 
   private assertRemoteUpdaterIdle(): void {
@@ -136,5 +137,5 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
   }
 
   protected abstract downloadUpdate(): void
-  protected abstract quitAndInstall(): void
+  protected abstract quitAndInstall(trigger: UpdateInstallTrigger): void
 }

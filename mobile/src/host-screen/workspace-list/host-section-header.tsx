@@ -1,19 +1,16 @@
 import { memo } from 'react'
-import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { HostProjectActivityBadges } from './host-project-activity-badges'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
-import { ChevronRight, FolderTree, Pin } from 'lucide-react-native'
-import { DisclosureChevron } from '../../components/list/DisclosureChevron'
-import { MobileRepoIcon } from '../../components/icons/MobileRepoIcon'
-import { WORKTREE_ROW_LAYOUT } from '../../worktree/row-presentation/worktree-list-row-layout'
+import { ActivityIndicator, View } from 'react-native'
+import { Pin } from 'lucide-react-native'
+import { SectionHeader } from '../../components/list/ListGroup'
 import { ColorDot } from '../../components/feedback/ColorDot'
+import { MobileRepoIcon } from '../../components/icons/MobileRepoIcon'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { Section } from '../../worktree/workspace-list/workspace-list-types'
-import { hostScreenStylesSheet } from '../host-screen-styles'
 import type { RepoLook } from '../catalog/host-repo-looks'
 import { HostPendingCreationRow } from './host-pending-creation-row'
+import { HostProjectActivityBadges } from './host-project-activity-badges'
 import { projectGroupHeaderIndent } from '../../worktree/project-sections/project-group-indent'
-import { useThemedStyles } from '../../theme/themed-styles'
 
 // Takes the header's own fields, not the section, so a poll that rebuilds sections skips unchanged headers.
 export const HostSectionHeader = memo(function HostSectionHeader(props: {
@@ -39,32 +36,27 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
   activityWorking?: number
   activityNeedsYou?: number
 }) {
-  const styles = useThemedStyles(hostScreenStylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  const { subtreeKeys, onToggleSubtree } = props
-  const { foldProjects, foldNeedsYou } = props
-  let foldSummary: { projects: string; needsYou: string | null } | null = null
+  const { subtreeKeys, onToggleSubtree, foldProjects, foldNeedsYou } = props
+  let foldSummary: { text: string; needsYou: boolean } | null = null
   if (props.collapsed && foldProjects !== undefined) {
     const projects =
       foldProjects === 1
-        ? t('hostScreen.groupFold.projects_one', '{{count}} project', {
-            count: 1
-          })
-        : t('hostScreen.groupFold.projects_other', '{{count}} projects', {
-            count: foldProjects
-          })
+        ? t('hostScreen.groupFold.projects_one', '{{count}} project', { count: 1 })
+        : t('hostScreen.groupFold.projects_other', '{{count}} projects', { count: foldProjects })
     let needsYou: string | null = null
     if (foldNeedsYou === 1) {
-      needsYou = t('hostScreen.groupFold.needsYou_one', '{{count}} needs you', {
-        count: 1
-      })
+      needsYou = t('hostScreen.groupFold.needsYou_one', '{{count}} needs you', { count: 1 })
     } else if (foldNeedsYou) {
       needsYou = t('hostScreen.groupFold.needsYou_other', '{{count}} need you', {
         count: foldNeedsYou
       })
     }
-    foldSummary = { projects, needsYou }
+    foldSummary = {
+      text: needsYou ? `${projects} · ${needsYou}` : projects,
+      needsYou: needsYou !== null
+    }
   }
   const pendingCreations = props.pendingCreations?.map((creation) => (
     <HostPendingCreationRow key={creation.key} creation={creation} />
@@ -72,77 +64,51 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
   if (!props.title) {
     return pendingCreations ? <>{pendingCreations}</> : null
   }
+  // A repo's own icon is the section's only repo colour once its rows hide the repo; a project
+  // group (a folder of repos) has none.
+  const icon =
+    props.icon === 'pin' ? (
+      <Pin size={12} color={colors.textMuted} />
+    ) : props.groupByRepo && !props.isProjectGroup ? (
+      <MobileRepoIcon
+        repoIcon={props.repoLook?.icon ?? null}
+        size={14}
+        color={props.repoLook?.color ?? colors.textSecondary}
+      />
+    ) : undefined
+  const indent = projectGroupHeaderIndent(props.projectGroupDepth)
+  const countLabel = foldSummary?.text ?? props.count
   return (
     <>
-      <Pressable
-        style={({ pressed }) => [
-          styles.sectionHeader,
-          props.projectGroupDepth
-            ? {
-                paddingLeft:
-                  WORKTREE_ROW_LAYOUT.indicatorInset +
-                  projectGroupHeaderIndent(props.projectGroupDepth)
-              }
-            : null,
-          pressed && { backgroundColor: colors.translucentFill }
-        ]}
-        onPress={() => props.onToggle(props.collapseKey)}
-        onLongPress={
-          subtreeKeys?.length && onToggleSubtree ? () => onToggleSubtree(subtreeKeys) : undefined
-        }
-        delayLongPress={400}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: !props.collapsed }}
-        accessibilityHint={
-          subtreeKeys?.length
-            ? t('hostScreen.groupFold.hint', 'Long press to fold or unfold everything inside.')
-            : undefined
-        }
-      >
-        <View style={styles.sectionChevron}>
-          <DisclosureChevron expanded={!props.collapsed} collapsedDeg={0} expandedDeg={90}>
-            <ChevronRight size={12} color={colors.textMuted} />
-          </DisclosureChevron>
-        </View>
-        {props.icon === 'pin' && (
-          <Pin size={12} color={colors.textMuted} style={styles.sectionIcon} />
-        )}
-        {props.groupByRepo && props.isProjectGroup ? (
-          <FolderTree size={12} color={colors.textPrimary} style={styles.sectionIcon} />
-        ) : props.groupByRepo ? (
-          <View style={styles.sectionRepoIcon}>
-            <MobileRepoIcon
-              repoIcon={props.repoLook?.icon ?? null}
-              size={14}
-              color={props.repoLook?.color ?? colors.textSecondary}
-            />
-          </View>
-        ) : null}
-        <Text style={styles.sectionTitle}>{props.title}</Text>
-        {foldSummary?.needsYou ? (
-          // Amber marks it; the words keep the count color so they stay AA-legible.
-          <ColorDot color={colors.statusAmber} style={{ marginRight: 4 }} />
-        ) : null}
-        {foldSummary ? (
-          <Text style={styles.sectionCount} numberOfLines={1}>
-            {foldSummary.projects}
-            {foldSummary.needsYou ? ` · ${foldSummary.needsYou}` : null}
-          </Text>
-        ) : (
-          <Text style={styles.sectionCount}>{props.count}</Text>
-        )}
-        <HostProjectActivityBadges
-          working={props.activityWorking ?? 0}
-          needsYou={props.activityNeedsYou ?? 0}
+      <View style={indent > 0 ? { paddingLeft: indent } : undefined}>
+        <SectionHeader
+          title={props.title}
+          count={countLabel}
+          accessibilityLabel={`${props.title}, ${countLabel}`}
+          accessibilityHint={
+            subtreeKeys?.length
+              ? t('hostScreen.groupFold.hint', 'Long press to fold or unfold everything inside.')
+              : undefined
+          }
+          icon={icon}
+          trailing={
+            <>
+              {/* Amber marks it; the summary words keep the count color so they stay AA-legible. */}
+              {foldSummary?.needsYou ? <ColorDot color={colors.statusAmber} /> : null}
+              <HostProjectActivityBadges
+                working={props.activityWorking ?? 0}
+                needsYou={props.activityNeedsYou ?? 0}
+              />
+              {props.pending ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
+            </>
+          }
+          expanded={!props.collapsed}
+          onToggle={() => props.onToggle(props.collapseKey)}
+          onLongPress={
+            subtreeKeys?.length && onToggleSubtree ? () => onToggleSubtree(subtreeKeys) : undefined
+          }
         />
-        {props.pending && (
-          <ActivityIndicator
-            size="small"
-            color={colors.textMuted}
-            style={styles.sectionPendingSpinner}
-          />
-        )}
-      </Pressable>
+      </View>
       {pendingCreations}
     </>
   )

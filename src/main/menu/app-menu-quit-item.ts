@@ -1,5 +1,8 @@
 import { translateMain } from '../i18n/main-i18n'
 
+// Fork: re-exported here so the tray's one import keeps it inside its line budget.
+export { resolveUpdateMenuItem } from './app-menu-refresh-from-orca-item'
+
 // The label is localized, so E2E finds the item by id.
 const QUIT_AND_STOP_ALL_SESSIONS_MENU_ITEM_ID = 'quit-and-stop-all-sessions'
 

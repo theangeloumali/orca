@@ -47,11 +47,35 @@ export function sidebarWorkspaceRowFilters(state: SidebarFilterState): Workspace
   }
 }
 
-/** The store fields behind the sidebar filters, for a shallow-compared subscription. */
+let cachedSidebarFilterState: Pick<AppState, keyof SidebarFilterState> | undefined
+
+/** The store fields behind the sidebar filters, referentially stable while unchanged. */
 export function selectSidebarFilterState(
   state: AppState
 ): Pick<AppState, keyof SidebarFilterState> {
-  return {
+  if (
+    cachedSidebarFilterState &&
+    cachedSidebarFilterState.showSleepingWorkspaces === state.showSleepingWorkspaces &&
+    cachedSidebarFilterState.filterRepoIds === state.filterRepoIds &&
+    cachedSidebarFilterState.hideDefaultBranchWorkspace === state.hideDefaultBranchWorkspace &&
+    cachedSidebarFilterState.hideAutomationGeneratedWorkspaces ===
+      state.hideAutomationGeneratedWorkspaces &&
+    cachedSidebarFilterState.hideCliCreatedWorkspaces === state.hideCliCreatedWorkspaces &&
+    cachedSidebarFilterState.hideDetachedHeadWorkspaces === state.hideDetachedHeadWorkspaces &&
+    cachedSidebarFilterState.hideWorkspacesFromOtherDevices ===
+      state.hideWorkspacesFromOtherDevices &&
+    cachedSidebarFilterState.alwaysShowDefaultBranchWorkspace ===
+      state.alwaysShowDefaultBranchWorkspace &&
+    // The fork's Active only, Needs you and find fields must break the cache too.
+    cachedSidebarFilterState.showOnlyRunningTerminals === state.showOnlyRunningTerminals &&
+    cachedSidebarFilterState.showOnlyNeedsYou === state.showOnlyNeedsYou &&
+    cachedSidebarFilterState.sidebarFindQuery === state.sidebarFindQuery &&
+    cachedSidebarFilterState.visibleWorkspaceHostIds === state.visibleWorkspaceHostIds &&
+    cachedSidebarFilterState.workspaceHostScope === state.workspaceHostScope
+  ) {
+    return cachedSidebarFilterState
+  }
+  cachedSidebarFilterState = {
     showSleepingWorkspaces: state.showSleepingWorkspaces,
     filterRepoIds: state.filterRepoIds,
     hideDefaultBranchWorkspace: state.hideDefaultBranchWorkspace,
@@ -66,6 +90,7 @@ export function selectSidebarFilterState(
     workspaceHostScope: state.workspaceHostScope,
     sidebarFindQuery: state.sidebarFindQuery
   }
+  return cachedSidebarFilterState
 }
 
 /** Find is no row filter, but it hides rows, so clearing and recovery treat it as one. */

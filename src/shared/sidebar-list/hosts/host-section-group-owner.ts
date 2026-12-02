@@ -25,6 +25,13 @@ export function pendingRowsForHost<T extends Row>(
   })
 }
 
+/** A project group's header (it names no host itself): its nesting depth, else null. */
+export function getProjectGroupHeaderDepth(row: Row): number | null {
+  return row.type === 'header' && row.projectGroup && !row.repo
+    ? (row.projectGroupDepth ?? 0)
+    : null
+}
+
 /** The queued headers that enclose `row`: shallower group headers queued before it. */
 export function enclosingPendingHeaders<T extends Row>(pendingRows: readonly T[], row: T): T[] {
   const depth = row.type === 'header' ? (row.projectGroupDepth ?? 0) : 0
