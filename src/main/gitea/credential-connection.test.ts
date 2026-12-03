@@ -57,6 +57,7 @@ vi.mock('./repository-ref', async (actual) => {
 const { connectGitea, disconnectGitea, getGiteaConnectionStatus } =
   await import('./credential-connection')
 const { _resetGiteaCredentialCache } = await import('./credential-store')
+const { setGiteaApiBaseUrlResolver } = await import('./auth-config')
 const { resolveGiteaRequestForRepo } = await import('./resolve-auth')
 const resolveGiteaAuthForRepo = async (repo: Parameters<typeof resolveGiteaRequestForRepo>[0]) =>
   (await resolveGiteaRequestForRepo(repo)).auth
@@ -653,5 +654,34 @@ describe('Gitea review creation eligibility', () => {
     vi.stubEnv('ORCA_GITEA_API_BASE_URL', SERVER_URL)
     remote.url = 'https://gitea.other.test/angelo/orca.git'
     expect(await isGiteaReviewCreationAuthenticated('/repo', 'local')).toBe(false)
+  })
+})
+
+describe('preflight status for an env token without an env base URL', () => {
+  afterEach(() => setGiteaApiBaseUrlResolver(null))
+
+  it('probes the Settings server with the env token', async () => {
+    vi.stubEnv('ORCA_GITEA_TOKEN', 'fake-env-token')
+    setGiteaApiBaseUrlResolver(() => SERVER_URL)
+    stubFetch(() => userResponse())
+
+    expect(await getGiteaAuthStatus()).toEqual({
+      configured: true,
+      authenticated: true,
+      account: 'angelo',
+      baseUrl: API_BASE_URL,
+      tokenConfigured: true
+    })
+    expect(fetchCalls).toEqual([
+      { url: `${API_BASE_URL}/user`, authorization: 'token fake-env-token' }
+    ])
+  })
+
+  it('reports not configured and sends nothing when no server is known', async () => {
+    vi.stubEnv('ORCA_GITEA_TOKEN', 'fake-env-token')
+    stubFetch(() => userResponse())
+
+    expect(await getGiteaAuthStatus()).toMatchObject({ configured: false, baseUrl: null })
+    expect(fetchCalls).toEqual([])
   })
 })

@@ -205,7 +205,13 @@ jobs:
           fi
           # A rerun of failed jobs reruns this one too; the first attempt already filed the issue.
           if [ "$RUN_ATTEMPT" -le 1 ]; then
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+            # A re-run of the same day's failure must not open a duplicate; comment on the open issue instead.
+            existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number // empty')
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Still failing. Run: $RUN_URL"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+            fi
           fi
           # A conflict needs a hand merge, so end the run red rather than green; this job runs last.
           [ "$CONFLICT" != "true" ] || exit 1

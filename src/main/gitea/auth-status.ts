@@ -24,7 +24,13 @@ async function environmentAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuth
   const tokenConfigured = config.token !== null
   // Without a base URL the env token has no server it may be sent to.
   if (!config.apiBaseUrl) {
-    return { configured: true, authenticated: false, account: null, baseUrl: null, tokenConfigured }
+    return {
+      configured: false,
+      authenticated: false,
+      account: null,
+      baseUrl: null,
+      tokenConfigured
+    }
   }
   if (!config.token) {
     const version = await requestJsonAtBase<{ version?: string }>(config.apiBaseUrl, '/version', {
