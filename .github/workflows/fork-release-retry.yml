@@ -11,7 +11,13 @@ permissions: {}
 
 jobs:
   decide:
-    if: github.repository == 'theangeloumali/orca' && github.event.workflow_run.conclusion == 'failure'
+    # workflow_run matches by display name, so pin the file and refuse fork or pull_request runs.
+    if: >-
+      github.repository == 'theangeloumali/orca' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.path == '.github/workflows/fork-sync-and-release.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 // A rerun started with the workflow token emits no event, so only the first attempt can retry.
 export const MAX_ATTEMPTS = 2
 
-// The report job exits 1 after opening its issue on ANY failed step, so its red says nothing about which job failed.
+// The report job exits 1 only on an upstream merge conflict, which still ships a build, so its red says nothing about the build.
 const REPORT_JOB = 'report'
 
 const stepCount = (job) => (job.steps ?? []).length
