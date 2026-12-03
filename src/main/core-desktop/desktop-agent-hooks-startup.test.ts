@@ -13,7 +13,8 @@ const hooks = {
     isEnabled: () => true,
     resolveLaunchHome: () => null
   },
-  managed: { getSettings: vi.fn(), isQuitting: () => false, shouldHydrateShellPath: false }
+  managed: { getSettings: vi.fn(), isQuitting: () => false, shouldHydrateShellPath: false },
+  birthProof: null
 }
 
 describe('startDesktopAgentHooks', () => {
@@ -26,6 +27,20 @@ describe('startDesktopAgentHooks', () => {
     const { startDesktopAgentHooks } = await import('./desktop-agent-hooks-startup')
     startDesktopAgentHooks(hooks, false)
     expect(startCodexHooks).toHaveBeenCalledWith(hooks.codex)
+    expect(reconcileStartupManagedAgentHooks).toHaveBeenCalledWith(hooks.managed)
+  })
+
+  it('holds the managed agent hooks until a newborn profile finishes its birth proof', async () => {
+    const { startDesktopAgentHooks } = await import('./desktop-agent-hooks-startup')
+    let finishBirthProof: () => void = () => {}
+    const birthProof = new Promise<void>((resolve) => {
+      finishBirthProof = resolve
+    })
+    startDesktopAgentHooks({ ...hooks, birthProof }, false)
+    expect(reconcileStartupManagedAgentHooks).not.toHaveBeenCalled()
+    finishBirthProof()
+    await birthProof
+    await Promise.resolve()
     expect(reconcileStartupManagedAgentHooks).toHaveBeenCalledWith(hooks.managed)
   })
 

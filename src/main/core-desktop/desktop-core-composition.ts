@@ -21,6 +21,8 @@ import { hydrateAgentCliShellPath } from '../agent-hooks/installation/local-agen
 // oxfmt-ignore
 import { isAgentStatusHooksEnabledForAgent, isAgentStatusHooksSwitchedOnForAgent } from '../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { startDesktopAgentHooks } from './desktop-agent-hooks-startup'
+// oxfmt-ignore
+import { ensureAgentHookBirthProof } from '../agent-hooks/installation/agent-hook-birth-proof'
 import { installFirstWorkRenameHookSubscription } from '../agent-hooks/first-work/first-work-rename-hook-subscription'
 import { installAgentTurnWorktreeActivity } from '../agent-hooks/runtime/agent-turn-worktree-activity'
 import { firstWorkRenameDeps } from '../agent-hooks/first-work/first-work-rename-runtime'
@@ -290,9 +292,10 @@ export async function composeDesktopCore(
     deps.registerCleanup(startMcpAgentFileSync())
   })
   // Register launch reconciliation now; defer background probes and scratch cleanup until first paint.
+  const birthProof = ensureAgentHookBirthProof(store, paths.userData)
   startDesktopAgentHooks({
     codex: {
-      startAfter: providerMaintenanceReady,
+      startAfter: birthProof?.then(() => providerMaintenanceReady) ?? providerMaintenanceReady,
       pathReady: paths.isPackaged ? hydrateAgentCliShellPath() : Promise.resolve(),
       isEnabled: () => isAgentStatusHooksEnabledForAgent(store.getSettings(), 'codex'),
       shouldWarmAnswer: () => isAgentStatusHooksSwitchedOnForAgent(store.getSettings(), 'codex'),
@@ -307,7 +310,8 @@ export async function composeDesktopCore(
       getSettings: () => store.getSettings(),
       isQuitting: native.isQuitting,
       shouldHydrateShellPath: paths.isPackaged
-    }
+    },
+    birthProof
   })
   native.startCrashObservers()
   // Await duplicate-pane repair behind queued writes; all later phases must read the repaired tree.
