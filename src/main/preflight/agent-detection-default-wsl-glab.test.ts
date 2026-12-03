@@ -29,7 +29,7 @@ vi.mock('../bitbucket/client', () => ({ getBitbucketAuthStatus: vi.fn(async () =
 vi.mock('../azure-devops/client', () => ({
   getAzureDevOpsAuthStatus: vi.fn(async () => undefined)
 }))
-vi.mock('../gitea/client', () => ({ getGiteaAuthStatus: vi.fn(async () => undefined) }))
+vi.mock('../gitea/auth-status', () => ({ getGiteaAuthStatus: vi.fn(async () => undefined) }))
 
 const nativeWorkspace = {
   projectRuntime: {

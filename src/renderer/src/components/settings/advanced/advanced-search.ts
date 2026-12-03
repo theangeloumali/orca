@@ -78,13 +78,45 @@ export const getAdvancedSearchEntry = createLocalizedCatalog(
           ...translateSearchKeyword('settings.uninstall.keywords.cleanup', 'cleanup'),
           ...translateSearchKeyword('settings.uninstall.keywords.hooks', 'hooks')
         ]
+      },
+      deleteAccount: {
+        title: translate('settings.deleteAccount.title', 'Delete Orca account'),
+        description: translate(
+          'settings.deleteAccount.description',
+          'Permanently deletes your Orca account and its cloud data.'
+        ),
+        keywords: [
+          ...translateSearchKeyword(
+            'settings.deleteAccount.keywords.deleteAccount',
+            'delete account'
+          ),
+          ...translateSearchKeyword(
+            'settings.deleteAccount.keywords.removeAccount',
+            'remove account'
+          ),
+          ...translateSearchKeyword('settings.deleteAccount.keywords.erase', 'erase'),
+          ...translateSearchKeyword(
+            'settings.deleteAccount.keywords.closeAccount',
+            'close account'
+          ),
+          ...translateSearchKeyword('settings.deleteAccount.keywords.gdpr', 'GDPR')
+        ]
       }
     }) satisfies Record<string, SettingsSearchEntry>
 )
 
-export const getAdvancedPaneSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
+const getAdvancedBaseSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
   ...getAdvancedNetworkSearchEntries(),
   getAdvancedSearchEntry().http1Compatibility,
   // Orca Dev has no Uninstall: it would remove prod's serve LaunchAgent and agent hooks.
   ...(IS_ORCA_DEV_APP ? [] : [getAdvancedSearchEntry().uninstall])
 ])
+
+export function getAdvancedPaneSearchEntries(
+  options: { includeDeleteAccount?: boolean } = {}
+): SettingsSearchEntry[] {
+  const baseEntries = getAdvancedBaseSearchEntries()
+  return options.includeDeleteAccount
+    ? [...baseEntries, getAdvancedSearchEntry().deleteAccount]
+    : baseEntries
+}

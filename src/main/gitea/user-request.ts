@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
-import { apiUrl, authHeaders } from './client'
+import { apiUrl, authHeaders } from './api-request'
 
 type GiteaUserFailure = { ok: false; reason: 'rejected' | 'unreachable' | 'notGiteaServer' }
 

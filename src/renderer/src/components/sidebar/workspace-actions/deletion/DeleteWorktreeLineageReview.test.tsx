@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
@@ -58,6 +58,7 @@ function renderReview(showWorkspaceHostSections: boolean): void {
     <DeleteWorktreeLineageReview
       parent={parent}
       descendants={[childOnM5, childOnM1]}
+      directChildIdentities={new Set()}
       repoMap={repoMap}
       dirtyChanges={{ counts: new Map(), checkStates: new Map(), previews: new Map() }}
       atRiskLocalFilesByIdentity={new Map()}
@@ -65,6 +66,8 @@ function renderReview(showWorkspaceHostSections: boolean): void {
       keepChildren={false}
     />
   )
+  // Rows render only while the review list is open.
+  fireEvent.click(screen.getByRole('button', { expanded: false }))
 }
 
 // The project label sits right after the workspace name; none means "same row as the parent".

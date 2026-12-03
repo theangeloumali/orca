@@ -10,6 +10,8 @@ export type GiteaRepoRef = {
   webBaseUrl: string
   // The host an SSH or scp remote connects to; null for http(s). Its port is the SSH port, never the API's.
   sshHostname: string | null
+  // True when the remote URL itself fixed scheme, port, and subpath (HTTP/S remote).
+  explicitHttpRemote: boolean
 }
 
 type LocalGitExecOptions = {
@@ -90,7 +92,8 @@ function makeRepoRef(
     repo: parsed.repo,
     apiBaseUrl: apiBaseUrlFromWebBase(webBaseUrl),
     webBaseUrl,
-    sshHostname: isSshRemote ? normalizedHost : null
+    sshHostname: isSshRemote ? normalizedHost : null,
+    explicitHttpRemote: !isSshRemote
   }
 }
 

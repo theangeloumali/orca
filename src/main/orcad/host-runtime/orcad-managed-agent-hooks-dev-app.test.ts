@@ -3,7 +3,7 @@ import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
 
 const hookWriters = vi.hoisted(() => ({
   startCodexHooks: vi.fn(),
-  reconcileStartupManagedAgentHooks: vi.fn(),
+  startHostManagedAgentHooks: vi.fn(),
   refreshInstalledOpenCodeStatusPlugins: vi.fn()
 }))
 
@@ -14,7 +14,7 @@ vi.mock('../../codex/hooks/reconciliation/codex-hook-reconcile', () => ({
   startCodexHooks: hookWriters.startCodexHooks
 }))
 vi.mock('../../agent-hooks/installation/managed-agent-hook-startup', () => ({
-  reconcileStartupManagedAgentHooks: hookWriters.reconcileStartupManagedAgentHooks
+  startHostManagedAgentHooks: hookWriters.startHostManagedAgentHooks
 }))
 vi.mock('../../opencode/status-hooks/opencode-status-plugin-startup-refresh', () => ({
   refreshInstalledOpenCodeStatusPlugins: hookWriters.refreshInstalledOpenCodeStatusPlugins
@@ -39,7 +39,11 @@ async function startHooks(devApp: boolean): Promise<void> {
   const { startOrcadManagedAgentHooks } = await import('./orcad-managed-agent-hooks')
   const settings = getDefaultSettings('/home')
   startOrcadManagedAgentHooks(
-    { getSettings: () => settings, onSettingsChanged: () => () => {} },
+    {
+      getSettings: () => settings,
+      onSettingsChanged: () => () => {},
+      updateSettings: () => settings
+    },
     () => {},
     () => {}
   ).readinessPublished()
@@ -57,14 +61,14 @@ describe('orcad agent hooks in Orca Dev', () => {
   it("an orcad Orca Dev started reconciles none of prod's user-global hooks", async () => {
     await startHooks(true)
     expect(hookWriters.startCodexHooks).not.toHaveBeenCalled()
-    expect(hookWriters.reconcileStartupManagedAgentHooks).not.toHaveBeenCalled()
+    expect(hookWriters.startHostManagedAgentHooks).not.toHaveBeenCalled()
     expect(hookWriters.refreshInstalledOpenCodeStatusPlugins).not.toHaveBeenCalled()
   })
 
   it('a prod orcad still reconciles them', async () => {
     await startHooks(false)
     expect(hookWriters.startCodexHooks).toHaveBeenCalledOnce()
-    expect(hookWriters.reconcileStartupManagedAgentHooks).toHaveBeenCalledOnce()
+    expect(hookWriters.startHostManagedAgentHooks).toHaveBeenCalledOnce()
     expect(hookWriters.refreshInstalledOpenCodeStatusPlugins).toHaveBeenCalledOnce()
   })
 })

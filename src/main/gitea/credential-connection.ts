@@ -1,6 +1,7 @@
 import { fetchGiteaUserResult } from './user-request'
 import { invalidateAllGiteaPullRequestScans } from './pull-request-scan-cache'
-import { getEnvGiteaAuthConfig, hasEnvGiteaAuth, normalizeGiteaApiBaseUrl } from './resolve-auth'
+import { normalizeGiteaApiBaseUrl } from './auth-config'
+import { getEnvGiteaAuthConfig, hasEnvGiteaAuth } from './resolve-auth'
 import {
   clearStoredGiteaCredential,
   getGiteaCredentialProtection,

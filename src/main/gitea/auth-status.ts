@@ -1,4 +1,4 @@
-import { requestJsonAtBase } from './client'
+import { requestJsonAtBase } from './api-request'
 import {
   getStoredGiteaCredentialError,
   getStoredGiteaMetadata,
@@ -6,7 +6,8 @@ import {
   loadStoredGiteaSecret,
   noteGiteaTokenWorked
 } from './credential-store'
-import { getEnvGiteaAuthConfig, hasEnvGiteaAuth, type GiteaAuthConfig } from './resolve-auth'
+import type { GiteaAuthConfig } from './auth-config'
+import { getEnvGiteaAuthConfig, hasEnvGiteaAuth } from './resolve-auth'
 import { fetchGiteaUserResult } from './user-request'
 
 const PROBE_TIMEOUT_MS = 4000

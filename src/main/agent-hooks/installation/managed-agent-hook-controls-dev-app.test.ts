@@ -67,7 +67,7 @@ describe('managed agent hook controls in Orca Dev', () => {
   it('still installs and removes hooks in prod', async () => {
     const controls = await loadControls(false)
 
-    await controls.applyAgentStatusHooksEnabled(true)
+    await controls.applyAgentStatusHooksEnabled(true, { agentHookConsent: { claude: 'granted' } })
     await controls.applyAgentStatusHooksEnabled(false)
 
     expect(writers.refresh).toHaveBeenCalledOnce()

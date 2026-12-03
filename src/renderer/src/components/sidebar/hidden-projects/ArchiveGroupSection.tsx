@@ -62,15 +62,15 @@ export function ArchiveGroupSection({
         onClick={() => setExpanded((value) => !value)}
         className={TOGGLE_CLASS}
       >
+        <span className="min-w-0 truncate">{title}</span>
         <ChevronRight
           className={cn('size-3 shrink-0 transition-transform', expanded && 'rotate-90')}
           aria-hidden="true"
         />
-        <span className="min-w-0 flex-1 truncate">{title}</span>
       </button>
       {expanded ? (
         <>
-          <p className="px-1.5 pb-1 pl-6 text-[11px] leading-4 text-muted-foreground">
+          <p className="px-1.5 pb-1 text-[11px] leading-4 text-muted-foreground">
             {t('auto.components.sidebar.hiddenProjects.archiveNote', 'Nothing is deleted.')}
           </p>
           <ul id={listId} className="flex flex-col pb-1" aria-label={title}>

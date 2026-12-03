@@ -14,7 +14,11 @@ async function reconcileEveryPath(devApp: boolean): Promise<void> {
   vi.resetModules()
   const { ClaudeAgentViewService } = await import('./agent-view-service')
   const service = new ClaudeAgentViewService('/user-data', deps)
-  const settings = getDefaultSettings('/home')
+  // Upstream waits for an answer before touching Claude's config, so grant it.
+  const settings = {
+    ...getDefaultSettings('/home'),
+    agentHookConsent: { claude: 'granted' as const }
+  }
   await service.reconcile({ ...settings, claudeSubagentNavigationEnabled: true })
   await service.prepareProfile('/profiles/b')
   await service.reconcile({ ...settings, claudeSubagentNavigationEnabled: false })

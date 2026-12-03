@@ -17,6 +17,7 @@ import type { GiteaStatus } from './integrations-pane-status'
 import { usePreflightCardStatuses } from './source-control-preflight-card-status'
 import { tokenProviderStatusLabel } from './token-source-control-status'
 import { GiteaCredentialsDialog } from './gitea-credentials-dialog'
+import { GiteaServerUrlForm } from './GiteaServerUrlForm'
 import { giteaConnectedSummary } from './gitea-card-summary'
 
 const TOKEN_DOCS_URL = 'https://docs.gitea.com/next/development/api-usage'
@@ -230,6 +231,10 @@ export function GiteaIntegrationCard(): React.JSX.Element {
               status={status}
               storedCredential={storedCredential}
             />
+          ) : null}
+          {/* Settings URL is the fallback for an env token; a saved or env-scoped server ignores it. */}
+          {status !== 'unavailable' && !storedCredential && !envManaged ? (
+            <GiteaServerUrlForm onSaved={reloadCardState} />
           ) : null}
           <div className="flex items-center gap-2">
             {!configured ? (

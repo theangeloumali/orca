@@ -42,7 +42,6 @@ describe('useVisibleWorkspaceKanbanWorktreeIds', () => {
     }))
     const { result } = renderHook(() =>
       useVisibleWorkspaceKanbanWorktreeIds({
-        allWorktrees: [waiting, quiet],
         repoMap: new Map([[repo.id, repo]])
       })
     )
@@ -77,9 +76,7 @@ describe('useVisibleWorkspaceKanbanWorktreeIds', () => {
       [],
       buildVisibleWorktreeOptionsFromState(state, new Map(), repoMap)
     ).map(getWorktreeHostIdentity)
-    const { result } = renderHook(() =>
-      useVisibleWorkspaceKanbanWorktreeIds({ allWorktrees: [local, remote], repoMap })
-    )
+    const { result } = renderHook(() => useVisibleWorkspaceKanbanWorktreeIds({ repoMap }))
     expect([...result.current]).toEqual([getWorktreeHostIdentity(remote)])
     expect([...result.current]).toEqual(sidebarIds)
   })

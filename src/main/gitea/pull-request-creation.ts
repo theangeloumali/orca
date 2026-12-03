@@ -13,15 +13,15 @@ import {
   requestHostedReviewJson
 } from '../source-control/hosted-review-api-request'
 import { readHostedPullRequestTemplate } from '../source-control/pull-request-template'
+import { apiUrl, authHeaders } from './api-request'
 import {
-  apiUrl,
-  authHeaders,
   getGiteaPullRequestForBranch,
-  invalidateGiteaPullRequestScanForRepo
+  hasGiteaRequestCredential,
+  invalidateGiteaPullRequestScanForRepo,
+  resolveGiteaRequestTarget
 } from './client'
 import { mapGiteaPullRequest, type RawGiteaPullRequest } from './pull-request-mappers'
 import { getGiteaRepoRef, type GiteaRepoRef } from './repository-ref'
-import { hasGiteaCredentialForRepo, resolveGiteaAuthForRepo } from './resolve-auth'
 import {
   getHostedReviewLocalGitOptions,
   type HostedReviewExecutionOptions
@@ -44,7 +44,7 @@ export async function isGiteaReviewCreationAuthenticated(
   options: HostedReviewExecutionOptions = {}
 ): Promise<boolean> {
   const repo = await repoRefFor(repoPath, hostedReviewSshConnectionId(executionHostId), options)
-  return repo !== null && hasGiteaCredentialForRepo(repo)
+  return repo !== null && hasGiteaRequestCredential(repo)
 }
 
 function encodedRepoPath(repo: GiteaRepoRef): string {
@@ -164,7 +164,7 @@ export async function createGiteaPullRequest(
       reason: 'base_head_title_required'
     }
   }
-  if (head.toLowerCase() === base.toLowerCase()) {
+  if (head === base) {
     return {
       ok: false,
       code: 'validation',
@@ -185,16 +185,16 @@ export async function createGiteaPullRequest(
     ...(input.draft ? { draft: true } : {})
   }
 
-  const auth = await resolveGiteaAuthForRepo(repo)
+  const target = await resolveGiteaRequestTarget(repo)
   try {
     const raw = await requestHostedReviewJson<RawGiteaPullRequest>(
-      apiUrl(auth.apiBaseUrl ?? repo.apiBaseUrl, `/repos/${encodedRepoPath(repo)}/pulls`),
+      apiUrl(target.baseUrl, `/repos/${encodedRepoPath(repo)}/pulls`),
       {
         method: 'POST',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          ...authHeaders(auth.token)
+          ...authHeaders(target.token)
         },
         body: JSON.stringify(requestBody)
       },

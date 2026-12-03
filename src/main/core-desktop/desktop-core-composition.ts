@@ -18,8 +18,12 @@ import {
 import { BrowserExpectedUrlMismatch } from '../../shared/browser/client-hosting/browser-expected-url'
 import { BrowserClientPageCommandError } from '../browser/client-pages/execution/browser-client-page-command-failure'
 import { hydrateAgentCliShellPath } from '../agent-hooks/installation/local-agent-cli-presence'
-import { isAgentStatusHooksEnabledForAgent } from '../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
-import { startDesktopAgentHooks } from './desktop-agent-hooks-startup'
+import { startCodexHooks } from '../codex/hooks/reconciliation/codex-hook-reconcile'
+// oxfmt-ignore
+import { isAgentStatusHooksEnabledForAgent, isAgentStatusHooksSwitchedOnForAgent } from '../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
+import { startHostManagedAgentHooks } from '../agent-hooks/installation/managed-agent-hook-startup'
+import { registerAgentHookConsentIpc } from '../agent-hooks/installation/agent-hook-consent-ipc'
+import { IS_ORCA_DEV_APP } from '../../shared/fork/orca-dev-app-flag'
 import { installFirstWorkRenameHookSubscription } from '../agent-hooks/first-work/first-work-rename-hook-subscription'
 import { installAgentTurnWorktreeActivity } from '../agent-hooks/runtime/agent-turn-worktree-activity'
 import { firstWorkRenameDeps } from '../agent-hooks/first-work/first-work-rename-runtime'
@@ -261,6 +265,7 @@ export async function composeDesktopCore(
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
   await initializeMainProcessPlugins(core, store)
+  registerAgentHookConsentIpc(store, { shouldHydrateShellPath: paths.isPackaged })
   startBrowserAutomation(core, runtime, native, paths.userData)
   let releaseProviderMaintenance: () => void = () => {}
   const providerMaintenanceReady = new Promise<void>((resolve) => {
@@ -289,24 +294,25 @@ export async function composeDesktopCore(
     deps.registerCleanup(startMcpAgentFileSync())
   })
   // Register launch reconciliation now; defer background probes and scratch cleanup until first paint.
-  startDesktopAgentHooks({
-    codex: {
+  // Orca Dev leaves ~/.codex hook entries and ~/.orca/agent-hooks to prod; its panes still post to its own hook server.
+  if (!IS_ORCA_DEV_APP) {
+    startCodexHooks({
       startAfter: providerMaintenanceReady,
       pathReady: paths.isPackaged ? hydrateAgentCliShellPath() : Promise.resolve(),
       isEnabled: () => isAgentStatusHooksEnabledForAgent(store.getSettings(), 'codex'),
+      shouldWarmAnswer: () => isAgentStatusHooksSwitchedOnForAgent(store.getSettings(), 'codex'),
       resolveLaunchHome: () => {
         if (!core.codexRuntimeHome) {
           throw new Error('Codex runtime home service is not initialized')
         }
         return core.codexRuntimeHome.resolveHostCodexHomePathForLaunchReadOnly()
       }
-    },
-    managed: {
-      getSettings: () => store.getSettings(),
+    })
+    core.installRemoteManagedAgentHooks = startHostManagedAgentHooks(store, {
       isQuitting: native.isQuitting,
       shouldHydrateShellPath: paths.isPackaged
-    }
-  })
+    })
+  }
   native.startCrashObservers()
   // Await duplicate-pane repair behind queued writes; all later phases must read the repaired tree.
   if (ORCA_LAYOUT_OWNER_IS_MAIN) {

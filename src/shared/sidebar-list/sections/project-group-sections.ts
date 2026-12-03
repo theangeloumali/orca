@@ -34,9 +34,9 @@ export function appendProjectGroupSections(
       entries: args.orderedGroups,
       projectGroups: args.projectGroups,
       folderCountByGroupId,
+      hideEmptyGroups: args.hideEmptyGroups,
       projectOrderBy: args.projectOrderBy,
-      repoOrder: args.repoOrder,
-      hideEmptyGroups: args.hideEmptyGroups
+      repoOrder: args.repoOrder
     },
     {
       group: (projectGroup, depth, count) => {
