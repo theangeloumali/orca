@@ -10,7 +10,8 @@ const win = (conclusion, steps = [{}]) => ({
 const failed = (extra = {}) => ({
   conclusion: 'failure',
   run_attempt: 1,
-  newerSuccess: false,
+  run_number: 59,
+  release_tags: [],
   ...extra
 })
 
@@ -38,17 +39,45 @@ test('leaves a run someone cancelled alone', () => {
   ).toBe(false)
 })
 
-test('never republishes an older build once a newer release exists', () => {
-  expect(shouldRetryRelease(failed({ newerSuccess: true }), [mac('cancelled', [])]).retry).toBe(
-    false
-  )
+test('never republishes an older build once a later run has released', () => {
+  const run = failed({ release_tags: ['v1.4.287-angelo.60'] })
+  expect(shouldRetryRelease(run, [mac('cancelled', [])]).retry).toBe(false)
+})
+
+test('retries when only an earlier run published, even if it published later (run 47093084941)', () => {
+  const run = failed({ release_tags: ['v1.4.284-angelo.58', 'v1.4.281-angelo.49'] })
+  expect(shouldRetryRelease(run, [mac('cancelled', [])]).retry).toBe(true)
+})
+
+test('an equal run number is the same run, not a newer release', () => {
+  const run = failed({ release_tags: ['v1.4.287-angelo.59'] })
+  expect(shouldRetryRelease(run, [mac('cancelled', [])]).retry).toBe(true)
+})
+
+test('ignores tags without an angelo run number', () => {
+  const run = failed({ release_tags: ['v1.4.287', 'v1.4.290-angelo.x', 'nightly'] })
+  expect(shouldRetryRelease(run, [mac('cancelled', [])]).retry).toBe(true)
+})
+
+test('retries when the only later tag was a draft the workflow filtered out', () => {
+  const published = ['v1.4.284-angelo.58'] // a draft v1.4.287-angelo.60 is dropped by the jq select(.draft | not)
+  expect(
+    shouldRetryRelease(failed({ release_tags: published }), [mac('cancelled', [])]).retry
+  ).toBe(true)
+})
+
+test('treats a missing release_tags as no newer release', () => {
+  const run = failed()
+  delete run.release_tags
+  expect(shouldRetryRelease(run, [mac('cancelled', [])]).retry).toBe(true)
 })
 
 test('leaves a successful run alone', () => {
   expect(
-    shouldRetryRelease({ conclusion: 'success', run_attempt: 1, newerSuccess: false }, [
-      mac('success', [{}])
-    ]).retry
+    shouldRetryRelease(
+      { conclusion: 'success', run_attempt: 1, run_number: 59, release_tags: [] },
+      [mac('success', [{}])]
+    ).retry
   ).toBe(false)
 })
 

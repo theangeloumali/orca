@@ -326,8 +326,13 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::unexpected version '$version'"; exit 1; }
           # The fork updater checks every download against this list.
           (cd installers && shasum -a 512 -- * >fork-sha512sums.txt)
+          # A retried older run must not move "latest" back: only the highest -angelo.N is latest.
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft | not) | .tag_name]' \
+            | jq -r --argjson n "$GITHUB_RUN_NUMBER" \
+              'any(.[]; (capture("-angelo\\.(?<n>[0-9]+)$").n // "0" | tonumber) > $n) | not')"
           gh release create "v$version-angelo.$GITHUB_RUN_NUMBER" installers/* \
             --repo "$GITHUB_REPOSITORY" \
+            --latest="$latest" \
             --target "$target" \
             --title "Orca $version (fork build $GITHUB_RUN_NUMBER)" \
             --notes "Official Orca $version plus this fork's features: Machines | Projects sidebar layout, live agent counts per machine, New subgroup / Move group to, drag a group onto a group, and per-machine group placement. Unsigned: on macOS right-click → Open the first time; on Windows choose More info → Run anyway."
