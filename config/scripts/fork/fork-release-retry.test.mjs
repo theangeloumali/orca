@@ -59,6 +59,13 @@ test('ignores tags without an angelo run number', () => {
   expect(shouldRetryRelease(run, [mac('cancelled', [])]).retry).toBe(true)
 })
 
+test('retries when the only later tag was a draft the workflow filtered out', () => {
+  const published = ['v1.4.284-angelo.58'] // a draft v1.4.287-angelo.60 is dropped by the jq select(.draft | not)
+  expect(
+    shouldRetryRelease(failed({ release_tags: published }), [mac('cancelled', [])]).retry
+  ).toBe(true)
+})
+
 test('treats a missing release_tags as no newer release', () => {
   const run = failed()
   delete run.release_tags

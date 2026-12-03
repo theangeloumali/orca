@@ -40,8 +40,8 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" --jq .jobs > jobs.json
-          # Tags are v<version>-angelo.<run_number>; the script declines when a later run already released.
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[].tag_name]' > tags.json
+          # Tags are v<version>-angelo.<run_number>; drafts are not published, so they never count as newer.
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft | not) | .tag_name]' > tags.json
           jq -n --arg c "$RUN_CONCLUSION" --argjson a "$RUN_ATTEMPT" --argjson n "$RUN_NUMBER" \
             --slurpfile tags tags.json --slurpfile jobs jobs.json \
             '{run: {conclusion: $c, run_attempt: $a, run_number: $n, release_tags: $tags[0]}, jobs: $jobs[0]}' > input.json
