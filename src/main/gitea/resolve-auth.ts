@@ -1,30 +1,23 @@
 import {
+  getGiteaAuthConfig,
+  giteaApiBaseUrlForRepo,
+  giteaAuthHeadersForBaseUrl,
+  giteaEnvValue,
+  normalizeGiteaApiBaseUrl,
+  type GiteaAuthConfig
+} from './auth-config'
+import {
   getStoredGiteaMetadata,
   hasStoredGiteaCredential,
   loadStoredGiteaSecret
 } from './credential-store'
 import type { GiteaRepoRef } from './repository-ref'
 
-export type GiteaAuthConfig = {
-  apiBaseUrl: string | null
-  token: string | null
-}
-
-function envValue(name: string): string | null {
-  const value = process.env[name]?.trim() ?? ''
-  return value.length > 0 ? value : null
-}
-
-export function normalizeGiteaApiBaseUrl(value: string): string {
-  const trimmed = value.trim().replace(/\/+$/, '')
-  return /\/api\/v1$/i.test(trimmed) ? trimmed : `${trimmed}/api/v1`
-}
-
 export function getEnvGiteaAuthConfig(): GiteaAuthConfig {
-  const apiBaseUrl = envValue('ORCA_GITEA_API_BASE_URL')
+  const apiBaseUrl = giteaEnvValue('ORCA_GITEA_API_BASE_URL')
   return {
     apiBaseUrl: apiBaseUrl ? normalizeGiteaApiBaseUrl(apiBaseUrl) : null,
-    token: envValue('ORCA_GITEA_TOKEN')
+    token: giteaEnvValue('ORCA_GITEA_TOKEN')
   }
 }
 
@@ -34,7 +27,10 @@ export function hasEnvGiteaAuth(config: GiteaAuthConfig): boolean {
 
 const NO_AUTH: GiteaAuthConfig = { apiBaseUrl: null, token: null }
 
-type GiteaRepoServer = Pick<GiteaRepoRef, 'apiBaseUrl' | 'sshHostname'>
+type GiteaRepoServer = Pick<GiteaRepoRef, 'apiBaseUrl' | 'sshHostname'> &
+  Partial<Pick<GiteaRepoRef, 'explicitHttpRemote'>>
+
+export type GiteaRequestTarget = { baseUrl: string; auth: GiteaAuthConfig }
 
 // URL.origin lowercases the host and drops default ports, so it compares scheme + host + port.
 function urlPart(url: string, part: 'origin' | 'hostname'): string | null {
@@ -54,18 +50,19 @@ function servesRepo(baseUrl: string, repo: GiteaRepoServer): boolean {
   return configured !== null && configured === urlPart(repo.apiBaseUrl, 'origin')
 }
 
-/** The env base URL, only when it serves this repo's server. */
-export function envGiteaApiBaseUrlFor(repo: GiteaRepoServer): string | null {
-  const { apiBaseUrl } = getEnvGiteaAuthConfig()
-  return apiBaseUrl && servesRepo(apiBaseUrl, repo) ? apiBaseUrl : null
+// getGiteaAuthConfig includes the Settings server URL, so an env token can pair with it.
+function envRequestTarget(repo: GiteaRepoServer): GiteaRequestTarget {
+  const config = getGiteaAuthConfig()
+  const auth = config.apiBaseUrl && servesRepo(config.apiBaseUrl, repo) ? config : NO_AUTH
+  // Upstream sends every repo to an env base URL; the fork only sends the repos it serves.
+  const baseUrl =
+    giteaEnvValue('ORCA_GITEA_API_BASE_URL') !== null
+      ? (auth.apiBaseUrl ?? repo.apiBaseUrl)
+      : giteaApiBaseUrlForRepo(repo)
+  return { baseUrl, auth }
 }
 
-// Env vars win, but a token only goes to the base URL it was configured with, never the remote's.
-export async function resolveGiteaAuthForRepo(repo: GiteaRepoServer): Promise<GiteaAuthConfig> {
-  const env = getEnvGiteaAuthConfig()
-  if (hasEnvGiteaAuth(env)) {
-    return envGiteaApiBaseUrlFor(repo) ? env : NO_AUTH
-  }
+async function storedAuthForRepo(repo: GiteaRepoServer): Promise<GiteaAuthConfig> {
   const metadata = await getStoredGiteaMetadata()
   if (!metadata || !servesRepo(metadata.baseUrl, repo)) {
     return NO_AUTH
@@ -81,12 +78,26 @@ export async function resolveGiteaAuthForRepo(repo: GiteaRepoServer): Promise<Gi
   }
 }
 
-// Same rule as resolveGiteaAuthForRepo, but reads metadata only so it never prompts the keychain.
+function isEnvGiteaAuthConfigured(): boolean {
+  return hasEnvGiteaAuth(getEnvGiteaAuthConfig())
+}
+
+/** Env vars win over the saved credential; either is used only for the server it was configured for. */
+export async function resolveGiteaRequestForRepo(
+  repo: GiteaRepoServer
+): Promise<GiteaRequestTarget> {
+  if (isEnvGiteaAuthConfigured()) {
+    return envRequestTarget(repo)
+  }
+  const auth = await storedAuthForRepo(repo)
+  return { baseUrl: auth.apiBaseUrl ?? giteaApiBaseUrlForRepo(repo), auth }
+}
+
+// Same rule as resolveGiteaRequestForRepo, but reads metadata only so it never prompts the keychain.
 export async function hasGiteaCredentialForRepo(repo: GiteaRepoServer): Promise<boolean> {
-  const env = getEnvGiteaAuthConfig()
-  if (hasEnvGiteaAuth(env)) {
-    // An env token without its base URL is never sent, so it cannot authenticate.
-    return env.token !== null && envGiteaApiBaseUrlFor(repo) !== null
+  if (isEnvGiteaAuthConfigured()) {
+    const { baseUrl, auth } = envRequestTarget(repo)
+    return Object.keys(giteaAuthHeadersForBaseUrl(baseUrl, auth)).length > 0
   }
   const metadata = await getStoredGiteaMetadata()
   return metadata !== null && servesRepo(metadata.baseUrl, repo) && hasStoredGiteaCredential()

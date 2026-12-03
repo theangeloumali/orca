@@ -5,9 +5,18 @@ import type { HostOwnedSettings } from '../../../../shared/settings/host-owned-s
 import type { VoiceSettings } from '../../../../shared/speech/speech-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { HostSectionTint } from '../../../../shared/execution-host/host-setting-overrides'
-import type { WorkspaceCleanupRules } from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
+import {
+  mergeWorkspaceCleanupRulesInput,
+  type WorkspaceCleanupRules,
+  type WorkspaceCleanupRulesInput
+} from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
+import { legacyLaunchTextUpdates } from '../../../../shared/agent-launch/choices/agent-launch-permission-updates'
+import { getDefaultNotificationSettings } from '../../../../shared/notifications/notification-settings-defaults'
+import type {
+  HostNotificationSettings,
+  NotificationSettings
+} from '../../../../shared/notifications/notification-settings-types'
 import type { SourceControlAiActionDefaults } from '../../../../shared/source-control/ai/recipes/source-control-ai-actions'
-import type { HostNotificationSettings } from '../../../../shared/notifications/notification-settings-types'
 import type { NativeChatDefaultSettings } from '../../../../shared/agent-launch/choices/structured-native-chat-launch-route'
 
 export type RuntimeClientSettings = Pick<
@@ -19,6 +28,7 @@ export type RuntimeClientSettings = Pick<
   | 'agentDefaultArgs'
   | 'agentDefaultEnv'
   | 'agentStatusHooksEnabled'
+  | 'agentHookConsent'
   | 'claudeSubagentNavigationEnabled'
   | 'terminalCopyTrimsGutter'
   | 'terminalScrollbackRows'
@@ -30,6 +40,8 @@ export type RuntimeClientSettings = Pick<
   | 'defaultLinearTeamSelection'
   | 'githubProjects'
   | 'experimentalNewWorktreeCardStyle'
+  | 'experimentalWorktreeCardV2'
+  | 'worktreeCardStyleInSettings'
   | 'worktreeCardDetailsRow'
   | 'compactWorktreeCards'
   | 'minimaxGroupId'
@@ -118,6 +130,7 @@ export type RuntimeHostOverrides = Partial<Record<ExecutionHostId, RuntimeHostOv
 export type RuntimeClientSettingsUpdate = Pick<
   Partial<GlobalSettings>,
   | 'agentStatusHooksEnabled'
+  | 'agentHookConsent'
   | 'claudeSubagentNavigationEnabled'
   | 'botsEnabled'
   | 'defaultTuiAgent'
@@ -131,6 +144,7 @@ export type RuntimeClientSettingsUpdate = Pick<
   | 'defaultLinearTeamSelection'
   | 'githubProjects'
   | 'experimentalNewWorktreeCardStyle'
+  | 'experimentalWorktreeCardV2'
   | 'worktreeCardDetailsRow'
   | 'compactWorktreeCards'
   | 'minimaxGroupId'
@@ -146,8 +160,57 @@ export type RuntimeClientSettingsUpdate = Pick<
   | 'nativeChatCiResultLines'
   | 'nativeChatAutoName'
   | 'antigravityChatNaming'
-  | 'workspaceCleanupPolicy'
   | 'prAutoRefresh'
   | 'newTabMenuLayout'
   | 'floatingTerminalNewTabMenuLayout'
-> & { hostNotifications?: Partial<HostNotificationSettings> } & Partial<HostOwnedSettings>
+> & {
+  workspaceCleanupPolicy?: WorkspaceCleanupRulesInput
+  hostNotifications?: Partial<HostNotificationSettings>
+} & Partial<HostOwnedSettings>
+
+export function projectHostNotificationSettings(
+  settings: NotificationSettings = getDefaultNotificationSettings()
+): RuntimeClientSettings['hostNotifications'] {
+  const { enabled, agentTaskComplete, agentNeedsInput, terminalBell } = settings
+  return { enabled, agentTaskComplete, agentNeedsInput, terminalBell }
+}
+
+export function buildRuntimeClientSettingsPatch(
+  beforeSettings: Parameters<typeof legacyLaunchTextUpdates>[0] &
+    Pick<Partial<GlobalSettings>, 'workspaceCleanupPolicy' | 'notifications'>,
+  updates: RuntimeClientSettingsUpdate,
+  platform: NodeJS.Platform
+): Partial<GlobalSettings> {
+  const {
+    agentDefaultArgs,
+    agentDefaultEnv,
+    hostNotifications,
+    workspaceCleanupPolicy,
+    ...otherUpdates
+  } = updates
+  return {
+    ...otherUpdates,
+    ...(workspaceCleanupPolicy !== undefined
+      ? {
+          workspaceCleanupPolicy: mergeWorkspaceCleanupRulesInput(
+            beforeSettings.workspaceCleanupPolicy,
+            workspaceCleanupPolicy
+          )
+        }
+      : {}),
+    ...(hostNotifications
+      ? {
+          notifications: {
+            ...(beforeSettings.notifications ?? getDefaultNotificationSettings()),
+            ...hostNotifications
+          }
+        }
+      : {}),
+    // An older client writes Arguments as it reads them, flag included.
+    ...(agentDefaultArgs !== undefined || agentDefaultEnv !== undefined
+      ? legacyLaunchTextUpdates(beforeSettings, { agentDefaultArgs, agentDefaultEnv }, platform)
+      : {}),
+    ...(updates.defaultTuiAgent !== undefined ? { newWorkspaceSetupOnly: false } : {}),
+    ...(updates.agentDefaultSurface !== undefined ? { agentDefaultSurfaceChosen: true } : {})
+  }
+}

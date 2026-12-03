@@ -18,6 +18,7 @@ import { usePreflightCardStatuses } from './source-control-preflight-card-status
 import { tokenProviderStatusLabel } from './token-source-control-status'
 import { GiteaCredentialsDialog } from './gitea-credentials-dialog'
 import { giteaConnectedSummary } from './gitea-card-summary'
+import { GiteaServerUrlForm } from './GiteaServerUrlForm'
 
 const TOKEN_DOCS_URL = 'https://docs.gitea.com/next/development/api-usage'
 
@@ -231,6 +232,10 @@ export function GiteaIntegrationCard(): React.JSX.Element {
               storedCredential={storedCredential}
             />
           ) : null}
+          {/* A saved credential carries its own server; the Settings URL pairs with an env token. */}
+          {status !== 'unavailable' && !storedCredential ? (
+            <GiteaServerUrlForm onSaved={reloadCardState} />
+          ) : null}
           <div className="flex items-center gap-2">
             {!configured ? (
               <Button
@@ -302,7 +307,7 @@ function GiteaCardNote(props: {
       <p className="text-xs text-muted-foreground">
         {t(
           'auto.components.settings.gitea.integration.card.envManaged',
-          'Configured via environment variables. ORCA_GITEA_TOKEN is sent only to the ORCA_GITEA_API_BASE_URL server. Unset the ORCA_GITEA_* variables to manage this token in Orca.'
+          'Configured via environment variables. ORCA_GITEA_TOKEN is sent only to ORCA_GITEA_API_BASE_URL or the server URL saved here. Unset the ORCA_GITEA_* variables to manage this token in Orca.'
         )}
       </p>
     )

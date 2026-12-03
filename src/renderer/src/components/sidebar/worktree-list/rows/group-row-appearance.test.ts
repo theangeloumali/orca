@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hostTintPercents } from '../../../../../../shared/execution-host/host-tint-contrast'
-import { buildGroupRowAppearance, groupColorStyle } from './group-row-appearance'
+import { buildGroupRowAppearance, getShownColor, groupColorStyle } from './group-row-appearance'
 
 const RED = { id: 'red', parentGroupId: null, color: '#ef4444', updatedAt: 0 }
 const NESTED = { id: 'nested', parentGroupId: 'red', color: null, updatedAt: 0 }
@@ -85,5 +85,25 @@ describe('group row appearance', () => {
       '--group-tint-strong': '0%'
     })
     expect(groupColorStyle(null)).toBeUndefined()
+  })
+})
+
+describe('getShownColor', () => {
+  const [owner] = buildGroupRowAppearance([groupHeader('red')], GROUPS, undefined)
+
+  it('shows the color on the group that owns it', () => {
+    expect(getShownColor(owner, 'red')).toEqual({ color: '#ef4444', ownerGroupId: 'red' })
+  })
+
+  it('hides the dot on a nested group but names the owner it inherits from', () => {
+    expect(getShownColor(owner, 'nested')).toEqual({ color: null, ownerGroupId: 'red' })
+  })
+
+  it('shows nothing on a header that is not a group', () => {
+    expect(getShownColor(owner, undefined)).toBeNull()
+  })
+
+  it('falls back to the header group when nothing is colored', () => {
+    expect(getShownColor(null, 'plain')).toEqual({ color: null, ownerGroupId: 'plain' })
   })
 })

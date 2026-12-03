@@ -1,249 +1,188 @@
 import { describe, expect, it } from 'vitest'
-import { LOCAL_EXECUTION_HOST_ID, type ExecutionHostId } from '../../execution-host/execution-host'
 import type { ProjectGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'
 import type { Worktree } from '../../worktree/types'
-import type { Row } from '../row-types'
-import {
-  addHostSectionRows,
-  type HostSectionOption,
-  type HostSectionRow
-} from './host-section-rows'
+import { renderSidebarFeedRows } from '../feed/sidebar-feed-render-rows'
+import { planSidebarRows } from '../sidebar-row-plan'
 
-const M1_HOST_ID: ExecutionHostId = 'runtime:m1'
-
-const HOST_OPTIONS: HostSectionOption[] = [
-  {
-    id: LOCAL_EXECUTION_HOST_ID,
-    kind: 'local',
-    label: 'M5 Max',
-    detail: 'This computer',
-    health: 'local'
-  },
-  { id: M1_HOST_ID, kind: 'runtime', label: 'M1 MAX', detail: 'Host', health: 'available' }
-]
-
-function repoOn(id: string, executionHostId?: ExecutionHostId): Repo {
-  return {
-    id,
-    path: `/${id}`,
-    displayName: 're-client',
-    badgeColor: '#737373',
-    addedAt: 1,
-    executionHostId
-  }
-}
-
-function groupOn(id: string, name: string, executionHostId?: ExecutionHostId): ProjectGroup {
-  return {
-    id,
-    name,
-    parentPath: null,
-    parentGroupId: null,
-    createdFrom: 'manual',
-    tabOrder: 0,
-    isCollapsed: false,
-    color: null,
-    createdAt: 1,
-    updatedAt: 1,
-    executionHostId
-  }
-}
-
-function mainWorktree(repo: Repo): Worktree {
-  return {
-    id: `${repo.id}::${repo.path}`,
-    instanceId: `instance-${repo.id}`,
-    repoId: repo.id,
-    path: repo.path,
-    displayName: 'main',
-    branch: 'refs/heads/main',
-    head: 'abc123',
-    isBare: false,
-    isMainWorktree: true,
-    linkedIssue: null,
-    linkedPR: null,
-    linkedLinearIssue: null,
-    isArchived: false,
-    comment: '',
-    isUnread: false,
-    isPinned: false,
-    sortOrder: 0,
-    lastActivityAt: 0
-  }
-}
-
-function item(repo: Repo, rowKey: string): Row {
-  return {
-    type: 'item',
-    rowKey,
-    sectionKey: 'project:re-client',
-    worktree: mainWorktree(repo),
-    repo,
-    depth: 0,
-    groupDepth: 1,
-    isLastLineageChild: true,
-    lineageChildCount: 0
-  }
-}
-
-function sectionKeys(rows: readonly HostSectionRow[], hostId: ExecutionHostId): string[] {
-  const start = rows.findIndex((row) => row.type === 'host-header' && row.hostId === hostId)
-  const keys: string[] = []
-  for (const row of rows.slice(start + 1)) {
-    if (row.type === 'host-header') {
-      break
-    }
-    keys.push(row.type === 'header' ? row.key : row.type === 'item' ? row.rowKey : row.type)
-  }
-  return keys
-}
-
-describe('addHostSectionRows group placement across machines', () => {
-  // Each machine files the same repo under its own group (#29535, #27987).
-  const localRepo = repoOn('re-client-m5')
-  const m1Repo = repoOn('re-client-m1', M1_HOST_ID)
-  const rows: Row[] = [
-    {
-      type: 'header',
-      key: 'project-group:GL',
-      label: 'DPS',
-      count: 1,
-      icon: { kind: 'project' },
-      projectGroup: groupOn('GL', 'DPS'),
-      projectGroupDepth: 0
-    },
-    {
-      type: 'header',
-      key: 'project:re-client',
-      label: 're-client',
-      count: 2,
-      icon: { kind: 'project' },
-      repo: localRepo,
-      hostRepos: new Map([
-        [LOCAL_EXECUTION_HOST_ID, localRepo],
-        [M1_HOST_ID, m1Repo]
-      ]),
-      projectGroupDepth: 1
-    },
-    item(localRepo, 're-client-m5-main'),
-    item(m1Repo, 're-client-m1-main'),
-    {
-      type: 'header',
-      key: 'project-group:GM',
-      label: 'Jobbify',
-      count: 0,
-      icon: { kind: 'project' },
-      projectGroup: groupOn('GM', 'Jobbify', M1_HOST_ID),
-      projectGroupDepth: 0
-    }
-  ]
-
-  const sectioned = addHostSectionRows({
-    rows,
-    hostOptions: HOST_OPTIONS,
-    workspaceHostScope: LOCAL_EXECUTION_HOST_ID,
-    visibleWorkspaceHostIds: [LOCAL_EXECUTION_HOST_ID, M1_HOST_ID],
-    defaultHostId: LOCAL_EXECUTION_HOST_ID,
-    localHostLabel: 'M5 Max',
-    preferProjectGrouping: true
-  })
-
-  it('draws no group header above the machine sections', () => {
-    expect(sectioned[0]).toMatchObject({ type: 'host-header', hostId: LOCAL_EXECUTION_HOST_ID })
-  })
-
-  it("keeps the M5's group out of the M1 section and the M1's group inside it", () => {
-    const m1Keys = sectionKeys(sectioned, M1_HOST_ID)
-    expect(m1Keys).not.toContain('project-group:GL')
-    expect(m1Keys).toContain('project-group:GM')
-    expect(m1Keys).toContain('re-client-m1-main')
-  })
+const repo = (id: string, extra: Partial<Repo> = {}): Repo => ({
+  id,
+  path: `/r/${id}`,
+  displayName: id,
+  badgeColor: '#000',
+  addedAt: 0,
+  ...extra
 })
+const worktree = (id: string, repoId: string, isPinned = false): Worktree => ({
+  id,
+  repoId,
+  path: `/w/${id}`,
+  branch: `refs/heads/${id}`,
+  head: 'h',
+  isBare: false,
+  isMainWorktree: false,
+  displayName: id,
+  comment: '',
+  linkedIssue: null,
+  linkedPR: null,
+  linkedLinearIssue: null,
+  isArchived: false,
+  isUnread: false,
+  isPinned,
+  sortOrder: 0,
+  lastActivityAt: 0
+})
+const group = (id: string, extra: Partial<ProjectGroup> = {}): ProjectGroup => ({
+  id,
+  name: id,
+  parentPath: null,
+  parentGroupId: null,
+  createdFrom: 'manual',
+  tabOrder: 0,
+  isCollapsed: false,
+  color: null,
+  createdAt: 0,
+  updatedAt: 0,
+  ...extra
+})
+const SSH = { connectionId: 'box' }
 
-describe('addHostSectionRows nested and non-local group placement', () => {
-  const groupHeader = (group: ProjectGroup, depth: number): Row => ({
-    type: 'header',
-    key: `project-group:${group.id}`,
-    label: group.name,
-    count: 0,
-    icon: { kind: 'project' },
-    projectGroup: group,
-    projectGroupDepth: depth
+/** The rendered rows with both hosts in the filter. */
+function hostSectionRows(repos: Repo[], worktrees: Worktree[], projectGroups: ProjectGroup[]) {
+  const plan = planSidebarRows({
+    groupBy: 'repo',
+    sortBy: 'manual',
+    worktrees,
+    repoMap: new Map(repos.map((entry) => [entry.id, entry])),
+    repos,
+    prGroupOf: () => 'in-progress',
+    workspaceStatuses: [],
+    projectOrderBy: 'manual',
+    lineageById: {},
+    worktreeMap: new Map(worktrees.map((entry) => [entry.id, entry])),
+    nestLineage: false,
+    projectGroups,
+    placeholderRepoIds: new Set(),
+    importedWorktreesByRepo: new Map(),
+    newExternalWorktreesInboxByRepo: new Map(),
+    pendingCreations: [],
+    folderWorkspaces: [],
+    defaultHostId: 'local',
+    pinnedDisplayPolicy: 'single-location',
+    filterRepoIds: []
   })
-  const projectHeader = (repo: Repo, depth: number): Row => ({
-    type: 'header',
-    key: `project:${repo.id}`,
-    label: repo.id,
-    count: 1,
-    icon: { kind: 'project' },
-    repo,
-    projectGroupDepth: depth
-  })
-  const sectionFor = (rows: Row[], hostIds: ExecutionHostId[]): HostSectionRow[] =>
-    addHostSectionRows({
-      rows,
-      hostOptions: [
-        ...HOST_OPTIONS,
-        { id: 'ssh:devbox', kind: 'ssh', label: 'devbox', detail: 'Host', health: 'available' }
-      ],
-      workspaceHostScope: LOCAL_EXECUTION_HOST_ID,
-      visibleWorkspaceHostIds: hostIds,
-      defaultHostId: LOCAL_EXECUTION_HOST_ID,
-      localHostLabel: 'M5 Max',
-      preferProjectGrouping: true
-    })
-  const localRepo = repoOn('local-app')
-  const localRows: Row[] = [projectHeader(localRepo, 0), item(localRepo, 'local-app-main')]
+  const { sectionRows } = renderSidebarFeedRows(
+    {
+      plan,
+      hostScoped: true,
+      orderedHostOptions: [
+        { id: 'local', kind: 'local', label: 'local', detail: '', health: 'local' },
+        { id: 'ssh:box', kind: 'ssh', label: 'box', detail: '', health: 'available' }
+      ]
+    },
+    {
+      workspaceHostScope: 'all',
+      visibleWorkspaceHostIds: ['local', 'ssh:box'],
+      defaultHostId: 'local',
+      localHostLabel: 'local'
+    },
+    new Set()
+  )
+  return sectionRows
+}
 
-  it('keeps an empty subgroup under its parent, in sidebar order', () => {
-    const parent = { ...groupOn('P', 'Jobbify', M1_HOST_ID) }
-    const empty = { ...groupOn('C', 'Archive', M1_HOST_ID), parentGroupId: 'P' }
-    const filled = { ...groupOn('D', 'Clients', M1_HOST_ID), parentGroupId: 'P' }
-    const repo = repoOn('re-portal-m1', M1_HOST_ID)
-    const rows = [
-      ...localRows,
-      groupHeader(parent, 0),
-      groupHeader(empty, 1),
-      groupHeader(filled, 1),
-      projectHeader(repo, 2),
-      item(repo, 're-portal-m1-main')
-    ]
-
-    expect(
-      sectionKeys(sectionFor(rows, [LOCAL_EXECUTION_HOST_ID, M1_HOST_ID]), M1_HOST_ID)
-    ).toEqual([
-      'project-group:P',
-      'project-group:C',
-      'project-group:D',
-      'project:re-portal-m1',
-      're-portal-m1-main'
-    ])
-  })
-
-  it('places an SSH-owned group, including a folder-scan one, in its SSH host section', () => {
-    const sshGroup = {
-      ...groupOn('S', 'Scanned', undefined),
-      connectionId: 'devbox',
-      createdFrom: 'folder-scan' as const
+/** The host section each project group header is drawn in, with both hosts in the filter. */
+function groupPlacement(repos: Repo[], worktrees: Worktree[], projectGroups: ProjectGroup[]) {
+  const placement: Record<string, string[]> = {}
+  let section = 'above host sections'
+  for (const row of hostSectionRows(repos, worktrees, projectGroups)) {
+    if (row.type === 'host-header') {
+      section = row.hostId
+    } else if (row.type === 'header' && row.projectGroup && !row.repo) {
+      ;(placement[section] ??= []).push(row.projectGroup.name)
     }
-    const sshRepo: Repo = { ...repoOn('api-ssh'), connectionId: 'devbox' }
-    const rows = [
-      ...localRows,
-      groupHeader(sshGroup, 0),
-      projectHeader(sshRepo, 1),
-      item(sshRepo, 'api-ssh-main')
-    ]
+  }
+  return placement
+}
 
-    const sectioned = sectionFor(rows, [LOCAL_EXECUTION_HOST_ID, 'ssh:devbox'])
-    expect(sectionKeys(sectioned, 'ssh:devbox')).toEqual([
-      'project-group:S',
-      'project:api-ssh',
-      'api-ssh-main'
+// A group whose only workspaces are pinned has no rows of its own (#53176).
+describe('project groups without rows in host sections', () => {
+  const ungrouped = [repo('a'), repo('b', SSH)]
+  const ungroupedRows = [worktree('a1', 'a'), worktree('b1', 'b')]
+
+  it('draws the group where its projects are, not above every section', () => {
+    expect(
+      groupPlacement(
+        [...ungrouped, repo('p', { ...SSH, projectGroupId: 'G' })],
+        [...ungroupedRows, worktree('p1', 'p', true)],
+        // Direct SSH creates groups locally, without a connection id.
+        [group('G')]
+      )
+    ).toEqual({ 'ssh:box': ['G'] })
+  })
+
+  it('gives an ancestor drawn above a child on another host its own copy too', () => {
+    expect(
+      groupPlacement(
+        [repo('q', { projectGroupId: 'O' }), repo('p', { ...SSH, projectGroupId: 'G' })],
+        [worktree('q1', 'q', true), worktree('p1', 'p', true)],
+        [
+          group('O'),
+          group('G', { ...SSH, parentGroupId: 'O' }),
+          group('H', { ...SSH, parentGroupId: 'O', tabOrder: 1 })
+        ]
+      )
+    ).toEqual({ local: ['O'], 'ssh:box': ['O', 'G', 'H'] })
+  })
+
+  it('draws each ancestor once per host section when sibling children are empty', () => {
+    expect(
+      groupPlacement(
+        [
+          ...ungrouped,
+          repo('g', { ...SSH, projectGroupId: 'G' }),
+          repo('h', { ...SSH, projectGroupId: 'H' })
+        ],
+        [...ungroupedRows, worktree('g1', 'g', true), worktree('h1', 'h', true)],
+        [
+          group('O', SSH),
+          group('M', { ...SSH, parentGroupId: 'O' }),
+          group('G', { ...SSH, parentGroupId: 'M' }),
+          group('H', { ...SSH, parentGroupId: 'M', tabOrder: 1 })
+        ]
+      )
+    ).toEqual({ 'ssh:box': ['O', 'M', 'G', 'H'] })
+  })
+
+  it('keeps the primary copy of an ancestor where its projects are', () => {
+    const rows = hostSectionRows(
+      [repo('a'), repo('x', { ...SSH, projectGroupId: 'X' }), repo('l', { projectGroupId: 'G' })],
+      [worktree('a1', 'a'), worktree('x1', 'x'), worktree('l1', 'l', true)],
+      [group('X', SSH), group('G', { parentGroupId: 'X' })]
+    )
+    const copiesOfX = rows.flatMap((row) =>
+      row.type === 'header' && row.projectGroup?.id === 'X'
+        ? [{ hostId: row.hostId, repeated: row.repeated ?? false }]
+        : []
+    )
+    expect(copiesOfX).toEqual([
+      { hostId: 'local', repeated: true },
+      { hostId: 'ssh:box', repeated: false }
     ])
-    expect(sectionKeys(sectioned, LOCAL_EXECUTION_HOST_ID)).toEqual([
-      'project:local-app',
-      'local-app-main'
-    ])
+  })
+
+  it('keeps a group with no projects on its own host', () => {
+    expect(groupPlacement(ungrouped, ungroupedRows, [group('E', SSH)])).toEqual({
+      'ssh:box': ['E']
+    })
+  })
+
+  it('keeps the list flat when only one host has workspaces', () => {
+    expect(groupPlacement([repo('a')], [worktree('a1', 'a')], [group('E', SSH)])).toEqual({
+      'above host sections': ['E']
+    })
+    expect(groupPlacement([repo('b', SSH)], [worktree('b1', 'b')], [group('E')])).toEqual({
+      'above host sections': ['E']
+    })
   })
 })

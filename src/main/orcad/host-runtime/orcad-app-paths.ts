@@ -7,6 +7,9 @@ import type { AppPathName } from '../../../shared/app-lifecycle/app-environment'
 import { IS_ORCA_DEV_APP } from '../../../shared/fork/orca-dev-app-flag'
 import { ORCA_DEV_APP_USER_DATA_DIR_NAME } from '../../startup/dev-app/orca-dev-app-paths'
 import { getOrcaHomeStateDir } from '../../startup/dev-app/orca-home-state-dir'
+import { isBunCompiledExecutable } from '../../../shared/runtime/bun-compiled-executable'
+
+export { isBunCompiledExecutable }
 
 // Empty exported paths remain unset.
 function env(name: string): string | null {
@@ -34,14 +37,6 @@ function resolveAppDataPath(): string {
     return env('APPDATA') ?? join(homedir(), 'AppData', 'Roaming')
   }
   return env('XDG_CONFIG_HOME') ?? join(homedir(), '.config')
-}
-
-/** True when running inside a `bun build --compile` standalone binary (virtual `/$bunfs/` entry). */
-export function isBunCompiledExecutable(scriptPath = process.argv[1]): boolean {
-  if (!('bun' in process.versions) || !scriptPath) {
-    return false
-  }
-  return scriptPath.startsWith('/$bunfs/') || /^[A-Za-z]:\\~BUN\\/.test(scriptPath)
 }
 
 /** Resolve bundle siblings beside the real entry script; cwd and symlink locations can be unrelated. */

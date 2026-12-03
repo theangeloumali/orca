@@ -32,7 +32,8 @@ export function renderSidebarFeedRows(
     collapsedHostKeys: collapsed,
     forceCollapseHosts,
     preferProjectGrouping: true,
-    showHostSections: view.showHostSections
+    showHostSections: view.showHostSections,
+    getProjectGroupHostIds: planned.plan.getProjectGroupHostIds
   })
   const sectionRows = planned.hostScoped
     ? scopeHostSectionCollapse({ rows: sectioned, plannedRows: rows, collapsedGroups: collapsed })

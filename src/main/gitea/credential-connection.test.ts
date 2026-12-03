@@ -57,7 +57,9 @@ vi.mock('./repository-ref', async (actual) => {
 const { connectGitea, disconnectGitea, getGiteaConnectionStatus } =
   await import('./credential-connection')
 const { _resetGiteaCredentialCache } = await import('./credential-store')
-const { resolveGiteaAuthForRepo } = await import('./resolve-auth')
+const { resolveGiteaRequestForRepo } = await import('./resolve-auth')
+const resolveGiteaAuthForRepo = async (repo: Parameters<typeof resolveGiteaRequestForRepo>[0]) =>
+  (await resolveGiteaRequestForRepo(repo)).auth
 const { getGiteaAuthStatus } = await import('./auth-status')
 const { getGiteaPullRequest, getGiteaPullRequestForBranch } = await import('./client')
 const { _resetGiteaPullRequestScanCache } = await import('./pull-request-scan-cache')

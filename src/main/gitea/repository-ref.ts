@@ -10,6 +10,8 @@ export type GiteaRepoRef = {
   webBaseUrl: string
   // The host an SSH or scp remote connects to; null for http(s). Its port is the SSH port, never the API's.
   sshHostname: string | null
+  // True when the remote URL itself fixed scheme, port, and subpath (HTTP/S remote).
+  explicitHttpRemote: boolean
 }
 
 type LocalGitExecOptions = {
@@ -63,11 +65,12 @@ function apiBaseUrlFromWebBase(webBaseUrl: string): string {
   return `${webBaseUrl.replace(/\/+$/, '')}/api/v1`
 }
 
+// Every non-HTTP remote (ssh://, git+ssh://, scp-like) is an SSH remote.
 function makeRepoRef(
   host: string,
   path: string,
   webOrigin: string,
-  isSshRemote: boolean
+  explicitHttpRemote: boolean
 ): GiteaRepoRef | null {
   const normalizedHost = host.toLowerCase()
   const owner = getPublicForgeProviderForHost(normalizedHost)
@@ -90,7 +93,8 @@ function makeRepoRef(
     repo: parsed.repo,
     apiBaseUrl: apiBaseUrlFromWebBase(webBaseUrl),
     webBaseUrl,
-    sshHostname: isSshRemote ? normalizedHost : null
+    sshHostname: explicitHttpRemote ? null : normalizedHost,
+    explicitHttpRemote
   }
 }
 
@@ -101,7 +105,7 @@ export function parseGiteaRepoRef(remoteUrl: string): GiteaRepoRef | null {
     if (scpLike) {
       const host = scpLike[1]
       const path = scpLike[2]
-      return makeRepoRef(host, path, `https://${host.toLowerCase()}`, true)
+      return makeRepoRef(host, path, `https://${host.toLowerCase()}`, false)
     }
   }
 
@@ -117,11 +121,9 @@ export function parseGiteaRepoRef(remoteUrl: string): GiteaRepoRef | null {
       return null
     }
 
-    const isSshRemote = protocol !== 'http:' && protocol !== 'https:'
-    const webOrigin = isSshRemote
-      ? `https://${url.hostname.toLowerCase()}`
-      : `${protocol}//${url.host}`
-    return makeRepoRef(url.hostname, url.pathname, webOrigin, isSshRemote)
+    const isHttp = protocol === 'http:' || protocol === 'https:'
+    const webOrigin = isHttp ? `${protocol}//${url.host}` : `https://${url.hostname.toLowerCase()}`
+    return makeRepoRef(url.hostname, url.pathname, webOrigin, isHttp)
   } catch {
     return null
   }

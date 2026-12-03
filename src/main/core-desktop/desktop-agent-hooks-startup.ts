@@ -14,5 +14,5 @@ export function startDesktopAgentHooks(
     return
   }
   startCodexHooks(hooks.codex)
-  reconcileStartupManagedAgentHooks(hooks.managed)
+  void reconcileStartupManagedAgentHooks(hooks.managed)
 }

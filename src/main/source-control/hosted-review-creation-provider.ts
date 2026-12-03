@@ -100,7 +100,8 @@ export function reviewCopy(provider: HostedReviewProvider): {
       shortLabel: 'PR',
       reviewLabel: 'pull request',
       providerName: 'Gitea',
-      authInstruction: 'Connect Gitea in Settings > Integrations'
+      authInstruction:
+        'Connect Gitea in Settings > Integrations (or set ORCA_GITEA_TOKEN with a Gitea server URL)'
     }
   }
   if (provider === 'bitbucket') {

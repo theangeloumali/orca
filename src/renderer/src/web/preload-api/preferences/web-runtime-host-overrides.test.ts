@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
-import { mergeSettings, withBrowserHostOverrides } from './web-preference-normalization'
+import { mergeRuntimeSettings } from './web-preference-normalization'
 
-// The same merge settleRuntimeSettings applies to every runtime reply.
-const mergeRuntimeSettings = (runtime: Partial<GlobalSettings>): GlobalSettings =>
-  mergeSettings(local, withBrowserHostOverrides(local, runtime))
+const mergeIntoLocal = (runtime: Partial<GlobalSettings>): GlobalSettings =>
+  mergeRuntimeSettings(local, runtime)
 
 const local: GlobalSettings = {
   ...getDefaultSettings('~'),
@@ -17,7 +16,7 @@ const local: GlobalSettings = {
 
 describe('paired web settings merge', () => {
   it('takes device names from the host but keeps this browser’s colors and backgrounds', () => {
-    const merged = mergeRuntimeSettings({
+    const merged = mergeIntoLocal({
       hostSettingOverrides: { 'ssh:box': { displayLabel: 'Box' } }
     })
     expect(merged.hostSettingOverrides).toEqual({
@@ -27,7 +26,7 @@ describe('paired web settings merge', () => {
   })
 
   it('drops a name the host cleared without dropping the color', () => {
-    const merged = mergeRuntimeSettings({ hostSettingOverrides: {} })
+    const merged = mergeIntoLocal({ hostSettingOverrides: {} })
     expect(merged.hostSettingOverrides).toEqual({
       'ssh:box': { color: '#ef4444', sectionTint: 'strong' },
       local: { color: 'none' }
@@ -36,14 +35,13 @@ describe('paired web settings merge', () => {
 
   it('keeps this browser’s group backgrounds when the host sends its own', () => {
     const browser: GlobalSettings = { ...local, projectGroupTints: { clients: 'strong' } }
-    const merged = mergeSettings(
-      browser,
-      withBrowserHostOverrides(browser, { projectGroupTints: { clients: 'off', oss: 'subtle' } })
-    )
+    const merged = mergeRuntimeSettings(browser, {
+      projectGroupTints: { clients: 'off', oss: 'subtle' }
+    })
     expect(merged.projectGroupTints).toEqual({ clients: 'strong' })
   })
 
   it('leaves local overrides alone when the host sends none', () => {
-    expect(mergeRuntimeSettings({}).hostSettingOverrides).toEqual(local.hostSettingOverrides)
+    expect(mergeIntoLocal({}).hostSettingOverrides).toEqual(local.hostSettingOverrides)
   })
 })

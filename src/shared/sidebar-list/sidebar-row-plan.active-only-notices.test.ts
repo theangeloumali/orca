@@ -69,6 +69,7 @@ function repoHeaders(hideEmptyProjectGroups: boolean) {
     sortBy: 'smart',
     worktrees,
     repoMap,
+    repos: [live, idle],
     prGroupOf: () => 'in-progress',
     workspaceStatuses: [],
     projectOrderBy: 'manual',
