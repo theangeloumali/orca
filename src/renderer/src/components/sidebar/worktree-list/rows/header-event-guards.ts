@@ -5,6 +5,7 @@ import {
   isProjectOrPinnedSectionGroupKey,
   parseProjectGroupHeaderKey
 } from '../../../../../../shared/sidebar-list/sections/group-keys'
+import type { RenderRow } from '../listing/render-row'
 
 export function stopRepoHeaderKeyboardToggle(event: React.KeyboardEvent<HTMLElement>): void {
   if (event.key === 'Enter' || event.key === ' ') {
@@ -34,10 +35,42 @@ export function shouldIgnoreRepoHeaderToggle(event: React.SyntheticEvent<HTMLEle
   return isRepoHeaderActionTarget(event.target, event.currentTarget)
 }
 
+// Notices, pending creates and nested group headers sit under a header without adding to its count.
+function sectionHeaderHasChildRows(
+  header: Extract<RenderRow, { type: 'header' }>,
+  next: RenderRow | undefined
+): boolean {
+  if (header.count > 0) {
+    return true
+  }
+  if (!next || next.type === 'host-header') {
+    return false
+  }
+  return next.type !== 'header' || (next.projectGroupDepth ?? 0) > (header.projectGroupDepth ?? 0)
+}
+
+const collapsibleHeaderKeysCache = new WeakMap<readonly RenderRow[], ReadonlySet<string>>()
+
+/** Collapse keys with rows to hide; host-section copies share a key, so any copy's rows count. */
+export function getCollapsibleSectionHeaderKeys(rows: readonly RenderRow[]): ReadonlySet<string> {
+  let keys = collapsibleHeaderKeysCache.get(rows)
+  if (!keys) {
+    const collapsible = new Set<string>()
+    rows.forEach((row, index) => {
+      if (row.type === 'header' && sectionHeaderHasChildRows(row, rows[index + 1])) {
+        collapsible.add(row.collapseKey ?? row.key)
+      }
+    })
+    keys = collapsible
+    collapsibleHeaderKeysCache.set(rows, keys)
+  }
+  return keys
+}
+
 // Alt/Option-click folds a group's whole subtree, or (also for an empty subtree) all projects and Pinned.
 export function toggleSectionHeaderCollapse(
-  event: Pick<React.MouseEvent | React.KeyboardEvent, 'altKey'>,
-  collapseKey: string,
+  event: { altKey: boolean },
+  section: { collapseKey: string; canToggle: boolean },
   ctx: {
     toggleGroupWithScrollAnchor: (key: string) => void
     toggleAllProjects?: () => void
@@ -46,14 +79,21 @@ export function toggleSectionHeaderCollapse(
   }
 ): void {
   const subtreeGroupId = event.altKey
-    ? (parseProjectGroupHeaderKey(collapseKey)?.groupId ?? null)
+    ? (parseProjectGroupHeaderKey(section.collapseKey)?.groupId ?? null)
     : null
   if (subtreeGroupId && ctx.toggleProjectGroupSubtree?.(subtreeGroupId)) {
     return
   }
-  if (event.altKey && ctx.toggleAllProjects && isProjectOrPinnedSectionGroupKey(collapseKey)) {
+  if (
+    event.altKey &&
+    ctx.toggleAllProjects &&
+    isProjectOrPinnedSectionGroupKey(section.collapseKey)
+  ) {
     ctx.toggleAllProjects()
     return
   }
-  ctx.toggleGroupWithScrollAnchor(collapseKey)
+  // Why: a click may undo a stored collapse but must not store one that hides nothing (#54594).
+  if (section.canToggle) {
+    ctx.toggleGroupWithScrollAnchor(section.collapseKey)
+  }
 }

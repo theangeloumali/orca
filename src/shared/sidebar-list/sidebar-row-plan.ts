@@ -20,13 +20,15 @@ import {
   getProjectGroupingForRepo,
   type ProjectSectionModel
 } from './sections/project-section-grouping'
+import { createProjectGroupHostLookup } from './hosts/project-group-host-ids'
 import { buildWorktreeOccurrencePlan } from './lineage/worktree-occurrence-plan'
 import { getWorktreeHostIdentity } from '../worktree/host-qualified-identity'
 import type { OrderedGroupEntry } from './sections/worktree-group-entry'
 
 import {
   appendProjectGroupSections,
-  getProjectGroupOccurrencePaths
+  getProjectGroupOccurrencePaths,
+  shouldHideEmptyProjectGroups
 } from './sections/project-group-sections'
 import { getSidebarLineageChildren } from './lineage/pinned-section-worktrees'
 import { emitPinnedGroup } from './sections/pinned-group-rows'
@@ -59,6 +61,8 @@ export type SidebarRowPlanInputs = {
   /** Visible worktrees in the frozen sort order. */
   worktrees: Worktree[]
   repoMap: Map<string, Repo>
+  /** Every host's registration of every project (repo.list); repoMap keeps one per id. */
+  repos: readonly Repo[]
   /** Defaults to repoMap's registration for the row's repo id. */
   repoOfWorktree?: RepoOfWorktree
   prGroupOf: SidebarPRGroupReader
@@ -97,6 +101,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     sortBy,
     worktrees,
     repoMap,
+    repos,
     repoOfWorktree,
     prGroupOf,
     repoOrder,
@@ -118,6 +123,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
   } = inputs
   const { importedWorktreesByRepo, newExternalWorktreesInboxByRepo } =
     getListedNoticeCandidates(inputs)
+  const hideEmptyGroups = shouldHideEmptyProjectGroups(inputs)
   const projectIndex = buildProjectGroupingIndex(projectGrouping)
   const repoOf = repoOfWorktree ?? ((worktree: Worktree) => repoMap.get(worktree.repoId))
   // Resolve folder membership before groupBy; every mode renders the same set (#15362).
@@ -299,12 +305,14 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
       orderedGroups,
       projectGroups,
       folderWorkspaces: renderableFolderWorkspaces,
+      hideEmptyGroups,
       projectOrderBy,
-      repoOrder,
-      hideEmptyGroups: inputs.hideEmptyProjectGroups
+      repoOrder
     })
 
     return result
   }
-  return { occurrencePlan, render }
+  // Only host sections read it, to place an empty group; built once per plan, on first use.
+  const getProjectGroupHostIds = createProjectGroupHostLookup(repos, projectGroups, defaultHostId)
+  return { occurrencePlan, render, getProjectGroupHostIds }
 }

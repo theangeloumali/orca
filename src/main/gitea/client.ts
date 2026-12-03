@@ -13,90 +13,35 @@ import {
   getHostedReviewLocalGitOptions,
   type HostedReviewExecutionOptions
 } from '../source-control/hosted-review-git-options'
-import { cancelUnreadResponseBody } from '../lib/unread-response-body'
-import { resolveGiteaAuthForRepo } from './resolve-auth'
+import { requestJsonAtBase, type GiteaRequestOptions } from './api-request'
+import { giteaAuthHeadersForBaseUrl, normalizeGiteaApiBaseUrl } from './auth-config'
 import { noteGiteaTokenWorked } from './credential-store'
+import { resolveGiteaRequestForRepo, type GiteaRequestTarget } from './resolve-auth'
 
-const REQUEST_TIMEOUT_MS = 5000
+export { giteaAuthHeadersForBaseUrl, normalizeGiteaApiBaseUrl }
+
 // Forgejo may spend several seconds loading reviewers for one pulls page.
 const PULL_REQUEST_LIST_TIMEOUT_MS = 15_000
 const PULL_REQUEST_PAGE_LIMIT = 50
 const MAX_PULL_REQUEST_PAGES = 5
 
-type RequestOptions = {
-  searchParams?: Record<string, string | number>
-  timeoutMs?: number
-  // Why: only a single-resource fetch may read 404 as "absent". See requestJsonAtBase.
-  allowNotFound?: boolean
-}
-
-export function authHeaders(token: string | null): Record<string, string> {
-  return token ? { Authorization: `token ${token}` } : {}
-}
-
-export function apiUrl(
-  baseUrl: string,
-  path: string,
-  searchParams?: RequestOptions['searchParams']
-): URL {
-  const url = new URL(`${baseUrl.replace(/\/+$/, '')}${path}`)
-  if (searchParams) {
-    for (const [key, value] of Object.entries(searchParams)) {
-      url.searchParams.set(key, String(value))
-    }
-  }
-  return url
-}
-
-export async function requestJsonAtBase<T>(
-  baseUrl: string,
-  token: string | null,
-  path: string,
-  options: RequestOptions = {},
-  // Creation needs transport/auth failures distinguished from confirmed absence.
-  throwOnFailure = false
-): Promise<T | null> {
-  try {
-    const response = await fetch(apiUrl(baseUrl, path, options.searchParams), {
-      headers: {
-        Accept: 'application/json',
-        ...authHeaders(token)
-      },
-      signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
-    })
-    if (!response.ok) {
-      await cancelUnreadResponseBody(response)
-      // Why: listing 404s still signal repository or access failures.
-      if (throwOnFailure && !(options.allowNotFound && response.status === 404)) {
-        throw new Error(`Gitea request failed: HTTP ${response.status}`)
-      }
-      return null
-    }
-    return (await response.json()) as T
-  } catch (error) {
-    if (throwOnFailure) {
-      throw error
-    }
-    return null
-  }
-}
+type BranchLookupOptions = HostedReviewExecutionOptions & { creationBaseBranch?: string }
 
 async function requestJson<T>(
-  repo: GiteaRepoRef,
+  target: GiteaRequestTarget,
   path: string,
-  options: RequestOptions = {},
+  options: GiteaRequestOptions = {},
   throwOnFailure = false
 ): Promise<T | null> {
-  const auth = await resolveGiteaAuthForRepo(repo)
   const result = await requestJsonAtBase<T>(
-    auth.apiBaseUrl ?? repo.apiBaseUrl,
-    auth.token,
+    target.baseUrl,
     path,
     options,
-    throwOnFailure
+    throwOnFailure,
+    target.auth
   )
-  if (result !== null && auth.token) {
-    noteGiteaTokenWorked(auth.token)
+  if (result !== null && target.auth.token) {
+    noteGiteaTokenWorked(target.auth.token)
   }
   return result
 }
@@ -106,27 +51,28 @@ function encodedRepoPath(repo: GiteaRepoRef): string {
 }
 
 // Keyed by the base URL requests actually use, so a changed saved endpoint never reuses a listing.
-async function giteaPullRequestScanKey(repo: GiteaRepoRef): Promise<string> {
-  const { apiBaseUrl } = await resolveGiteaAuthForRepo(repo)
-  return `${apiBaseUrl ?? repo.apiBaseUrl}/${encodedRepoPath(repo)}`
+function giteaPullRequestScanKey(repo: GiteaRepoRef, baseUrl: string): string {
+  return `${baseUrl}/${encodedRepoPath(repo)}`
 }
 
 /** Invalidate after creation so card refreshes cannot reuse a cached miss. */
 export async function invalidateGiteaPullRequestScanForRepo(repo: GiteaRepoRef): Promise<void> {
-  const repoKey = await giteaPullRequestScanKey(repo)
+  const { baseUrl } = await resolveGiteaRequestForRepo(repo)
+  const repoKey = giteaPullRequestScanKey(repo, baseUrl)
   invalidateGiteaPullRequestScan(repoKey)
   invalidateGiteaPullRequestScan(`${repoKey}::strict`)
 }
 
 async function getCommitStatus(
   repo: GiteaRepoRef,
+  target: GiteaRequestTarget,
   headSha: string | undefined
 ): Promise<ReturnType<typeof deriveGiteaCommitStatus>> {
   if (!headSha) {
     return 'neutral'
   }
   const data = await requestJson<RawGiteaCombinedStatus>(
-    repo,
+    target,
     `/repos/${encodedRepoPath(repo)}/commits/${encodeURIComponent(headSha)}/status`
   )
   return deriveGiteaCommitStatus(data)
@@ -134,9 +80,10 @@ async function getCommitStatus(
 
 async function normalizePullRequest(
   repo: GiteaRepoRef,
+  target: GiteaRequestTarget,
   raw: RawGiteaPullRequest
 ): Promise<GiteaPullRequestInfo | null> {
-  const status = await getCommitStatus(repo, raw.head?.sha?.trim())
+  const status = await getCommitStatus(repo, target, raw.head?.sha?.trim())
   return mapGiteaPullRequest(raw, status)
 }
 
@@ -147,6 +94,39 @@ function matchesBranch(raw: RawGiteaPullRequest, branchName: string): boolean {
   }
   const label = raw.head?.label?.trim()
   return label === branchName || label?.endsWith(`:${branchName}`) === true
+}
+
+async function readPullRequests(
+  target: GiteaRequestTarget,
+  pullsPath: string,
+  searchParams: NonNullable<GiteaRequestOptions['searchParams']>
+): Promise<RawGiteaPullRequest[]> {
+  const list = await requestJson<RawGiteaPullRequest[]>(
+    target,
+    pullsPath,
+    { searchParams, timeoutMs: PULL_REQUEST_LIST_TIMEOUT_MS },
+    true
+  )
+  if (!Array.isArray(list)) {
+    throw new Error('Gitea returned an invalid pull request list')
+  }
+  return list
+}
+
+async function findPullRequestByHead(
+  target: GiteaRequestTarget,
+  pullsPath: string,
+  branch: string
+): Promise<RawGiteaPullRequest | null | undefined> {
+  const list = await readPullRequests(target, pullsPath, {
+    head: branch,
+    state: 'all',
+    sort: 'recentupdate',
+    limit: 1
+  })
+  // Servers without the filter ignore `head`. An empty list is authoritative either way.
+  const first = list[0]
+  return first === undefined ? null : matchesBranch(first, branch) ? first : undefined
 }
 
 export async function getGiteaPullRequest(
@@ -163,11 +143,12 @@ export async function getGiteaPullRequest(
   if (!repo) {
     return null
   }
+  const target = await resolveGiteaRequestForRepo(repo)
   const raw = await requestJson<RawGiteaPullRequest>(
-    repo,
+    target,
     `/repos/${encodedRepoPath(repo)}/pulls/${encodeURIComponent(String(prNumber))}`
   )
-  return raw ? normalizePullRequest(repo, raw) : null
+  return raw ? normalizePullRequest(repo, target, raw) : null
 }
 
 export async function getGiteaPullRequestForBranch(
@@ -175,10 +156,11 @@ export async function getGiteaPullRequestForBranch(
   branch: string,
   linkedPRNumber?: number | null,
   connectionId?: string | null,
-  options: HostedReviewExecutionOptions = {},
+  options: BranchLookupOptions = {},
   throwOnFailure = false
 ): Promise<GiteaPullRequestInfo | null> {
   const branchName = branch.replace(/^refs\/heads\//, '')
+  const creationBase = options.creationBaseBranch
   if (!branchName && linkedPRNumber == null) {
     return null
   }
@@ -189,35 +171,52 @@ export async function getGiteaPullRequestForBranch(
     getHostedReviewLocalGitOptions(options)
   )
   if (!repo) {
+    if (creationBase) {
+      throw new Error('Gitea repository could not be resolved')
+    }
     return null
   }
 
-  if (branchName) {
-    const scanKey = await giteaPullRequestScanKey(repo)
-    const pullRequests = await scanGiteaPullRequests(
-      // Strict scans must not inherit an empty result produced by a failed lenient scan.
-      throwOnFailure ? `${scanKey}::strict` : scanKey,
-      (page) =>
-        requestJson<RawGiteaPullRequest[]>(
-          repo,
-          `/repos/${encodedRepoPath(repo)}/pulls`,
-          {
-            searchParams: {
-              state: 'all',
-              sort: 'recentupdate',
-              page,
-              limit: PULL_REQUEST_PAGE_LIMIT
-            },
-            timeoutMs: PULL_REQUEST_LIST_TIMEOUT_MS
-          },
-          throwOnFailure
-        ),
-      PULL_REQUEST_PAGE_LIMIT,
-      MAX_PULL_REQUEST_PAGES
-    )
-    const raw = pullRequests.find((item) => matchesBranch(item, branchName))
-    if (raw) {
-      const hideOnDefaultBranch = await shouldHideNonOpenReviewOnDefaultBranch({
+  // Resolve once so a Settings or credential change cannot mix lookups across servers.
+  const target = await resolveGiteaRequestForRepo(repo)
+  const pullsPath = `/repos/${encodedRepoPath(repo)}/pulls`
+  const direct =
+    creationBase && branchName
+      ? await findPullRequestByHead(target, pullsPath, branchName)
+      : undefined
+  const scanKey = giteaPullRequestScanKey(repo, target.baseUrl)
+  const scan =
+    branchName && direct === undefined
+      ? await scanGiteaPullRequests(
+          // Strict scans must not inherit an empty result produced by a failed lenient scan.
+          throwOnFailure ? `${scanKey}::strict` : scanKey,
+          (page) =>
+            requestJson<RawGiteaPullRequest[]>(
+              target,
+              pullsPath,
+              {
+                searchParams: {
+                  state: 'all',
+                  sort: 'recentupdate',
+                  page,
+                  limit: PULL_REQUEST_PAGE_LIMIT
+                },
+                timeoutMs: PULL_REQUEST_LIST_TIMEOUT_MS
+              },
+              throwOnFailure
+            ),
+          PULL_REQUEST_PAGE_LIMIT,
+          MAX_PULL_REQUEST_PAGES
+        )
+      : null
+  const raw =
+    direct === undefined
+      ? scan?.pullRequests.find((item) => matchesBranch(item, branchName))
+      : direct
+  if (raw) {
+    const hideOnDefaultBranch =
+      !creationBase &&
+      (await shouldHideNonOpenReviewOnDefaultBranch({
         state: mapGiteaPullRequestState(raw),
         reviewNumber: raw.number ?? null,
         linkedReviewNumber: linkedPRNumber,
@@ -225,23 +224,51 @@ export async function getGiteaPullRequestForBranch(
         repoPath,
         connectionId,
         localGitOptions: getHostedReviewLocalGitOptions(options)
-      })
-      if (!hideOnDefaultBranch) {
-        return normalizePullRequest(repo, raw)
+      }))
+    if (!hideOnDefaultBranch) {
+      const review = await normalizePullRequest(repo, target, raw)
+      if (!review && creationBase) {
+        throw new Error('Gitea returned an invalid pull request')
       }
+      return review
     }
   }
 
-  if (typeof linkedPRNumber !== 'number') {
-    return null
+  if (typeof linkedPRNumber === 'number') {
+    const linked = await requestJson<RawGiteaPullRequest>(
+      target,
+      `${pullsPath}/${encodeURIComponent(String(linkedPRNumber))}`,
+      { allowNotFound: true },
+      throwOnFailure
+    )
+    if (linked) {
+      return normalizePullRequest(repo, target, linked)
+    }
   }
-  const raw = await requestJson<RawGiteaPullRequest>(
-    repo,
-    `/repos/${encodedRepoPath(repo)}/pulls/${encodeURIComponent(String(linkedPRNumber))}`,
-    { allowNotFound: true },
-    throwOnFailure
-  )
-  return raw ? normalizePullRequest(repo, raw) : null
+  if (scan?.status === 'capped' && creationBase && !raw) {
+    // Qualify the source to use the exact route even for branches named `files` or `reviews`.
+    const head = encodeURIComponent(`${repo.owner}:${branchName}`)
+    const exact = await requestJson<RawGiteaPullRequest>(
+      target,
+      `${pullsPath}/${encodeURIComponent(creationBase)}/${head}`,
+      { allowNotFound: 'api' },
+      true
+    )
+    if (exact === null) {
+      // The server can mask a permissions failure as a 404. Recheck access to the same pulls API.
+      await readPullRequests(target, pullsPath, { limit: 1 })
+      return null
+    }
+    const review = await normalizePullRequest(repo, target, exact)
+    if (!review || !matchesBranch(exact, branchName)) {
+      throw new Error('Gitea returned an invalid pull request')
+    }
+    return review
+  }
+  if (throwOnFailure && scan && scan.status !== 'complete') {
+    throw new Error('Gitea pull request scan is incomplete')
+  }
+  return null
 }
 
 /** Surface lookup failures as unavailable rather than a false missing review. */
@@ -250,7 +277,7 @@ export function getGiteaPullRequestForBranchOrThrow(
   branch: string,
   linkedPRNumber?: number | null,
   connectionId?: string | null,
-  options: HostedReviewExecutionOptions = {}
+  options: BranchLookupOptions = {}
 ): Promise<GiteaPullRequestInfo | null> {
   return getGiteaPullRequestForBranch(repoPath, branch, linkedPRNumber, connectionId, options, true)
 }

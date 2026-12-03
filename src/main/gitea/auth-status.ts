@@ -1,4 +1,5 @@
-import { requestJsonAtBase } from './client'
+import { requestJsonAtBase } from './api-request'
+import { getGiteaAuthConfig, type GiteaAuthConfig } from './auth-config'
 import {
   getStoredGiteaCredentialError,
   getStoredGiteaMetadata,
@@ -6,7 +7,7 @@ import {
   loadStoredGiteaSecret,
   noteGiteaTokenWorked
 } from './credential-store'
-import { getEnvGiteaAuthConfig, hasEnvGiteaAuth, type GiteaAuthConfig } from './resolve-auth'
+import { getEnvGiteaAuthConfig, hasEnvGiteaAuth } from './resolve-auth'
 import { fetchGiteaUserResult } from './user-request'
 
 const PROBE_TIMEOUT_MS = 4000
@@ -26,12 +27,9 @@ async function environmentAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuth
     return { configured: true, authenticated: false, account: null, baseUrl: null, tokenConfigured }
   }
   if (!config.token) {
-    const version = await requestJsonAtBase<{ version?: string }>(
-      config.apiBaseUrl,
-      null,
-      '/version',
-      { timeoutMs: PROBE_TIMEOUT_MS }
-    )
+    const version = await requestJsonAtBase<{ version?: string }>(config.apiBaseUrl, '/version', {
+      timeoutMs: PROBE_TIMEOUT_MS
+    })
     return {
       configured: version !== null,
       authenticated: false,
@@ -78,7 +76,13 @@ async function storedAuthStatus(): Promise<GiteaAuthStatus> {
   }
 }
 
-export function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
-  const env = getEnvGiteaAuthConfig()
-  return hasEnvGiteaAuth(env) ? environmentAuthStatus(env) : storedAuthStatus()
+export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
+  // getGiteaAuthConfig adds the Settings server URL, which an env token may pair with.
+  if (hasEnvGiteaAuth(getEnvGiteaAuthConfig())) {
+    return environmentAuthStatus(getGiteaAuthConfig())
+  }
+  const stored = await storedAuthStatus()
+  const settings = getGiteaAuthConfig()
+  // A Settings server URL with no saved token still reports whether the server answers.
+  return stored.configured || !settings.apiBaseUrl ? stored : environmentAuthStatus(settings)
 }

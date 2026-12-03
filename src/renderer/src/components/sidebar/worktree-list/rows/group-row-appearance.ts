@@ -99,3 +99,17 @@ export function groupColorStyle(
     '--group-tint-strong': `${appearance.tintPercents.strong}%`
   }
 }
+
+/** Only the group that owns the color shows its dot; nested and project headers just carry the tint. */
+export function getShownColor(
+  appearance: GroupRowAppearance | null | undefined,
+  groupId: string | undefined
+): { color: string | null; ownerGroupId: string } | null {
+  if (!groupId) {
+    return null
+  }
+  return {
+    color: appearance?.groupId === groupId ? appearance.color : null,
+    ownerGroupId: appearance?.groupId ?? groupId
+  }
+}

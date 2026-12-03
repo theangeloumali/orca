@@ -13,15 +13,12 @@ import {
   requestHostedReviewJson
 } from '../source-control/hosted-review-api-request'
 import { readHostedPullRequestTemplate } from '../source-control/pull-request-template'
-import {
-  apiUrl,
-  authHeaders,
-  getGiteaPullRequestForBranch,
-  invalidateGiteaPullRequestScanForRepo
-} from './client'
+import { apiUrl } from './api-request'
+import { giteaAuthHeadersForBaseUrl } from './auth-config'
+import { getGiteaPullRequestForBranch, invalidateGiteaPullRequestScanForRepo } from './client'
 import { mapGiteaPullRequest, type RawGiteaPullRequest } from './pull-request-mappers'
 import { getGiteaRepoRef, type GiteaRepoRef } from './repository-ref'
-import { hasGiteaCredentialForRepo, resolveGiteaAuthForRepo } from './resolve-auth'
+import { hasGiteaCredentialForRepo, resolveGiteaRequestForRepo } from './resolve-auth'
 import {
   getHostedReviewLocalGitOptions,
   type HostedReviewExecutionOptions
@@ -73,7 +70,7 @@ function classifyCreateError(error: unknown): CreateHostedReviewResult {
       ok: false,
       code: 'auth_required',
       error:
-        'Create PR failed: Gitea is not authenticated. Next step: connect Gitea in Settings > Integrations.',
+        'Create PR failed: Gitea is not authenticated. Next step: connect Gitea in Settings > Integrations (or set ORCA_GITEA_TOKEN with a Gitea server URL).',
       reason: 'auth_required'
     }
   }
@@ -164,7 +161,7 @@ export async function createGiteaPullRequest(
       reason: 'base_head_title_required'
     }
   }
-  if (head.toLowerCase() === base.toLowerCase()) {
+  if (head === base) {
     return {
       ok: false,
       code: 'validation',
@@ -185,16 +182,16 @@ export async function createGiteaPullRequest(
     ...(input.draft ? { draft: true } : {})
   }
 
-  const auth = await resolveGiteaAuthForRepo(repo)
+  const target = await resolveGiteaRequestForRepo(repo)
   try {
     const raw = await requestHostedReviewJson<RawGiteaPullRequest>(
-      apiUrl(auth.apiBaseUrl ?? repo.apiBaseUrl, `/repos/${encodedRepoPath(repo)}/pulls`),
+      apiUrl(target.baseUrl, `/repos/${encodedRepoPath(repo)}/pulls`),
       {
         method: 'POST',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          ...authHeaders(auth.token)
+          ...giteaAuthHeadersForBaseUrl(target.baseUrl, target.auth)
         },
         body: JSON.stringify(requestBody)
       },

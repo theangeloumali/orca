@@ -60,6 +60,28 @@ export function canDragProjectHeader(args: {
   )
 }
 
+/** Whether a group header arms a drag: it can nest into another group, or has a sibling to pass. */
+export function canDragProjectGroupHeader(args: {
+  headerDrag: {
+    canReorderProjectGroupHeaders: boolean
+    canNestProjectGroupHeaders: boolean
+    sidebarProjectGroupHeaderIdsByBucket: ReadonlyMap<string, readonly string[]>
+  }
+  groupId: string | undefined
+  bucketKey: string | undefined
+  rootProjectHeaderCount: number | undefined
+}): boolean {
+  const { headerDrag, bucketKey } = args
+  if (!headerDrag.canReorderProjectGroupHeaders || !args.groupId || !bucketKey) {
+    return false
+  }
+  const siblingCount =
+    args.rootProjectHeaderCount ??
+    headerDrag.sidebarProjectGroupHeaderIdsByBucket.get(bucketKey)?.length ??
+    0
+  return headerDrag.canNestProjectGroupHeaders || siblingCount > 1
+}
+
 export function createProjectHeaderDragSession(args: {
   event: PointerEvent<HTMLElement>
   repo: Repo

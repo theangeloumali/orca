@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
-import { apiUrl, authHeaders } from './client'
+import { apiUrl } from './api-request'
+import { giteaAuthHeadersForBaseUrl } from './auth-config'
 
 type GiteaUserFailure = { ok: false; reason: 'rejected' | 'unreachable' | 'notGiteaServer' }
 
@@ -38,7 +39,10 @@ function getWithToken(
   signal: AbortSignal
 ): Promise<Response> {
   return fetch(apiUrl(apiBaseUrl, path), {
-    headers: { Accept: 'application/json', ...authHeaders(token) },
+    headers: {
+      Accept: 'application/json',
+      ...giteaAuthHeadersForBaseUrl(apiBaseUrl, { apiBaseUrl, token })
+    },
     signal
   })
 }

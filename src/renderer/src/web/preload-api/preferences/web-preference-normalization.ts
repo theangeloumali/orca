@@ -137,7 +137,7 @@ function migrateBrowserSavedAgentPermission(stored: Partial<GlobalSettings>) {
 }
 
 /** A paired host's settings patch, with this browser's own per-host colors and group backgrounds kept. */
-export function withBrowserHostOverrides(
+function withBrowserHostOverrides(
   local: GlobalSettings,
   runtime: Partial<GlobalSettings>
 ): Partial<GlobalSettings> {
@@ -151,6 +151,14 @@ export function withBrowserHostOverrides(
     shared.hostSettingOverrides
   )
   return { ...shared, hostSettingOverrides }
+}
+
+/** Applies a paired host's settings reply over this browser's, keeping its per-host overrides. */
+export function mergeRuntimeSettings(
+  local: GlobalSettings,
+  runtime: Partial<GlobalSettings>
+): GlobalSettings {
+  return mergeSettings(local, withBrowserHostOverrides(local, runtime))
 }
 
 export function mergeSettings(

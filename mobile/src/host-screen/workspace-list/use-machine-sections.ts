@@ -8,7 +8,6 @@ import {
   type SidebarContrastPalette
 } from '../../../../src/shared/execution-host/host-tint-contrast'
 import { getHostContextLabel } from '../../../../src/shared/worktree/row-display/host-context-labels'
-import { indexHiddenProjects } from '../../../../src/shared/project/catalog/hidden-projects'
 import { filterWorktrees } from '../../worktree/workspace-list/workspace-row-filtering'
 import { rowFiltersForView } from '../../worktree/workspace-list/workspace-view-settings'
 import { paletteForScheme } from '../../theme/mobile-theme'
@@ -31,7 +30,7 @@ const PHONE_TINT_PALETTES: readonly SidebarContrastPalette[] = (['light', 'dark'
 )
 
 /** The list under one header per computer when its rows span several and Machines is on. */
-export function useMachineSections(
+function useMachineSections(
   state: HostScreenState,
   base: HostListSections,
   /** The host's rows before filters; each machine header counts those the filters keep. */
@@ -42,7 +41,7 @@ export function useMachineSections(
   const { hostAppearanceById, hostHealthById, hostLabelById, hostPlatform, repoHostIdByRepoId } =
     state
   const { view, search } = state
-  const { repoById } = base
+  const { hiddenProjects } = base
   const rowCountByHost = useMemo(() => {
     // As the desktop's machine badge: what the filters list, whether or not a group is folded.
     const listed = filterWorktrees(
@@ -50,7 +49,7 @@ export function useMachineSections(
       rowFiltersForView(view),
       search,
       repoHostIdByRepoId,
-      indexHiddenProjects([...repoById.values()], LOCAL_EXECUTION_HOST_ID)
+      hiddenProjects
     )
     const counts = new Map<string, number>()
     for (const row of listed) {
@@ -58,7 +57,7 @@ export function useMachineSections(
       counts.set(hostId, (counts.get(hostId) ?? 0) + 1)
     }
     return counts
-  }, [rows, view, search, repoHostIdByRepoId, repoById])
+  }, [rows, view, search, repoHostIdByRepoId, hiddenProjects])
   return useMemo(() => {
     if (!enabled) {
       return base
@@ -89,4 +88,13 @@ export function useMachineSections(
     repoHostIdByRepoId,
     rowCountByHost
   ])
+}
+
+/** Wraps a list hook so its sections fall under one header per computer. */
+export function withMachineSections<
+  Inputs extends { state: HostScreenState; displayWorktrees: readonly Worktree[] }
+>(useBase: (inputs: Inputs) => HostListSections): (inputs: Inputs) => HostListSections {
+  return function useMachineListSections(inputs) {
+    return useMachineSections(inputs.state, useBase(inputs), inputs.displayWorktrees)
+  }
 }

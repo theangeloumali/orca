@@ -22,6 +22,7 @@ type NavigationSettings = Partial<
     | 'disabledTuiAgents'
     | 'agentDefaultEnv'
     | 'agentCmdOverrides'
+    | 'agentHookConsent'
   >
 >
 

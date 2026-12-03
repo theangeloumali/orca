@@ -5,7 +5,7 @@ import React, { useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { useRepoHeaderDrag } from './project-header-drag'
-import { canDragProjectHeader } from './project-header-drag-start'
+import { canDragProjectGroupHeader, canDragProjectHeader } from './project-header-drag-start'
 
 const project = (overrides: Partial<Repo> = {}): Repo => ({
   id: 'orca',
@@ -131,6 +131,28 @@ describe('canDragProjectHeader', () => {
         rootProjectHeaderCount: 1
       })
     ).toBe(false)
+  })
+})
+
+describe('canDragProjectGroupHeader', () => {
+  const headerDrag = (canNestProjectGroupHeaders: boolean) => ({
+    canReorderProjectGroupHeaders: true,
+    canNestProjectGroupHeaders,
+    sidebarProjectGroupHeaderIdsByBucket: new Map([['root', ['work']]])
+  })
+  const args = { groupId: 'work', bucketKey: 'root', rootProjectHeaderCount: undefined }
+
+  it('lets a lone group move when it can nest into another group', () => {
+    expect(canDragProjectGroupHeader({ headerDrag: headerDrag(true), ...args })).toBe(true)
+  })
+
+  it('keeps a lone group still without drag-to-nest', () => {
+    expect(canDragProjectGroupHeader({ headerDrag: headerDrag(false), ...args })).toBe(false)
+  })
+
+  it('lets a group with a root sibling move', () => {
+    const withSibling = { ...args, rootProjectHeaderCount: 2 }
+    expect(canDragProjectGroupHeader({ headerDrag: headerDrag(false), ...withSibling })).toBe(true)
   })
 })
 

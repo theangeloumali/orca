@@ -18,7 +18,8 @@ import {
 import { BrowserExpectedUrlMismatch } from '../../shared/browser/client-hosting/browser-expected-url'
 import { BrowserClientPageCommandError } from '../browser/client-pages/execution/browser-client-page-command-failure'
 import { hydrateAgentCliShellPath } from '../agent-hooks/installation/local-agent-cli-presence'
-import { isAgentStatusHooksEnabledForAgent } from '../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
+// oxfmt-ignore
+import { isAgentStatusHooksEnabledForAgent, isAgentStatusHooksSwitchedOnForAgent } from '../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { startDesktopAgentHooks } from './desktop-agent-hooks-startup'
 import { installFirstWorkRenameHookSubscription } from '../agent-hooks/first-work/first-work-rename-hook-subscription'
 import { installAgentTurnWorktreeActivity } from '../agent-hooks/runtime/agent-turn-worktree-activity'
@@ -294,6 +295,7 @@ export async function composeDesktopCore(
       startAfter: providerMaintenanceReady,
       pathReady: paths.isPackaged ? hydrateAgentCliShellPath() : Promise.resolve(),
       isEnabled: () => isAgentStatusHooksEnabledForAgent(store.getSettings(), 'codex'),
+      shouldWarmAnswer: () => isAgentStatusHooksSwitchedOnForAgent(store.getSettings(), 'codex'),
       resolveLaunchHome: () => {
         if (!core.codexRuntimeHome) {
           throw new Error('Codex runtime home service is not initialized')

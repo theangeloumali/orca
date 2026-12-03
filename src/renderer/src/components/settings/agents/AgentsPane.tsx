@@ -35,6 +35,8 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentWorkspaceTrustSetting } from './behavior/AgentWorkspaceTrustSetting'
 import { IS_ORCA_DEV_APP } from '../../../../../shared/fork/orca-dev-app-flag'
+import { AGENT_HOOK_CONSENT_ACTIVE } from '../../../../../shared/agent-hook-listener/configuration/agent-hook-consent'
+import { AgentHookConsentRows, HostAgentHookConsentRows } from './behavior/AgentHookConsentRows'
 
 type AgentSettingProps = {
   settings: GlobalSettings
@@ -81,6 +83,11 @@ export function AgentsPane({
           <DeleteAgentHistoryWithWorkspaceSetting settings={settings} hostScope={hostScope} />
         ) : null}
       </SettingsGroup>
+      {AGENT_HOOK_CONSENT_ACTIVE &&
+      hostScope.target.kind === 'environment' &&
+      hostScope.available ? (
+        <HostAgentHookConsentRows environmentId={hostScope.target.environmentId} />
+      ) : null}
       <SettingsGroup title={translateLocalExecutionHostLabel()}>
         <AgentRuntimeSetting
           settings={settings}
@@ -136,14 +143,21 @@ function AgentStatusHooksSetting({ settings, updateSettings }: AgentSettingProps
   const t = useTranslate()
   const enabled = settings.agentStatusHooksEnabled !== false
   return (
-    <SettingsSwitchRow
-      label={getAgentStatusHooksTitle(t)}
-      description={getAgentStatusHooksDescription(t)}
-      checked={enabled && !IS_ORCA_DEV_APP}
-      disabled={IS_ORCA_DEV_APP}
-      onChange={() => updateSettings({ agentStatusHooksEnabled: !enabled })}
-      ariaLabel={getAgentStatusHooksTitle(t)}
-    />
+    <>
+      <SettingsSwitchRow
+        label={getAgentStatusHooksTitle(t)}
+        description={getAgentStatusHooksDescription(t)}
+        checked={enabled && !IS_ORCA_DEV_APP}
+        disabled={IS_ORCA_DEV_APP}
+        onChange={() => updateSettings({ agentStatusHooksEnabled: !enabled })}
+        ariaLabel={getAgentStatusHooksTitle(t)}
+      />
+      {/* Install and Remove act on this computer's agent configs, which a paired browser can't reach.
+          Orca Dev leaves them to the production app. */}
+      {AGENT_HOOK_CONSENT_ACTIVE && enabled && !IS_ORCA_DEV_APP && !isPairedWebClientWindow() ? (
+        <AgentHookConsentRows />
+      ) : null}
+    </>
   )
 }
 

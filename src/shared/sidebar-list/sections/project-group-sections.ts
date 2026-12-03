@@ -10,6 +10,31 @@ import type { OrderedGroupEntry } from './worktree-group-entry'
 import { appendWorktreeRows } from './row-builders'
 import { getFolderLaneSectionKey } from '../folders/folder-workspace-occurrences'
 import { walkProjectGroupTree } from './project-group-tree'
+import type { WorktreeGroupBy } from '../row-types'
+import {
+  NO_HIDDEN_PROJECTS,
+  withoutHiddenFilterRepoIds,
+  type HiddenProjects
+} from '../../project/catalog/hidden-projects'
+
+/** A project filter or the Active filter drops groups with nothing listed under them. */
+export function shouldHideEmptyProjectGroups(inputs: {
+  groupBy: WorktreeGroupBy
+  projectGroups: readonly unknown[]
+  filterRepoIds: readonly string[]
+  hiddenProjects?: HiddenProjects
+  hideEmptyProjectGroups?: boolean
+}): boolean {
+  if (inputs.hideEmptyProjectGroups === true) {
+    return true
+  }
+  const hidden = inputs.hiddenProjects ?? NO_HIDDEN_PROJECTS
+  return (
+    inputs.groupBy === 'repo' &&
+    inputs.projectGroups.length > 0 &&
+    withoutHiddenFilterRepoIds(inputs.filterRepoIds, hidden).length > 0
+  )
+}
 
 export function appendProjectGroupSections(
   ctx: SectionAppendContext,
@@ -17,9 +42,9 @@ export function appendProjectGroupSections(
     orderedGroups: OrderedGroupEntry[]
     projectGroups: readonly ProjectGroup[]
     folderWorkspaces: readonly RenderableFolderWorkspace[]
+    hideEmptyGroups: boolean
     projectOrderBy: ProjectOrderBy
     repoOrder: Map<string, number> | undefined
-    hideEmptyGroups?: boolean
   }
 ): void {
   const { result, collapsedGroups } = ctx
@@ -34,9 +59,9 @@ export function appendProjectGroupSections(
       entries: args.orderedGroups,
       projectGroups: args.projectGroups,
       folderCountByGroupId,
+      hideEmptyGroups: args.hideEmptyGroups,
       projectOrderBy: args.projectOrderBy,
-      repoOrder: args.repoOrder,
-      hideEmptyGroups: args.hideEmptyGroups
+      repoOrder: args.repoOrder
     },
     {
       group: (projectGroup, depth, count) => {

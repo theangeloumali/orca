@@ -101,9 +101,8 @@ export function useVisibleSidebarWorktrees(args: {
   const pairedDeviceIdsByEnvironment = useAppStoreWithHostStatuses(selectPairedDevices)
   const lineageParentIdentities = useAppStoreWithHostStatuses(selectSidebarLineageParentIdentities)
 
-  // Active only reads live PTYs per tab, so it needs the same maps as the sleeping sweep.
-  const needsActivityMaps =
-    !showSleepingWorkspaces || sortBy === 'smart' || showOnlyRunningTerminals
+  // Sleeping-shown visibility never reads activity maps; Active still reads live PTYs per tab.
+  const needsActivityMaps = !showSleepingWorkspaces || showOnlyRunningTerminals
   const tabsByWorktree = useAppStore((s) =>
     needsActivityMaps ? getVisibleWorktreeTerminalActivityTabs(s.tabsByWorktree) : null
   )

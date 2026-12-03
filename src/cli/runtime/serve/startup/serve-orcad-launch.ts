@@ -17,8 +17,16 @@ import {
   orcadServeArgs,
   type ServeOrcaAppArgs
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-serve-argv'
-import { ORCA_SERVE_APPIMAGE_ENV } from '../../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import {
+  ORCA_SERVE_APPIMAGE_ENV,
+  ORCA_SERVE_DESKTOP_PROFILE_ENV
+} from '../../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { SPEECH_RECOGNIZER_DIR_ENV } from '../../../../shared/speech/native-recognizer/speech-recognizer-package'
+import {
+  ORCA_SERVE_CANDIDATE_TXN_ENV,
+  ORCA_SERVE_SUPERVISOR_IPC_ENV,
+  ORCAD_SUPERVISOR_IPC_VERSION
+} from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import { ORCA_SERVE_SUPERVISED_ENV } from '../../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
 import { IS_ORCA_DEV_APP, ORCA_FORK_DEV_APP_ENV } from '../../../../shared/fork/orca-dev-app-flag'
 
@@ -68,26 +76,56 @@ export async function resolveLocalServeRuntime(
   }
 }
 
-export function orcadServeEnv(input: {
-  baseEnv: NodeJS.ProcessEnv
-  userDataPath: string
-  version: string
-  supervise: boolean
-  speechRecognizerDir?: string
-  appImagePath?: string
-}): NodeJS.ProcessEnv {
-  return {
-    ...input.baseEnv,
+/** What a supervisor that owns its child over IPC adds to the launch; absent, the launch is unchanged. */
+export type OrcadSupervisorOwnership = {
+  /** Set for an update candidate, which serves nothing until this cutover commits. */
+  candidateTransactionId?: string
+}
+
+/** A standalone selection has an empty `entry`: the compiled orcad runs its embedded server. */
+export function orcadServeProcessSpec(
+  selection: Extract<ServeRuntimeSelection, { kind: 'orcad' }>,
+  args: ServeOrcaAppArgs,
+  userDataPath: string,
+  baseEnv: NodeJS.ProcessEnv,
+  webClientRoot?: string,
+  speechRecognizerDir?: string,
+  appImagePath?: string,
+  supervisor?: OrcadSupervisorOwnership
+): ProcessSpec {
+  const env: NodeJS.ProcessEnv = {
+    ...baseEnv,
     // The desktop's profile: its instance lock makes the two refuse each other.
-    ORCA_USER_DATA: input.userDataPath,
-    ORCA_VERSION: input.version,
+    ORCA_USER_DATA: userDataPath,
+    ORCA_VERSION: selection.version,
     // Always set: a value inherited from an Orca terminal would name another install's copy.
-    [SPEECH_RECOGNIZER_DIR_ENV]: input.speechRecognizerDir ?? '',
-    [ORCA_SERVE_APPIMAGE_ENV]: input.appImagePath ?? '',
+    [SPEECH_RECOGNIZER_DIR_ENV]: speechRecognizerDir ?? '',
+    [ORCA_SERVE_APPIMAGE_ENV]: appImagePath ?? '',
+    // Shares the desktop's profile, so it must ask like the desktop, never grant on its own.
+    [ORCA_SERVE_DESKTOP_PROFILE_ENV]: '1',
     // orcad is built without the define; this is how it knows it belongs to Orca Dev.
     [ORCA_FORK_DEV_APP_ENV]: IS_ORCA_DEV_APP ? '1' : '',
     // A service manager restarts this server, so it must not run terminals that die with it.
-    [ORCA_SERVE_SUPERVISED_ENV]: input.supervise ? '1' : ''
+    [ORCA_SERVE_SUPERVISED_ENV]: args.supervise === true ? '1' : '',
+    // The child clears both on start, so nothing it launches inherits this supervisor.
+    ...(supervisor
+      ? {
+          [ORCA_SERVE_SUPERVISOR_IPC_ENV]: ORCAD_SUPERVISOR_IPC_VERSION,
+          [ORCA_SERVE_CANDIDATE_TXN_ENV]: supervisor.candidateTransactionId ?? ''
+        }
+      : {})
+  }
+  const inherited: ProcessSpec['stdio'] =
+    args.recipeJson === true ? ['ignore', 'pipe', 'inherit'] : 'inherit'
+  // Inherited from the standalone launcher, it would run the compiled orcad as a plain Bun interpreter.
+  delete env.BUN_BE_BUN
+  return {
+    program: selection.runtime,
+    args: [...(selection.entry ? [selection.entry] : []), ...orcadServeArgs(args, webClientRoot)],
+    detached: args.recipeJson === true,
+    cwd: dirname(selection.entry || selection.runtime),
+    stdio: supervisor ? ['inherit', 'inherit', 'inherit', 'ipc'] : inherited,
+    env
   }
 }
 
@@ -104,21 +142,15 @@ export function serveWithOrcad(
   speechRecognizerDir?: string,
   appImagePath?: string
 ): Promise<number> {
-  const spec: ProcessSpec = {
-    program: selection.runtime,
-    args: [selection.entry, ...orcadServeArgs(args, webClientRoot)],
-    detached: args.recipeJson === true,
-    cwd: dirname(selection.entry),
-    stdio: args.recipeJson === true ? ['ignore', 'pipe', 'inherit'] : 'inherit',
-    env: orcadServeEnv({
-      baseEnv,
-      userDataPath,
-      version: selection.version,
-      supervise: args.supervise === true,
-      speechRecognizerDir,
-      appImagePath
-    })
-  }
+  const spec = orcadServeProcessSpec(
+    selection,
+    args,
+    userDataPath,
+    baseEnv,
+    webClientRoot,
+    speechRecognizerDir,
+    appImagePath
+  )
   const spawnChild = shouldRedactSupervisedStdout(args.supervise === true)
     ? redactingSpawn(spawnProcess)
     : spawnProcess

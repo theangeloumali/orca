@@ -16,6 +16,7 @@ import { probeClaudeCliVersion } from '../../claude/cli-capabilities/claude-hook
 import { detectLocalManagedAgentCliPresence } from './local-agent-cli-presence'
 import { IS_ORCA_DEV_APP } from '../../../shared/fork/orca-dev-app-flag'
 import { orcaDevSkippedHookStatus } from './orca-dev-hook-skip'
+import { getHookConfigFailure } from './configuration/hook-config-failure'
 import {
   MANAGED_AGENT_HOOK_ASYNC_REMOVERS,
   MANAGED_AGENT_HOOK_INSTALLERS,
@@ -27,7 +28,10 @@ import {
 } from './managed-agent-hook-registry'
 
 type ManagedHookSettings = Partial<
-  Pick<GlobalSettings, 'agentCmdOverrides' | 'agentStatusHooksEnabled' | 'disabledTuiAgents'>
+  Pick<
+    GlobalSettings,
+    'agentCmdOverrides' | 'agentStatusHooksEnabled' | 'disabledTuiAgents' | 'agentHookConsent'
+  >
 > | null
 
 type InstallOptions = {
@@ -71,7 +75,8 @@ function errorStatus(agent: AgentHookTarget, error: unknown): AgentHookInstallSt
     state: 'error',
     configPath: '',
     managedHooksPresent: false,
-    detail: error instanceof Error ? error.message : String(error)
+    detail: error instanceof Error ? error.message : String(error),
+    ...getHookConfigFailure(error)
   }
 }
 

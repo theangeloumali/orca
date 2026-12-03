@@ -14,10 +14,19 @@ afterEach(() => {
   }
 })
 
+const selection = {
+  kind: 'orcad',
+  runtime: '/slots/1.0.0/orcad',
+  entry: '',
+  version: '1.0.0'
+} as const
+
 async function loadOrcadServeEnv(devApp: boolean) {
   vi.stubGlobal('ORCA_FORK_DEV_APP', devApp)
   vi.resetModules()
-  return (await import('./serve-orcad-launch.js')).orcadServeEnv
+  const { orcadServeProcessSpec } = await import('./serve-orcad-launch.js')
+  return (userDataPath: string, baseEnv: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
+    orcadServeProcessSpec(selection, {}, userDataPath, baseEnv).env ?? {}
 }
 
 describe('the local orcad that orca serve starts', () => {
@@ -26,7 +35,7 @@ describe('the local orcad that orca serve starts', () => {
     roots.push(home)
     const userDataPath = join(home, 'Library', 'Application Support', 'OrcaDev')
     const orcadServeEnv = await loadOrcadServeEnv(true)
-    const env = orcadServeEnv({ baseEnv: {}, userDataPath, version: '1.0.0', supervise: false })
+    const env = orcadServeEnv(userDataPath, {})
 
     // orcad is built without the define: only the env it was given reaches it.
     vi.unstubAllGlobals()
@@ -42,12 +51,7 @@ describe('the local orcad that orca serve starts', () => {
 
   it('clears an Orca Dev identity inherited from an Orca Dev terminal when prod starts it', async () => {
     const orcadServeEnv = await loadOrcadServeEnv(false)
-    const env = orcadServeEnv({
-      baseEnv: { ORCA_FORK_DEV_APP: '1' },
-      userDataPath: join(tmpdir(), 'orca'),
-      version: '1.0.0',
-      supervise: false
-    })
+    const env = orcadServeEnv(join(tmpdir(), 'orca'), { ORCA_FORK_DEV_APP: '1' })
     expect(env.ORCA_FORK_DEV_APP).toBe('')
   })
 })
