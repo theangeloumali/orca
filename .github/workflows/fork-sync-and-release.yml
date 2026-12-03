@@ -192,6 +192,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       CONFLICT: ${{ needs.merge.outputs.conflict }}
+      RUN_ATTEMPT: ${{ github.run_attempt }}
     steps:
       - name: Open an issue
         run: |
@@ -202,7 +203,10 @@ jobs:
             title="Fork sync or release failed $(date -u +%F)"
             body="A step of the daily sync failed (merge, verify, push to main, installer build or release); see the run for which. A failed verify or push publishes nothing. Run: $RUN_URL"
           fi
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          # A rerun of failed jobs reruns this one too; the first attempt already filed the issue.
+          if [ "$RUN_ATTEMPT" -le 1 ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
           # A conflict needs a hand merge, so end the run red rather than green; this job runs last.
           [ "$CONFLICT" != "true" ] || exit 1
 
