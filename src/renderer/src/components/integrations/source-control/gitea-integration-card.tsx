@@ -71,6 +71,8 @@ export function GiteaIntegrationCard(): React.JSX.Element {
   const currentConnection = connectionLoadFailed ? null : connection
   const credentialStatusKnown = currentConnection !== null
   const envManaged = currentConnection?.source === 'environment'
+  // An env token without ORCA_GITEA_API_BASE_URL is sent only to the Settings server URL.
+  const envNeedsServerUrl = envManaged && currentConnection?.baseUrl === null
   const storedCredential = currentConnection?.source === 'stored'
   const credentialError = currentConnection?.credentialError ?? null
   const showUncheckedNote =
@@ -232,8 +234,8 @@ export function GiteaIntegrationCard(): React.JSX.Element {
               storedCredential={storedCredential}
             />
           ) : null}
-          {/* A saved credential carries its own server; the Settings URL pairs with an env token. */}
-          {status !== 'unavailable' && !storedCredential ? (
+          {/* A saved credential or an env base URL names the server, so the Settings URL would be ignored. */}
+          {status !== 'unavailable' && !storedCredential && (!envManaged || envNeedsServerUrl) ? (
             <GiteaServerUrlForm onSaved={reloadCardState} />
           ) : null}
           <div className="flex items-center gap-2">
