@@ -126,8 +126,8 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     inputs.hideEmptyProjectGroups ||
     (groupBy === 'repo' &&
       projectGroups.length > 0 &&
-      withoutHiddenFilterRepoIds(filterRepoIds, inputs.hiddenProjects ?? NO_HIDDEN_PROJECTS).length >
-        0)
+      withoutHiddenFilterRepoIds(filterRepoIds, inputs.hiddenProjects ?? NO_HIDDEN_PROJECTS)
+        .length > 0)
   const projectIndex = buildProjectGroupingIndex(projectGrouping)
   const repoOf = repoOfWorktree ?? ((worktree: Worktree) => repoMap.get(worktree.repoId))
   // Resolve folder membership before groupBy; every mode renders the same set (#15362).

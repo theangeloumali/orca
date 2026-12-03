@@ -160,15 +160,10 @@ export function createBuildSteps({ checkoutPath, pnpmSpec }) {
     pnpm('install', 'install', '--frozen-lockfile'),
     // build:desktop bundles the mobile web app, which needs mobile/'s own dependencies.
     pnpm('install mobile', '-C', 'mobile', 'install', '--frozen-lockfile'),
-    ...[
-      'build:desktop',
-      'build:computer-macos',
-      'build:keyboard-layout-macos',
-      'build:process-footprint-macos',
-      'build:socket-owner-macos',
-      'build:notification-status-macos',
-      'ensure:electron-runtime'
-    ].map((script) => pnpm(script, 'run', script)),
+    // build:native owns the helper list, so a new upstream helper can't be missed here.
+    ...['build:desktop', 'build:native', 'ensure:electron-runtime'].map((script) =>
+      pnpm(script, 'run', script)
+    ),
     pnpm(
       'package',
       'exec',

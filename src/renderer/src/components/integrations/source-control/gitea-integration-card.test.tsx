@@ -80,6 +80,38 @@ describe('GiteaIntegrationCard', () => {
     expect(await screen.findByText('Saved · not checked since restart')).toBeTruthy()
   })
 
+  describe('server URL field', () => {
+    const SERVER_URL_LABEL = 'Gitea server URL'
+    const ENV: GiteaConnectionStatus = {
+      ...STORED,
+      source: 'environment',
+      credentialProtection: null,
+      account: null,
+      baseUrl: null
+    }
+
+    it('shows for an env token without an env base URL, which only the Settings URL can place', async () => {
+      preflight.giteaStatus = 'not-configured'
+      status.mockResolvedValue(ENV)
+      render(<GiteaIntegrationCard />)
+      expect(await screen.findByLabelText(SERVER_URL_LABEL)).toBeTruthy()
+    })
+
+    it('hides when the env also sets the base URL', async () => {
+      status.mockResolvedValue({ ...ENV, baseUrl: 'https://git.example.test/api/v1' })
+      render(<GiteaIntegrationCard />)
+      expect(await screen.findByText(/Configured via environment variables/)).toBeTruthy()
+      expect(screen.queryByLabelText(SERVER_URL_LABEL)).toBeNull()
+    })
+
+    it('hides for a stored credential, which carries its own server', async () => {
+      status.mockResolvedValue(STORED)
+      render(<GiteaIntegrationCard />)
+      expect(await screen.findByRole('button', { name: 'Disconnect Gitea / Forgejo' })).toBeTruthy()
+      expect(screen.queryByLabelText(SERVER_URL_LABEL)).toBeNull()
+    })
+  })
+
   it('drops the unchecked note once the token has worked', async () => {
     status.mockResolvedValue(STORED)
     render(<GiteaIntegrationCard />)
