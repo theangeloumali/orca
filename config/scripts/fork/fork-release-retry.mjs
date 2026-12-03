@@ -9,10 +9,14 @@ const REPORT_JOB = 'report'
 
 const stepCount = (job) => (job.steps ?? []).length
 
+// The tag is v<version>-angelo.<GITHUB_RUN_NUMBER>, so run order, not publish time, says which build is newer.
+const hasLaterRelease = (runNumber, tags = []) =>
+  tags.some((tag) => Number(/-angelo\.(\d+)$/.exec(tag)?.[1] ?? 0) > runNumber)
+
 /**
  * Retries only a failed run whose macOS build was cancelled before any step (no runner).
- * newerSuccess: a release was published after this run began, so a rerun would make an older build "latest".
- * @param {{ conclusion: string, run_attempt: number, newerSuccess: boolean }} run
+ * release_tags: published tag names; one from a later run_number means a rerun would make an older build "latest".
+ * @param {{ conclusion: string, run_attempt: number, run_number: number, release_tags?: string[] }} run
  * @param {Array<{ name: string, conclusion: string | null, steps?: unknown[] }>} jobs
  */
 export function shouldRetryRelease(run, jobs) {
@@ -22,7 +26,7 @@ export function shouldRetryRelease(run, jobs) {
   if (run.run_attempt >= MAX_ATTEMPTS) {
     return { retry: false, reason: 'already retried' }
   }
-  if (run.newerSuccess) {
+  if (hasLaterRelease(run.run_number, run.release_tags)) {
     return { retry: false, reason: 'a newer release is already published' }
   }
   if (
