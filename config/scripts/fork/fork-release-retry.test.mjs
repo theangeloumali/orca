@@ -14,6 +14,8 @@ const failed = (extra = {}) => ({
   ...extra
 })
 
+const report = (conclusion, steps = [{}, {}, {}]) => ({ name: 'report', conclusion, steps })
+
 test('retries a macOS build cancelled before any step ran', () => {
   expect(shouldRetryRelease(failed(), [mac('cancelled', []), win('success')]).retry).toBe(true)
 })
@@ -47,5 +49,28 @@ test('leaves a successful run alone', () => {
     shouldRetryRelease({ conclusion: 'success', run_attempt: 1, newerSuccess: false }, [
       mac('success', [{}])
     ]).retry
+  ).toBe(false)
+})
+
+test('retries a runner-starved macOS build when the report job is red by design (run 46894946019)', () => {
+  const jobs = [
+    { name: 'merge', conclusion: 'success', steps: [{}] },
+    mac('cancelled', []),
+    win('success'),
+    report('failure')
+  ]
+  expect(shouldRetryRelease(failed(), jobs).retry).toBe(true)
+})
+
+test('never retries when report is red and a build ran and failed', () => {
+  expect(
+    shouldRetryRelease(failed(), [mac('cancelled', []), win('failure'), report('failure')]).retry
+  ).toBe(false)
+})
+
+test('does not ignore a job merely named like report', () => {
+  expect(
+    shouldRetryRelease(failed(), [mac('cancelled', []), { ...report('failure'), name: 'report-x' }])
+      .retry
   ).toBe(false)
 })
