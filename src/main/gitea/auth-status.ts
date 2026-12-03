@@ -6,7 +6,7 @@ import {
   loadStoredGiteaSecret,
   noteGiteaTokenWorked
 } from './credential-store'
-import type { GiteaAuthConfig } from './auth-config'
+import { getGiteaAuthConfig, type GiteaAuthConfig } from './auth-config'
 import { getEnvGiteaAuthConfig, hasEnvGiteaAuth } from './resolve-auth'
 import { fetchGiteaUserResult } from './user-request'
 
@@ -22,9 +22,15 @@ export type GiteaAuthStatus = {
 
 async function environmentAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuthStatus> {
   const tokenConfigured = config.token !== null
-  // Without a base URL the env token has no server it may be sent to.
+  // Without a base URL (env or Settings) the env token has no server it may be sent to.
   if (!config.apiBaseUrl) {
-    return { configured: true, authenticated: false, account: null, baseUrl: null, tokenConfigured }
+    return {
+      configured: false,
+      authenticated: false,
+      account: null,
+      baseUrl: null,
+      tokenConfigured
+    }
   }
   if (!config.token) {
     const version = await requestJsonAtBase<{ version?: string }>(
@@ -81,5 +87,6 @@ async function storedAuthStatus(): Promise<GiteaAuthStatus> {
 
 export function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
   const env = getEnvGiteaAuthConfig()
-  return hasEnvGiteaAuth(env) ? environmentAuthStatus(env) : storedAuthStatus()
+  // getGiteaAuthConfig adds the Settings server URL, the same one request-target sends the env token to.
+  return hasEnvGiteaAuth(env) ? environmentAuthStatus(getGiteaAuthConfig()) : storedAuthStatus()
 }

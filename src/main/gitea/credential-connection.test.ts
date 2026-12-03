@@ -59,6 +59,7 @@ const { connectGitea, disconnectGitea, getGiteaConnectionStatus } =
 const { _resetGiteaCredentialCache } = await import('./credential-store')
 const { resolveGiteaAuthForRepo } = await import('./resolve-auth')
 const { getGiteaAuthStatus } = await import('./auth-status')
+const { setGiteaApiBaseUrlResolver } = await import('./auth-config')
 const { getGiteaPullRequest, getGiteaPullRequestForBranch } = await import('./client')
 const { _resetGiteaPullRequestScanCache } = await import('./pull-request-scan-cache')
 const { saveGiteaCredential } = await import('./credential-store')
@@ -382,6 +383,33 @@ describe('stored Gitea auth resolution', () => {
       account: 'angelo',
       baseUrl: API_BASE_URL,
       tokenConfigured: true
+    })
+  })
+
+  describe('preflight status for an env token without an env base URL', () => {
+    afterEach(() => setGiteaApiBaseUrlResolver(null))
+
+    it('probes the Settings server URL and reports the account', async () => {
+      vi.stubEnv('ORCA_GITEA_TOKEN', 'fake-env-token')
+      setGiteaApiBaseUrlResolver(() => SERVER_URL)
+      stubFetch(() => userResponse())
+      expect(await getGiteaAuthStatus()).toEqual({
+        configured: true,
+        authenticated: true,
+        account: 'angelo',
+        baseUrl: API_BASE_URL,
+        tokenConfigured: true
+      })
+      expect(fetchCalls).toEqual([
+        { url: `${API_BASE_URL}/user`, authorization: 'token fake-env-token' }
+      ])
+    })
+
+    it('reports not configured, and sends nothing, when no server URL is saved', async () => {
+      vi.stubEnv('ORCA_GITEA_TOKEN', 'fake-env-token')
+      stubFetch(() => userResponse())
+      expect(await getGiteaAuthStatus()).toMatchObject({ configured: false, baseUrl: null })
+      expect(fetchCalls).toEqual([])
     })
   })
 
