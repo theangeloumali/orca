@@ -202,7 +202,7 @@ jobs:
             title="Fork sync or release failed $(date -u +%F)"
             body="A step of the daily sync failed (merge, verify, push to main, installer build or release); see the run for which. A failed verify or push publishes nothing. Run: $RUN_URL"
           fi
-          # A re-run or a second day's conflict must not open a duplicate; comment on the open issue instead.
+          # A re-run of the same day's failure must not open a duplicate; comment on the open issue instead.
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Still failing. Run: $RUN_URL"
