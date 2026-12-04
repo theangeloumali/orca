@@ -150,6 +150,7 @@ export function hydrateOneShotNoticesSeen(
   | 'codexSharedSettingsNoticeSeen'
   | 'worktreeCardsIntroNoticeSeen'
   | 'worktreeCardsV2IntroNoticeSeen'
+  | 'worktreeCardsMinimalDisplayIntroSeen'
   | 'claudeDiffPanelNoticeSeen'
 > {
   return {
@@ -165,6 +166,7 @@ export function hydrateOneShotNoticesSeen(
     codexSharedSettingsNoticeSeen: ui.codexSharedSettingsNoticeSeen === true,
     worktreeCardsIntroNoticeSeen: ui.worktreeCardsIntroNoticeSeen === true,
     worktreeCardsV2IntroNoticeSeen: ui.worktreeCardsV2IntroNoticeSeen === true,
+    worktreeCardsMinimalDisplayIntroSeen: ui.worktreeCardsMinimalDisplayIntroSeen === true,
     claudeDiffPanelNoticeSeen: ui.claudeDiffPanelNoticeSeen === true
   }
 }

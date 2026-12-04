@@ -207,8 +207,20 @@ export function createUiTrustActions(set: UISliceSet, get: UISliceGet): Partial<
         window.api.ui.set({ worktreeCardsV2IntroNoticeSeen: true }).catch(console.error)
         return { worktreeCardsV2IntroNoticeSeen: true }
       }),
+    worktreeCardsMinimalDisplayIntroSeen: true,
+    markWorktreeCardsMinimalDisplayIntroSeen: () =>
+      set((s) => {
+        if (s.worktreeCardsMinimalDisplayIntroSeen) {
+          return s
+        }
+        window.api.ui.set({ worktreeCardsMinimalDisplayIntroSeen: true }).catch(console.error)
+        return { worktreeCardsMinimalDisplayIntroSeen: true }
+      }),
     worktreeCardsIntroChoice: null,
     setWorktreeCardsIntroChoice: (choice) => set({ worktreeCardsIntroChoice: choice }),
+    worktreeCardsMinimalDisplayIntroOpen: false,
+    setWorktreeCardsMinimalDisplayIntroOpen: (open) =>
+      set({ worktreeCardsMinimalDisplayIntroOpen: open }),
     worktreeCardsIntroKeptHintOpen: false,
     setWorktreeCardsIntroKeptHintOpen: (open) => set({ worktreeCardsIntroKeptHintOpen: open }),
     claudeDiffPanelNoticeSeen: true,
