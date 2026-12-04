@@ -3860,12 +3860,6 @@
         "sendingNotConfigured": "sending diagnostics is not configured for this build"
       }
     },
-    "integrations": {
-      "gitea": {
-        "configureServerUrlMessage": "Public repositories are detected from their git remote. Set <tokenEnv>{{tokenEnv}}</tokenEnv> and enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) for private repositories.",
-        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> is set. Enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) so Orca only sends your token to your Gitea host."
-      }
-    },
     "mcp": {
       "serverCount_one": "{{count}} server",
       "serverCount_other": "{{count}} servers"

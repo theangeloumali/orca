@@ -2540,9 +2540,7 @@
         "invalidServerUrl": "Enter a valid http:// or https:// Gitea server URL.",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "Gitea server URL",
-        "saveServerUrl": "Save",
-        "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> is set. Enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) so Orca only sends your token to your Gitea host.",
-        "configureServerUrlMessage": "Public repositories are detected from their git remote. Set <tokenEnv>{{tokenEnv}}</tokenEnv> and enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) for private repositories."
+        "saveServerUrl": "Save"
       }
     },
     "deleteAccount": {
