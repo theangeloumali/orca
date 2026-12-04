@@ -3,10 +3,19 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GiteaConnectionStatus } from '../../../../../shared/gitea/gitea-credentials'
 
-const preflight = vi.hoisted(() => ({ giteaStatus: 'configured' }))
+const preflight = vi.hoisted(() => ({
+  giteaStatus: 'configured',
+  giteaBaseUrl: null as string | null,
+  giteaTokenConfigured: false
+}))
 vi.mock('./source-control-preflight-card-status', () => ({
   usePreflightCardStatuses: () => ({
-    statuses: { giteaStatus: preflight.giteaStatus, giteaAccount: null, giteaBaseUrl: null },
+    statuses: {
+      giteaStatus: preflight.giteaStatus,
+      giteaAccount: null,
+      giteaBaseUrl: preflight.giteaBaseUrl,
+      giteaTokenConfigured: preflight.giteaTokenConfigured
+    },
     unavailable: false,
     refresh: () => {}
   })
@@ -37,6 +46,8 @@ const disconnect = vi.fn()
 
 beforeEach(() => {
   preflight.giteaStatus = 'configured'
+  preflight.giteaBaseUrl = null
+  preflight.giteaTokenConfigured = false
   status.mockReset()
   disconnect.mockReset()
   disconnect.mockResolvedValue(undefined)
@@ -100,6 +111,35 @@ describe('GiteaIntegrationCard', () => {
       status.mockResolvedValue(ENV_TOKEN_ONLY)
       render(<GiteaIntegrationCard />)
       expect(await screen.findByLabelText('Gitea server URL')).toBeTruthy()
+    })
+
+    // A web client cannot read the connection, so the host's preflight is the only signal.
+    describe('on a web client', () => {
+      beforeEach(() => {
+        Reflect.set(window, '__ORCA_WEB_CLIENT__', true)
+        preflight.giteaStatus = 'not-configured'
+      })
+
+      it('asks for a server URL when preflight reports an env token without one', async () => {
+        preflight.giteaTokenConfigured = true
+        render(<GiteaIntegrationCard />)
+        expect(await screen.findByLabelText('Gitea server URL')).toBeTruthy()
+        expect(screen.getByText(/is set\. Enter your Gitea server URL below/)).toBeTruthy()
+      })
+
+      it('stays quiet when preflight reports no token', async () => {
+        render(<GiteaIntegrationCard />)
+        expect(await screen.findByLabelText('Gitea server URL')).toBeTruthy()
+        expect(screen.queryByText(/is set\. Enter your Gitea server URL below/)).toBeNull()
+      })
+
+      it('stays quiet when the token already has a base URL', async () => {
+        preflight.giteaTokenConfigured = true
+        preflight.giteaBaseUrl = 'https://git.example.test/api/v1'
+        render(<GiteaIntegrationCard />)
+        expect(await screen.findByLabelText('Gitea server URL')).toBeTruthy()
+        expect(screen.queryByText(/is set\. Enter your Gitea server URL below/)).toBeNull()
+      })
     })
 
     it('hides when the env base URL already names the server', async () => {

@@ -19,6 +19,7 @@ import { tokenProviderStatusLabel } from './token-source-control-status'
 import { GiteaCredentialsDialog } from './gitea-credentials-dialog'
 import { giteaConnectedSummary } from './gitea-card-summary'
 import { GiteaServerUrlForm } from './GiteaServerUrlForm'
+import { GiteaTokenNeedsServerUrlNote } from './gitea-env-token-note'
 
 const TOKEN_DOCS_URL = 'https://docs.gitea.com/next/development/api-usage'
 
@@ -72,7 +73,13 @@ export function GiteaIntegrationCard(): React.JSX.Element {
   const credentialStatusKnown = currentConnection !== null
   const envManaged = currentConnection?.source === 'environment'
   // An env token without ORCA_GITEA_API_BASE_URL is sent only to the Settings server URL.
-  const envNeedsServerUrl = envManaged && currentConnection?.baseUrl === null
+  // An env token without ORCA_GITEA_API_BASE_URL is sent only to the Settings server URL. A web
+  // client cannot read the connection, so it takes this from the host's preflight; a saved
+  // credential always names its server, so no base URL there means the token is from the env.
+  const preflightNeedsServerUrl =
+    !credentialStatusKnown && statuses.giteaTokenConfigured && !statuses.giteaBaseUrl
+  const envNeedsServerUrl =
+    (envManaged && currentConnection?.baseUrl === null) || preflightNeedsServerUrl
   const storedCredential = currentConnection?.source === 'stored'
   const credentialError = currentConnection?.credentialError ?? null
   const showUncheckedNote =
@@ -226,6 +233,9 @@ export function GiteaIntegrationCard(): React.JSX.Element {
                 'Could not check for a saved Gitea / Forgejo token.'
               )}
             </p>
+          ) : null}
+          {preflightNeedsServerUrl && status !== 'unavailable' ? (
+            <GiteaTokenNeedsServerUrlNote />
           ) : null}
           {credentialStatusKnown ? (
             <GiteaCardNote
