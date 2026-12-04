@@ -148,11 +148,14 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: package.json
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Its postinstall generates the locale catalogs that `pnpm tc` resolves.
+      - uses: ./.github/actions/install-mobile-dependencies
       - name: Typecheck and test the merged build
         shell: bash
         run: |
           set -euo pipefail
-          pnpm install --frozen-lockfile
           pnpm tc
           pnpm exec vitest run --config config/vitest.config.ts \
             src/shared/sidebar-list src/shared/project src/main/persistence/tracking-repos \
