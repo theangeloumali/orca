@@ -26,7 +26,7 @@ vi.mock('../../agent-hooks/installation/local-agent-cli-presence', () => ({
   hydrateAgentCliShellPath: async () => {}
 }))
 vi.mock('../../../shared/app-lifecycle/app-environment', () => ({
-  getAppEnvironment: () => ({ isPackaged: () => false })
+  getAppEnvironment: () => ({ isPackaged: () => false, getPath: () => '/data' })
 }))
 // Its own dev-app test covers it; here it would read the real host list.
 vi.mock('../../mcp-servers/agent-files/mcp-agent-file-sync', () => ({
@@ -39,7 +39,12 @@ async function startHooks(devApp: boolean): Promise<void> {
   const { startOrcadManagedAgentHooks } = await import('./orcad-managed-agent-hooks')
   const settings = getDefaultSettings('/home')
   startOrcadManagedAgentHooks(
-    { getSettings: () => settings, onSettingsChanged: () => () => {} },
+    {
+      profileBornThisLoad: false,
+      getSettings: () => settings,
+      updateSettings: () => settings,
+      onSettingsChanged: () => () => {}
+    },
     () => {},
     () => {}
   ).readinessPublished()
