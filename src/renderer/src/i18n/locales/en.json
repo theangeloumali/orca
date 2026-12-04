@@ -863,7 +863,8 @@
         "antigravityEnterprise": "Sends each chat’s first message to Antigravity to name it, which uses your Gemini Enterprise quota.",
         "antigravityApiKey": "Sends each chat’s first message to Antigravity to name it, billed to your Gemini API key.",
         "antigravityAgentPlatform": "Sends each chat’s first message to Antigravity to name it, billed to your Google Cloud project.",
-        "antigravityGoogle": "Sends each chat’s first message to Antigravity to name it, which uses your Antigravity quota on your Google account."
+        "antigravityGoogle": "Sends each chat’s first message to Antigravity to name it, which uses your Antigravity quota on your Google account.",
+        "followsThisComputer": "{{host}} follows this computer’s setting. Choose this computer in the Host menu at the top of Settings to change it."
       },
       "providers": {
         "title": "Providers",
@@ -2552,22 +2553,22 @@
         "previewTitle": "Couldn’t check your account",
         "previewDetail": "Try again, or email <mail>help@stably.ai</mail>.",
         "rateLimitedDetail": "Wait a minute and try again.",
-        "expiredDetail": "Sign in again to check your account. If you started a deletion, check your email.",
+        "expiredDetail": "Sign in again to check your account.",
         "startRateLimitedDetail": "Nothing was changed. Wait a minute and try again.",
         "alreadyFrozenTitle": "Account already locked",
         "alreadyFrozenDetail": "Email <mail>help@stably.ai</mail> for help.",
         "afterFreezeTitle": "Deletion started, but hit a problem",
-        "afterFreezeDetail": "We’ve been notified. Check your email or contact <mail>help@stably.ai</mail>.",
-        "afterFreezeToast": "We’ve been notified. Check your email or contact help@stably.ai.",
-        "unknownOutcomeDetail": "Check your email or check again before retrying. Questions: <mail>help@stably.ai</mail>.",
+        "afterFreezeDetail": "We’ve been notified. Contact <mail>help@stably.ai</mail> if you need help.",
+        "afterFreezeToast": "We’ve been notified. Contact help@stably.ai if you need help.",
+        "unknownOutcomeDetail": "Check again before retrying. Questions: <mail>help@stably.ai</mail>.",
         "startTitle": "Couldn’t start deletion",
         "startDetail": "Nothing was changed. Try again, or email <mail>help@stably.ai</mail>.",
         "unknownOutcomeTitle": "Couldn’t confirm deletion"
       },
       "toast": {
         "title": "Deleting your Orca account",
-        "description": "You’re signed out. We emailed {{email}}.",
-        "descriptionSignOutFailed": "We emailed {{email}}. Sign out manually to clear this device."
+        "description": "You’re signed out.",
+        "descriptionSignOutFailed": "Sign out manually to clear this device."
       },
       "dialogTitle": "Delete your Orca account?",
       "dialogDescription": "This permanently deletes your Orca account (<email>{{email}}</email>) and its cloud data. You can’t undo it.",
@@ -23675,6 +23676,10 @@
         "reviewChanges_one": "Review {{count}} change",
         "reviewChanges_other": "Review {{count}} changes"
       },
+      "lookAround": {
+        "turnedOff_one": "Look around turned off: the last {{count}} look failed. Turn it back on in Settings.",
+        "turnedOff_other": "Look around turned off: the last {{count}} looks failed. Turn it back on in Settings."
+      },
       "tookOver": "Took over {{workspace}}",
       "memoryUpdated": {
         "added": "Added",
@@ -26760,6 +26765,15 @@
       "matchCount": "{{value0}} of {{value1}}",
       "clear": "Clear search",
       "clearButton": "Clear"
+    },
+    "automaticSwitch": {
+      "saveFailed": "Could not save automatic account switching",
+      "title": "Switch accounts automatically",
+      "dialogTitle": "Switch accounts automatically?",
+      "risk": "When an agent runs out of usage, Orca switches to your next saved account. Providers may restrict accounts that switch automatically.",
+      "acceptRisk": "I understand and accept this risk",
+      "cancel": "Cancel",
+      "confirm": "Turn on"
     }
   },
   "fileSearch": {
