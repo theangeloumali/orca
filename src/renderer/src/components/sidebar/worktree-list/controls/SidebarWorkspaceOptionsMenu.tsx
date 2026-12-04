@@ -78,7 +78,6 @@ const SidebarWorkspaceOptionsMenu = React.memo(function SidebarWorkspaceOptionsM
                 'Workspace options'
               )
         }
-        activeFilterCount={activeFilterCount}
         preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
         onMenuOpenChange={onMenuOpenChange}
         hint={{

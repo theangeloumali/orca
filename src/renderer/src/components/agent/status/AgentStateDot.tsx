@@ -107,11 +107,13 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   const t = useTranslate()
   const ring = progressRing(state, progress)
   const announceUnread = unread === true && state === 'done'
+  // Pass t: React Compiler caches these on their inputs, so module translate() would keep the old language.
+  const stateLabel = agentStateLabel(state, t)
   const label = announceUnread
     ? t('workspace.activity.unreadLabel', '{{status}} · Unread', {
-        status: agentStateLabel(state, t)
+        status: stateLabel
       })
-    : withRingPercent(agentStateLabel(state, t), ring)
+    : withRingPercent(stateLabel, ring)
   const tooltipLabel = title === null ? null : (title ?? label)
 
   const indicator = ring ? (
