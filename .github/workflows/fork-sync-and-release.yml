@@ -43,6 +43,8 @@ jobs:
     outputs:
       changed: ${{ steps.version.outputs.changed }}
       conflict: ${{ steps.merge.outputs.conflict }}
+      # Paths the merge could not resolve mechanically, one per line.
+      conflict_files: ${{ steps.merge.outputs.conflict_files }}
       # main as checked out; what force_release builds when upstream had nothing new.
       base_sha: ${{ steps.merge.outputs.base_sha }}
       # True for a merged fork change, or an upstream release this fork has not built yet.
@@ -68,18 +70,11 @@ jobs:
           git -c user.name="$FORK_AUTHOR_NAME" -c user.email="$FORK_AUTHOR_EMAIL" \
             merge --no-ff --no-commit upstream/main || true
           git rev-parse -q --verify MERGE_HEAD >/dev/null || { echo "::error::upstream merge did not start"; exit 1; }
-          # Keep the fork's own workflows exactly as they were before the merge.
-          git rm -rqf --ignore-unmatch .github/workflows
-          git checkout HEAD -- .github/workflows
-          # Locale catalogs conflict on most syncs (both sides add strings): merge them key by key.
-          unresolved="$(git diff --name-only --diff-filter=U)"
-          if [ -n "$unresolved" ] && ! printf '%s\n' "$unresolved" | grep -qv '^src/renderer/src/i18n/locales/[^/]*\.json$'; then
-            for file in $unresolved; do
-              node config/scripts/locale-catalog/merge-locale-json.mjs "$file"
-              git add -- "$file"
-            done
-          fi
-          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+          # Resolves .github, locale catalogs and the ratchet baseline; prints what is left (real code conflicts).
+          unresolved="$(bash config/scripts/fork/resolve-sync-conflicts.sh)"
+          if [ -n "$unresolved" ]; then
+            delimiter="CONFLICT_FILES_$(openssl rand -hex 8)"
+            printf 'conflict_files<<%s\n%s\n%s\n' "$delimiter" "$unresolved" "$delimiter" >>"$GITHUB_OUTPUT"
             git merge --abort
             echo "conflict=true" >>"$GITHUB_OUTPUT"
             exit 0
@@ -195,13 +190,17 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       CONFLICT: ${{ needs.merge.outputs.conflict }}
+      CONFLICT_FILES: ${{ needs.merge.outputs.conflict_files }}
       RUN_ATTEMPT: ${{ github.run_attempt }}
     steps:
       - name: Open an issue
         run: |
           if [ "$CONFLICT" = "true" ]; then
             title="Upstream sync conflict $(date -u +%F)"
-            body="Merging $UPSTREAM_REPO main into main conflicts. Resolve locally with git fetch upstream && git merge upstream/main, then push. Nothing was published. Run: $RUN_URL"
+            files="$(printf '%s\n' "$CONFLICT_FILES" | sed 's/^/- /')"
+            body="$(printf '%s\n\n%s\n\n%s' \
+              "Merging $UPSTREAM_REPO main into main conflicts in code the sync cannot resolve. Resolve locally with git fetch upstream && git merge upstream/main, then push. Nothing was published. Conflicting files:" \
+              "$files" "Run: $RUN_URL")"
           else
             title="Fork sync or release failed $(date -u +%F)"
             body="A step of the daily sync failed (merge, verify, push to main, installer build or release); see the run for which. A failed verify or push publishes nothing. Run: $RUN_URL"
