@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store'
 import { useNow } from '@/lib/window-activity/use-now'
+import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import {
@@ -20,14 +21,14 @@ import { IdleProjectsHint } from './IdleProjectsHint'
 const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSurface() {
   // Own language subscription: this memo boundary would otherwise keep the boot language.
   useTranslation()
-  const repos = useAppStore((state) => state.repos)
+  const repos = useUserManagedRepos()
   const now = useNow(IDLE_AGE_TICK_MS)
   const selectLastActiveAt = useMemo(() => createLastActiveAtSelector(), [])
   // Derived per-row timestamps, so workspace churn re-renders only when an answer changes.
   const lastActiveAtByRow = useAppStore(
     useShallow((state) =>
       selectLastActiveAt(
-        state.repos,
+        repos,
         {
           workspacesByRepoId: selectWorktreesByRepo(state),
           visits: state.lastVisitedAtByWorktreeId

@@ -174,12 +174,12 @@ export async function createGiteaPullRequest(
     input.useTemplate && !input.body?.trim()
       ? await readHostedPullRequestTemplate(repoPath, connectionId)
       : (input.body ?? '')
+  // Gitea has no draft field. It marks a draft by the default WIP: or [WIP] title prefix.
   const requestBody = {
     base,
     head,
-    title,
-    body,
-    ...(input.draft ? { draft: true } : {})
+    title: input.draft && !/^(wip:|\[wip\])/i.test(title) ? `WIP: ${title}` : title,
+    body
   }
 
   const target = await resolveGiteaRequestForRepo(repo)

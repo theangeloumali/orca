@@ -4,6 +4,10 @@ import {
 } from '../drag/root-project-header-drop'
 import { canDragProjectGroupHeader, canDragProjectHeader } from '../drag/project-header-drag-start'
 import React from 'react'
+import {
+  getFolderBackedProjectGroup,
+  getRootProjectHeaderCount
+} from './section-header-derivations'
 import { ProjectHeaderHostLabel } from './ProjectHeaderHostLabel'
 import { SelectableProjectHeader } from './project-header-selection'
 import type { VirtualItem } from '@tanstack/react-virtual'
@@ -31,6 +35,7 @@ import { ColorDot } from './AppearanceMenuItems'
 import { getShownColor, groupColorStyle, type GroupRowAppearance } from './group-row-appearance'
 import {
   getProjectGroupHeaderPaddingLeft,
+  PINNED_SECTION_HEADER_PADDING_LEFT,
   WORKTREE_SECTION_HEADER_PADDING_LEFT
 } from './indentation'
 import { isFolderWorkspaceCreateDisabled } from './FolderPathStatusIndicator'
@@ -99,14 +104,7 @@ export function renderWorktreeSectionHeaderRow(
       ? headerDrag.projectGroupHeaderBucketByGroupId.get(projectGroupDragIdForHeader)
       : undefined
   const rootProjectHeaderKey = usesRootProjectDrag ? getRootProjectHeaderKey(row) : undefined
-  const rootProjectHeaderCount = rootProjectHeaderKey
-    ? (headerDrag.rootProjectHeaderCountByOccurrenceKey.get(
-        getRootProjectHeaderOccurrenceKey(rootProjectHeaderKey, row.hostId)
-      ) ??
-      headerDrag.rootProjectHeaderCountByOccurrenceKey.get(
-        getRootProjectHeaderOccurrenceKey(rootProjectHeaderKey)
-      ))
-    : undefined
+  const rootProjectHeaderCount = getRootProjectHeaderCount(headerDrag, row, rootProjectHeaderKey)
   const isDraggableRepoHeader = canDragProjectHeader({
     headerDrag,
     project: headerRepo,
@@ -130,6 +128,11 @@ export function renderWorktreeSectionHeaderRow(
       ? getWorkspaceStatusFromGroupKey(row.key, ctx.workspaceStatuses)
       : null
   const isPinnedHeader = row.key === PINNED_GROUP_KEY
+  // Why: Pinned drops its glyph, so it gets its own inset and a muted, lighter title.
+  const sectionPaddingLeft = isPinnedHeader
+    ? PINNED_SECTION_HEADER_PADDING_LEFT
+    : WORKTREE_SECTION_HEADER_PADDING_LEFT
+  const headerTitleTone = isPinnedHeader ? 'font-medium text-muted-foreground' : 'font-semibold'
   const headerVisual = getSidebarHeaderVisual(row.icon, ctx.workspaceStatuses, t)
   const label = translateWorkspaceStatusHeaderLabel(
     headerWorkspaceStatus,
@@ -142,14 +145,7 @@ export function renderWorktreeSectionHeaderRow(
     headerKey: row.key,
     badgeColor: row.repo?.badgeColor
   })
-  const folderBackedProjectGroup =
-    isProjectGroupHeader &&
-    !row.repo &&
-    row.projectGroup &&
-    'parentPath' in row.projectGroup &&
-    row.projectGroup.parentPath
-      ? row.projectGroup
-      : null
+  const folderBackedProjectGroup = getFolderBackedProjectGroup(row, isProjectGroupHeader)
   const projectGroupPathStatus = folderBackedProjectGroup
     ? ctx.getCachedFolderWorkspacePathStatus({
         scope: 'project-group',
@@ -261,7 +257,7 @@ export function renderWorktreeSectionHeaderRow(
             paddingLeft:
               isRepoHeader || isProjectGroupHeader
                 ? getProjectGroupHeaderPaddingLeft(row.projectGroupDepth ?? 0)
-                : WORKTREE_SECTION_HEADER_PADDING_LEFT
+                : sectionPaddingLeft
           }}
           onDragOver={
             isPinnedHeader
@@ -317,30 +313,34 @@ export function renderWorktreeSectionHeaderRow(
                 'cursor-grab active:cursor-grabbing'
             )}
           >
-            <div
-              className={cn(
-                'flex size-4 shrink-0 items-center justify-center rounded-[4px]',
-                repoHeaderColor ? 'text-muted-foreground' : headerVisual.tone
-              )}
-            >
-              {row.repo && repoHeaderColor ? (
-                // Same resolved mark as the workspace cards, so auto colors and clash boxes match.
-                <RepoMark repo={row.repo} size="md" />
-              ) : row.repo ? (
-                <RepoIconGlyph
-                  repoIcon={row.repo.repoIcon}
-                  className="size-4"
-                  iconClassName="size-3.5"
-                />
-              ) : (
-                <headerVisual.icon className="size-3" />
-              )}
-            </div>
+            {isPinnedHeader ? null : (
+              <div
+                className={cn(
+                  'flex size-4 shrink-0 items-center justify-center rounded-[4px]',
+                  repoHeaderColor ? 'text-muted-foreground' : headerVisual.tone
+                )}
+              >
+                {row.repo && repoHeaderColor ? (
+                  // Same resolved mark as the workspace cards, so auto colors and clash boxes match.
+                  <RepoMark repo={row.repo} size="md" />
+                ) : row.repo ? (
+                  <RepoIconGlyph
+                    repoIcon={row.repo.repoIcon}
+                    className="size-4"
+                    iconClassName="size-3.5"
+                  />
+                ) : (
+                  <headerVisual.icon className="size-3" />
+                )}
+              </div>
+            )}
 
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5">
                 {shownGroupColor?.color ? <ColorDot color={shownGroupColor.color} /> : null}
-                <div className="min-w-0 truncate text-[13px] font-semibold leading-4">{label}</div>
+                <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
+                  {label}
+                </div>
                 {isPinnedHeader ? collapseAffordance : null}
                 {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
                 <RepoForkIndicator upstream={row.repo?.upstream} />

@@ -9,12 +9,19 @@ import type {
 } from '../../../shared/project/groups/project-group-types'
 import {
   createProjectGroup,
-  getProjectGroupSubtreeIds,
-  normalizeProjectGroupName
+  getProjectGroupSubtreeIds
 } from '../../../shared/project/groups/project-groups'
 import { getNextRootProjectOrder } from '../../../shared/sidebar-list/sections/root-project-order'
+import { assertValidProjectGroupParents } from './project-group-parent-validation'
+import { applyProjectGroupUpdate } from './project-group-update-application'
+import { getFolderWorkspaceHostId } from '../../../shared/folder-workspaces/folder-workspace-host-id'
+import {
+  getRepoHostIdentity,
+  getRepoHostIdentityForParts
+} from '../../../shared/repository/repo-host-identity'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { removeWorkspaceSessionOwnersEverywhere } from '../restoring-sessions/session-owner-removal'
+import { migrateFolderWorkspaceToWorktreeMeta } from '../loading-store/profile-loading/folder-workspace-to-worktree-migration'
 
 export type ProjectGroupMutationOperations = {
   state: PersistedState
@@ -78,7 +85,7 @@ export class ProjectGroupPersistenceOperations {
     // A subgroup lives on its parent's machine: inherit the parent's SSH target when none is given.
     const parent = (this.state.projectGroups ?? []).find((g) => g.id === input.parentGroupId)
     input = { ...input, connectionId: input.connectionId ?? parent?.connectionId ?? null }
-    this.assertValidParents([
+    assertValidProjectGroupParents(this.state.projectGroups ?? [], [
       {
         groupId: null,
         parentGroupId: input.parentGroupId ?? null,
@@ -111,9 +118,11 @@ export class ProjectGroupPersistenceOperations {
       return null
     }
     if (updates.parentGroupId !== undefined) {
-      this.assertValidParents([{ groupId, parentGroupId: updates.parentGroupId }])
+      assertValidProjectGroupParents(this.state.projectGroups ?? [], [
+        { groupId, parentGroupId: updates.parentGroupId }
+      ])
     }
-    this.applyGroupUpdate(group, updates)
+    applyProjectGroupUpdate(this.state, group, updates)
     this.scheduleSave(['projectGroups'])
     return group
   }
@@ -124,7 +133,8 @@ export class ProjectGroupPersistenceOperations {
       return null
     }
     // Check all moves together, before applying any, so a refused batch changes nothing.
-    this.assertValidParents(
+    assertValidProjectGroupParents(
+      this.state.projectGroups ?? [],
       mutations.flatMap(({ groupId, updates }) =>
         updates.parentGroupId !== undefined
           ? [{ groupId, parentGroupId: updates.parentGroupId }]
@@ -133,66 +143,13 @@ export class ProjectGroupPersistenceOperations {
     )
     const updated = mutations.map(({ groupId, updates }) => {
       const group = byId.get(groupId)!
-      this.applyGroupUpdate(group, updates)
+      applyProjectGroupUpdate(this.state, group, updates)
       return group
     })
     if (updated.length > 0) {
       this.scheduleSave(['projectGroups'])
     }
     return updated
-  }
-
-  /** With every move applied, each new parent must exist, share the group's machine and not sit inside its own child. */
-  private assertValidParents(
-    moves: readonly {
-      groupId: string | null
-      parentGroupId: string | null
-      connectionId?: string | null
-    }[]
-  ): void {
-    const groups = this.state.projectGroups ?? []
-    const parentById = new Map(groups.map((entry) => [entry.id, entry.parentGroupId]))
-    const connectionById = new Map(groups.map((entry) => [entry.id, entry.connectionId ?? null]))
-    for (const move of moves) {
-      if (move.groupId !== null) {
-        parentById.set(move.groupId, move.parentGroupId)
-      }
-    }
-    for (const { groupId, parentGroupId, connectionId } of moves) {
-      if (parentGroupId !== null && !parentById.has(parentGroupId)) {
-        throw new Error('invalid_project_group_parent')
-      }
-      const ownConnection = groupId === null ? (connectionId ?? null) : connectionById.get(groupId)
-      if (parentGroupId !== null && connectionById.get(parentGroupId) !== (ownConnection ?? null)) {
-        throw new Error('invalid_project_group_parent')
-      }
-      // Walk up from the new parent; meeting the moved group means a cycle. Orphan links end the walk.
-      let cursor = parentGroupId
-      for (let steps = 0; cursor !== null && parentById.has(cursor); steps += 1) {
-        if (cursor === groupId || steps > parentById.size) {
-          throw new Error('invalid_project_group_parent')
-        }
-        cursor = parentById.get(cursor) ?? null
-      }
-    }
-  }
-
-  private applyGroupParent(group: ProjectGroup, parentGroupId: string | null): void {
-    const wasNested = group.parentGroupId !== null
-    group.parentGroupId = parentGroupId
-    if (parentGroupId !== null) {
-      // Only top-level groups take part in root project order.
-      delete group.rootProjectOrder
-    } else if (wasNested) {
-      // Same rule as createProjectGroup: only rejoin root order once manual root ordering is in use.
-      const nextRootOrder = getNextRootProjectOrder(
-        this.state.repos,
-        this.state.projectGroups ?? []
-      )
-      if (nextRootOrder !== undefined) {
-        group.rootProjectOrder = nextRootOrder
-      }
-    }
   }
 
   /** Moves nested groups under other groups in order, skipping unknown groups and moves that would form a cycle. */
@@ -224,44 +181,11 @@ export class ProjectGroupPersistenceOperations {
     return moved
   }
 
-  private applyGroupUpdate(group: ProjectGroup, updates: ProjectGroupUpdate): void {
-    if (updates.parentGroupId !== undefined) {
-      this.applyGroupParent(group, updates.parentGroupId)
-    }
-    if (updates.name !== undefined) {
-      group.name = normalizeProjectGroupName(updates.name, group.name)
-    }
-    if (updates.isCollapsed !== undefined) {
-      group.isCollapsed = updates.isCollapsed
-    }
-    if (updates.tabOrder !== undefined && Number.isFinite(updates.tabOrder)) {
-      group.tabOrder = updates.tabOrder
-    }
-    if (updates.rootProjectOrder === null) {
-      delete group.rootProjectOrder
-    } else if (
-      updates.rootProjectOrder !== undefined &&
-      Number.isFinite(updates.rootProjectOrder) &&
-      // A group nested by this same update leaves root order; a stale rank must not follow it.
-      typeof updates.parentGroupId !== 'string'
-    ) {
-      group.rootProjectOrder = updates.rootProjectOrder
-    }
-    if (updates.color !== undefined) {
-      group.color = typeof updates.color === 'string' ? updates.color : null
-    }
-    if (updates.hookSettings !== undefined) {
-      group.hookSettings = updates.hookSettings
-    }
-    group.updatedAt = Date.now()
-  }
-
   deleteProjectGroup(groupId: string): boolean {
-    const before = this.state.projectGroups?.length ?? 0
-    const deletedGroupIds = getProjectGroupSubtreeIds(this.state.projectGroups ?? [], groupId)
-    this.state.projectGroups = (this.state.projectGroups ?? []).filter(
-      (group) => !deletedGroupIds.has(group.id)
-    )
+    const existingGroups = this.state.projectGroups ?? []
+    const before = existingGroups.length
+    const deletedGroupIds = getProjectGroupSubtreeIds(existingGroups, groupId)
+    this.state.projectGroups = existingGroups.filter((group) => !deletedGroupIds.has(group.id))
     if ((this.state.projectGroups?.length ?? 0) === before) {
       return false
     }
@@ -271,23 +195,54 @@ export class ProjectGroupPersistenceOperations {
         ? { ...repo, projectGroupId: null }
         : repo
     )
+    const repoByHostIdentity = new Map(
+      this.state.repos.map((repo) => [getRepoHostIdentity(repo), repo])
+    )
     const removedFolderWorkspaceKeys = new Set<string>()
+    const retainedFolderWorkspaces: NonNullable<PersistedState['folderWorkspaces']> = []
+    let migratedProjectWorkspaces = false
     for (const workspace of this.state.folderWorkspaces ?? []) {
-      if (deletedGroupIds.has(workspace.projectGroupId)) {
-        removedFolderWorkspaceKeys.add(folderWorkspaceKey(workspace.id))
-        this.removeWorkspaceLineageForRemovedFolder(workspace.id)
+      if (!deletedGroupIds.has(workspace.projectGroupId)) {
+        retainedFolderWorkspaces.push(workspace)
+        continue
       }
+      if (workspace.projectId) {
+        const workspaceHostId = getFolderWorkspaceHostId(workspace, existingGroups)
+        const matchingSetups = (this.state.projectHostSetups ?? []).filter(
+          (entry) => entry.projectId === workspace.projectId
+        )
+        const setup = matchingSetups.find((entry) =>
+          repoByHostIdentity.has(getRepoHostIdentityForParts(entry.repoId, workspaceHostId))
+        )
+        const anchorRepo = setup
+          ? repoByHostIdentity.get(getRepoHostIdentityForParts(setup.repoId, workspaceHostId))
+          : undefined
+        if (anchorRepo) {
+          migrateFolderWorkspaceToWorktreeMeta({
+            state: this.state,
+            workspace,
+            anchorRepo,
+            projectId: workspace.projectId,
+            setupId: setup?.id
+          })
+          migratedProjectWorkspaces = true
+          continue
+        }
+        retainedFolderWorkspaces.push({ ...workspace, projectGroupId: '' })
+        continue
+      }
+      removedFolderWorkspaceKeys.add(folderWorkspaceKey(workspace.id))
+      this.removeWorkspaceLineageForRemovedFolder(workspace.id)
     }
     // Remove all partition copies or folder layouts could resurrect on load.
     removeWorkspaceSessionOwnersEverywhere(this.state, removedFolderWorkspaceKeys)
-    this.state.folderWorkspaces = (this.state.folderWorkspaces ?? []).filter(
-      (workspace) => !deletedGroupIds.has(workspace.projectGroupId)
-    )
+    this.state.folderWorkspaces = retainedFolderWorkspaces
     this.pruneMobileClientTabSelections((worktreeId) => removedFolderWorkspaceKeys.has(worktreeId))
     this.scheduleSave([
       'projectGroups',
       'repos',
       'folderWorkspaces',
+      ...(migratedProjectWorkspaces ? (['worktreeMeta', 'worktreeLineageById'] as const) : []),
       'workspaceLineageByChildKey',
       'crossStoreLineageByChildKey',
       ...WORKSPACE_SESSION_DOMAINS,

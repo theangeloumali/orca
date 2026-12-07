@@ -79,6 +79,11 @@ function getRepoFilterHostId(repo: Repo, defaultHostId: ExecutionHostId): Execut
   return repo.connectionId || repo.executionHostId ? getRepoExecutionHostId(repo) : defaultHostId
 }
 
+/** Single-choice axes are hidden, so the Filter menu only exists with two or more of either. */
+export function hasPaletteFilterChoices(model: PaletteFilterModel): boolean {
+  return model.hosts.length > 1 || model.repositories.length > 1
+}
+
 function buildRepoHostIndex(
   repos: readonly Repo[],
   defaultHostId: ExecutionHostId

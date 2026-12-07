@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SectionCollapseAllButton } from './SectionCollapseAllButton'
 
-const HOVER_ONLY_CLASSES = ['can-hover:w-0', 'can-hover:opacity-0']
+const HOVER_ONLY_CLASSES = ['can-hover:pointer-events-none', 'can-hover:opacity-0']
 
 function renderToggle(alwaysVisible?: boolean): HTMLElement {
   render(
