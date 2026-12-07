@@ -1,13 +1,13 @@
 export type GiteaAuthConfig = {
   apiBaseUrl: string | null
+  apiBaseUrlFromEnv?: boolean
   token: string | null
 }
 
-let giteaApiBaseUrlResolver: (() => string | null | undefined) | null = null
+// Why unknown: the resolver reads persisted settings, which a hand-edited or older profile can fill with any JSON value.
+let giteaApiBaseUrlResolver: (() => unknown) | null = null
 
-export function setGiteaApiBaseUrlResolver(
-  resolver: (() => string | null | undefined) | null
-): void {
+export function setGiteaApiBaseUrlResolver(resolver: (() => unknown) | null): void {
   giteaApiBaseUrlResolver = resolver
 }
 
@@ -30,13 +30,23 @@ function isHttpOrHttpsUrl(rawUrl: string): boolean {
   }
 }
 
+function readResolvedGiteaApiBaseUrl(): string | null {
+  const raw = giteaApiBaseUrlResolver?.()
+  if (typeof raw !== 'string') {
+    return null
+  }
+  const trimmed = raw.trim()
+  return trimmed.length > 0 ? trimmed : null
+}
+
 export function getGiteaAuthConfig(): GiteaAuthConfig {
-  const configured =
-    giteaEnvValue('ORCA_GITEA_API_BASE_URL') ?? (giteaApiBaseUrlResolver?.()?.trim() || null)
+  const envUrl = giteaEnvValue('ORCA_GITEA_API_BASE_URL')
+  const configured = envUrl ?? readResolvedGiteaApiBaseUrl()
   const apiBaseUrl =
     configured && isHttpOrHttpsUrl(configured) ? normalizeGiteaApiBaseUrl(configured) : null
   return {
     apiBaseUrl,
+    apiBaseUrlFromEnv: envUrl !== null,
     token: giteaEnvValue('ORCA_GITEA_TOKEN')
   }
 }
@@ -68,10 +78,19 @@ export function giteaApiBaseUrlForRepo(repo: {
   if (repo.explicitHttpRemote) {
     return repo.apiBaseUrl
   }
-  const settings = giteaApiBaseUrlResolver?.()?.trim() || null
+  const settings = readResolvedGiteaApiBaseUrl()
   return settings && isHttpOrHttpsUrl(settings) && sameHostname(settings, repo.apiBaseUrl)
     ? normalizeGiteaApiBaseUrl(settings)
     : repo.apiBaseUrl
+}
+
+// A token over plain http is readable on the network, so http is only for this machine.
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+export function isAllowedTokenTransport(url: URL): boolean {
+  return (
+    url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOSTNAMES.has(url.hostname))
+  )
 }
 
 // Require a configured Gitea server URL (ORCA_GITEA_API_BASE_URL or Settings) matching the request origin so untrusted remotes cannot harvest ORCA_GITEA_TOKEN.
@@ -85,8 +104,7 @@ export function giteaAuthHeadersForBaseUrl(
   try {
     const target = new URL(baseUrl)
     const configured = new URL(config.apiBaseUrl)
-    return (target.protocol === 'http:' || target.protocol === 'https:') &&
-      target.origin === configured.origin
+    return isAllowedTokenTransport(target) && target.origin === configured.origin
       ? { Authorization: `token ${config.token}` }
       : {}
   } catch {

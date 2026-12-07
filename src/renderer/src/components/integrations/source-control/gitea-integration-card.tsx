@@ -30,9 +30,16 @@ function desktopGiteaApi(): Window['api']['gitea'] | null {
 
 export function GiteaIntegrationCard(): React.JSX.Element {
   const t = useTranslate()
-  const { statuses, unavailable, refresh } = usePreflightCardStatuses('gitea')
+  const { statuses, unavailable, host, refresh } = usePreflightCardStatuses('gitea')
   const status = unavailable ? 'unavailable' : statuses.giteaStatus
   const configured = status === 'configured'
+  const target = host?.target ?? null
+  // Remount the form per host so a draft never carries over to another host's URL.
+  const hostKey = !target
+    ? 'pending'
+    : target.kind === 'environment'
+      ? `environment:${target.environmentId}`
+      : 'local'
   const mountedRef = useMountedRef()
   const subordinateRowClass = useIntegrationSubordinateRowClass('flex items-center gap-3')
   const [connection, setConnection] = useState<GiteaConnectionStatus | null>(null)
@@ -72,7 +79,6 @@ export function GiteaIntegrationCard(): React.JSX.Element {
   const currentConnection = connectionLoadFailed ? null : connection
   const credentialStatusKnown = currentConnection !== null
   const envManaged = currentConnection?.source === 'environment'
-  // An env token without ORCA_GITEA_API_BASE_URL is sent only to the Settings server URL.
   // An env token without ORCA_GITEA_API_BASE_URL is sent only to the Settings server URL. A web
   // client cannot read the connection, so it takes this from the host's preflight; a saved
   // credential always names its server, so no base URL there means the token is from the env.
@@ -237,6 +243,14 @@ export function GiteaIntegrationCard(): React.JSX.Element {
           {preflightNeedsServerUrl && status !== 'unavailable' ? (
             <GiteaTokenNeedsServerUrlNote />
           ) : null}
+          {statuses.giteaTokenRefusedReason === 'plain-http' ? (
+            <p role="alert" className="text-xs text-destructive">
+              {t(
+                'auto.components.settings.gitea.integration.card.tokenRefusedPlainHttp',
+                'Orca won’t send your Gitea token over http to a remote server. Use https.'
+              )}
+            </p>
+          ) : null}
           {credentialStatusKnown ? (
             <GiteaCardNote
               envManaged={envManaged}
@@ -246,7 +260,12 @@ export function GiteaIntegrationCard(): React.JSX.Element {
           ) : null}
           {/* A saved credential or an env base URL names the server, so the Settings URL would be ignored. */}
           {status !== 'unavailable' && !storedCredential && (!envManaged || envNeedsServerUrl) ? (
-            <GiteaServerUrlForm onSaved={reloadCardState} />
+            <GiteaServerUrlForm
+              key={hostKey}
+              target={target}
+              envOverrideActive={statuses.giteaBaseUrlFromEnv}
+              onSaved={reloadCardState}
+            />
           ) : null}
           <div className="flex items-center gap-2">
             {!configured ? (

@@ -6,6 +6,7 @@ import { canDragProjectGroupHeader, canDragProjectHeader } from '../drag/project
 import React from 'react'
 import {
   getFolderBackedProjectGroup,
+  getProjectGroupHeaderDragLookup,
   getRootProjectHeaderCount
 } from './section-header-derivations'
 import { ProjectHeaderHostLabel } from './ProjectHeaderHostLabel'
@@ -96,14 +97,8 @@ export function renderWorktreeSectionHeaderRow(
       : undefined
   const repoHeaderIndex = headerRepo && headerDrag.repoHeaderIndexByRepoId.get(headerRepo.id)
   const repoHeaderBucketKey = headerRepo && headerDrag.repoHeaderBucketByRepoId.get(headerRepo.id)
-  const projectGroupHeaderIndex =
-    projectGroupDragIdForHeader !== undefined
-      ? headerDrag.projectGroupHeaderIndexByGroupId.get(projectGroupDragIdForHeader)
-      : undefined
-  const projectGroupHeaderBucketKey =
-    projectGroupDragIdForHeader !== undefined
-      ? headerDrag.projectGroupHeaderBucketByGroupId.get(projectGroupDragIdForHeader)
-      : undefined
+  const { index: projectGroupHeaderIndex, bucketKey: projectGroupHeaderBucketKey } =
+    getProjectGroupHeaderDragLookup(headerDrag, projectGroupDragIdForHeader)
   const rootProjectHeaderKey = usesRootProjectDrag ? getRootProjectHeaderKey(row) : undefined
   const rootProjectHeaderCount = getRootProjectHeaderCount(headerDrag, row, rootProjectHeaderKey)
   const isDraggableRepoHeader = canDragProjectHeader({
@@ -198,8 +193,9 @@ export function renderWorktreeSectionHeaderRow(
       <SelectableProjectHeader row={row} label={label} context={hostContext}>
         <div
           id={getWorktreeOptionId(row.key)}
-          role="button"
-          tabIndex={0}
+          // Why: a header with nothing to toggle is not a button; `group` keeps its host label nameable.
+          role={canToggle ? 'button' : hostContext ? 'group' : undefined}
+          tabIndex={canToggle ? 0 : undefined}
           aria-label={hostContext ? `${label} — ${hostContext.label}` : undefined}
           aria-expanded={showHeaderCollapseAffordance ? !isHeaderCollapsed : undefined}
           data-root-project-header-key={rootProjectHeaderKey}
@@ -296,12 +292,16 @@ export function renderWorktreeSectionHeaderRow(
               toggleHeader(event)
             }
           }}
-          onKeyDown={(e) => {
-            if (!shouldIgnoreRepoHeaderToggle(e) && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault()
-              toggleHeader(e)
-            }
-          }}
+          onKeyDown={
+            canToggle
+              ? (e) => {
+                  if (!shouldIgnoreRepoHeaderToggle(e) && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault()
+                    toggleHeader(e)
+                  }
+                }
+              : undefined
+          }
         >
           {/* Stretch the title’s grab area to row height; action attributes exclude buttons while padding still arms drag. */}
           <div

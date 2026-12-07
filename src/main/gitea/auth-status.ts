@@ -1,5 +1,5 @@
 import { requestJsonAtBase } from './api-request'
-import { getGiteaAuthConfig, type GiteaAuthConfig } from './auth-config'
+import { getGiteaAuthConfig, isAllowedTokenTransport, type GiteaAuthConfig } from './auth-config'
 import {
   getStoredGiteaCredentialError,
   getStoredGiteaMetadata,
@@ -17,7 +17,10 @@ export type GiteaAuthStatus = {
   authenticated: boolean
   account: string | null
   baseUrl: string | null
+  baseUrlFromEnv?: boolean
   tokenConfigured: boolean
+  /** An env token is withheld from a plain-http server that is not this machine. */
+  tokenRefusedReason?: 'plain-http'
 }
 
 async function environmentAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuthStatus> {
@@ -30,6 +33,16 @@ async function environmentAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuth
       account: null,
       baseUrl: null,
       tokenConfigured
+    }
+  }
+  if (config.token && !isAllowedTokenTransport(new URL(config.apiBaseUrl))) {
+    return {
+      configured: false,
+      authenticated: false,
+      account: null,
+      baseUrl: config.apiBaseUrl,
+      tokenConfigured,
+      tokenRefusedReason: 'plain-http'
     }
   }
   if (!config.token) {
@@ -82,7 +95,7 @@ async function storedAuthStatus(): Promise<GiteaAuthStatus> {
   }
 }
 
-export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
+async function resolveGiteaAuthStatus(): Promise<GiteaAuthStatus> {
   // getGiteaAuthConfig adds the Settings server URL, which an env token may pair with.
   if (hasEnvGiteaAuth(getEnvGiteaAuthConfig())) {
     return environmentAuthStatus(getGiteaAuthConfig())
@@ -91,4 +104,10 @@ export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
   const settings = getGiteaAuthConfig()
   // A Settings server URL with no saved token still reports whether the server answers.
   return stored.configured || !settings.apiBaseUrl ? stored : environmentAuthStatus(settings)
+}
+
+export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
+  const status = await resolveGiteaAuthStatus()
+  // Lets Settings show that ORCA_GITEA_API_BASE_URL overrides the saved server URL.
+  return { ...status, baseUrlFromEnv: getGiteaAuthConfig().apiBaseUrlFromEnv === true }
 }

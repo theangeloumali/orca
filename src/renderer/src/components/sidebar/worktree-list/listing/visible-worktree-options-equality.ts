@@ -1,0 +1,52 @@
+import type { VisibleWorktreeOptions } from './compute-visible-worktrees'
+
+function sameOptionalStringList(
+  a: readonly string[] | undefined,
+  b: readonly string[] | undefined
+): boolean {
+  return (
+    a === b ||
+    (a !== undefined && b !== undefined && a.length === b.length && a.every((v, i) => v === b[i]))
+  )
+}
+
+export function haveSameVisibleOptions(
+  a: VisibleWorktreeOptions,
+  b: VisibleWorktreeOptions
+): boolean {
+  return (
+    a.filterRepoIds === b.filterRepoIds &&
+    a.showSleepingWorkspaces === b.showSleepingWorkspaces &&
+    a.tabsByWorktree === b.tabsByWorktree &&
+    a.ptyIdsByTabId === b.ptyIdsByTabId &&
+    a.browserTabsByWorktree === b.browserTabsByWorktree &&
+    a.worktreeIdsWithLiveAgent === b.worktreeIdsWithLiveAgent &&
+    a.worktreeIdsWithStructuredChat === b.worktreeIdsWithStructuredChat &&
+    a.sleepingSweepExemptWorktreeIds === b.sleepingSweepExemptWorktreeIds &&
+    a.botListedWorktreeIdentities === b.botListedWorktreeIdentities &&
+    a.hideDefaultBranchWorkspace === b.hideDefaultBranchWorkspace &&
+    a.hideAutomationGeneratedWorkspaces === b.hideAutomationGeneratedWorkspaces &&
+    a.hideCliCreatedWorkspaces === b.hideCliCreatedWorkspaces &&
+    a.hideDetachedHeadWorkspaces === b.hideDetachedHeadWorkspaces &&
+    a.hideWorkspacesFromOtherDevices === b.hideWorkspacesFromOtherDevices &&
+    a.pairedDeviceIdsByEnvironment === b.pairedDeviceIdsByEnvironment &&
+    a.alwaysShowDefaultBranchWorkspace === b.alwaysShowDefaultBranchWorkspace &&
+    a.repoMap === b.repoMap &&
+    a.hiddenProjects === b.hiddenProjects &&
+    a.workspaceHostScope === b.workspaceHostScope &&
+    a.visibleWorkspaceHostIds === b.visibleWorkspaceHostIds &&
+    a.defaultHostId === b.defaultHostId &&
+    a.worktreeLineageById === b.worktreeLineageById &&
+    a.lineageParentIdentities === b.lineageParentIdentities &&
+    a.injectLineageAncestors === b.injectLineageAncestors &&
+    a.preserveLineageParentOrder === b.preserveLineageParentOrder &&
+    a.sortedByHostIdentity === b.sortedByHostIdentity &&
+    a.terminalHostState === b.terminalHostState &&
+    a.showOnlyRunningTerminals === b.showOnlyRunningTerminals &&
+    a.showOnlyNeedsYou === b.showOnlyNeedsYou &&
+    a.worktreeNeedsYou === b.worktreeNeedsYou &&
+    a.findQuery === b.findQuery &&
+    a.projectGrouping === b.projectGrouping &&
+    sameOptionalStringList(a.forcedVisibleWorktreeIds, b.forcedVisibleWorktreeIds)
+  )
+}

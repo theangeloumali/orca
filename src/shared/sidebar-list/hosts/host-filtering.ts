@@ -43,6 +43,16 @@ export function mayDrawHostSections(args: {
   return (!visibleHostIds || visibleHostIds.length > 1) && args.hostOptions.length > 1
 }
 
+/** Group by Host and the Machines layout place each project-group header copy per host, so its collapse waits. */
+export function shouldDeferProjectGroupCollapse(
+  args: Parameters<typeof mayDrawHostSections>[0] & {
+    groupByHost: boolean
+    showHostSections?: boolean
+  }
+): boolean {
+  return args.groupByHost || (args.showHostSections === true && mayDrawHostSections(args))
+}
+
 // Use identical host filtering for visible cards and Cmd+1–9 numbering.
 export function filterProjectGroupsForVisibleHosts(
   projectGroups: readonly ProjectGroup[],

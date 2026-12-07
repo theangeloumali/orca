@@ -372,6 +372,7 @@ describe('stored Gitea auth resolution', () => {
     vi.stubEnv('ORCA_GITEA_API_BASE_URL', SERVER_URL)
     expect(await resolveGiteaAuthForRepo(httpsRepo(API_BASE_URL))).toEqual({
       apiBaseUrl: API_BASE_URL,
+      apiBaseUrlFromEnv: true,
       token: 'fake-env-token'
     })
     expect((await getGiteaConnectionStatus()).source).toBe('environment')
@@ -384,6 +385,7 @@ describe('stored Gitea auth resolution', () => {
       authenticated: true,
       account: 'angelo',
       baseUrl: API_BASE_URL,
+      baseUrlFromEnv: false,
       tokenConfigured: true
     })
   })
@@ -446,6 +448,7 @@ describe('stored Gitea auth resolution', () => {
     })
     expect(await resolveGiteaAuthForRepo(httpsRepo(API_BASE_URL))).toEqual({
       apiBaseUrl: 'https://git.example.test/forge/api/v1',
+      apiBaseUrlFromEnv: true,
       token: null
     })
     expect(
@@ -553,6 +556,7 @@ describe('Gitea auth for SSH remotes', () => {
     const repo = repoFor('git@GIT.example.test:angelo/orca.git')
     expect(await resolveGiteaAuthForRepo(repo)).toEqual({
       apiBaseUrl: apiBaseFor(SAVED_ON_PORT),
+      apiBaseUrlFromEnv: true,
       token: 'fake-env-token'
     })
   })
@@ -670,6 +674,7 @@ describe('preflight status for an env token without an env base URL', () => {
       authenticated: true,
       account: 'angelo',
       baseUrl: API_BASE_URL,
+      baseUrlFromEnv: false,
       tokenConfigured: true
     })
     expect(fetchCalls).toEqual([

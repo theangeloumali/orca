@@ -20,6 +20,7 @@ import { noteGiteaTokenWorked } from './credential-store'
 import { resolveGiteaRequestForRepo, type GiteaRequestTarget } from './resolve-auth'
 
 export { giteaAuthHeadersForBaseUrl, normalizeGiteaApiBaseUrl }
+export { getGiteaAuthStatus, type GiteaAuthStatus } from './auth-status'
 
 // Forgejo may spend several seconds loading reviewers for one pulls page.
 const PULL_REQUEST_LIST_TIMEOUT_MS = 15_000

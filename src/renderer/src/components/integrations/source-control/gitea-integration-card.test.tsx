@@ -6,7 +6,8 @@ import type { GiteaConnectionStatus } from '../../../../../shared/gitea/gitea-cr
 const preflight = vi.hoisted(() => ({
   giteaStatus: 'configured',
   giteaBaseUrl: null as string | null,
-  giteaTokenConfigured: false
+  giteaTokenConfigured: false,
+  giteaTokenRefusedReason: null as 'plain-http' | null
 }))
 vi.mock('./source-control-preflight-card-status', () => ({
   usePreflightCardStatuses: () => ({
@@ -14,9 +15,12 @@ vi.mock('./source-control-preflight-card-status', () => ({
       giteaStatus: preflight.giteaStatus,
       giteaAccount: null,
       giteaBaseUrl: preflight.giteaBaseUrl,
-      giteaTokenConfigured: preflight.giteaTokenConfigured
+      giteaTokenConfigured: preflight.giteaTokenConfigured,
+      giteaBaseUrlFromEnv: false,
+      giteaTokenRefusedReason: preflight.giteaTokenRefusedReason
     },
     unavailable: false,
+    host: { target: { kind: 'local' } },
     refresh: () => {}
   })
 }))
@@ -48,6 +52,7 @@ beforeEach(() => {
   preflight.giteaStatus = 'configured'
   preflight.giteaBaseUrl = null
   preflight.giteaTokenConfigured = false
+  preflight.giteaTokenRefusedReason = null
   status.mockReset()
   disconnect.mockReset()
   disconnect.mockResolvedValue(undefined)
@@ -103,6 +108,27 @@ describe('GiteaIntegrationCard', () => {
     render(<GiteaIntegrationCard />)
     expect(await screen.findByRole('button', { name: 'Disconnect Gitea / Forgejo' })).toBeTruthy()
     expect(screen.queryByText('Saved · not checked since restart')).toBeNull()
+  })
+
+  describe('refused env token', () => {
+    const REFUSED_LINE = /won.t send your Gitea token over http to a remote server/
+
+    it('says why the env token is not used over plain http', async () => {
+      preflight.giteaStatus = 'not-configured'
+      preflight.giteaTokenConfigured = true
+      preflight.giteaTokenRefusedReason = 'plain-http'
+      status.mockResolvedValue({ ...ENV_TOKEN_ONLY, baseUrl: 'http://git.example.test/api/v1' })
+      render(<GiteaIntegrationCard />)
+      expect(await screen.findByText(REFUSED_LINE)).toBeTruthy()
+    })
+
+    it('stays quiet when the token was not refused', async () => {
+      preflight.giteaStatus = 'not-configured'
+      status.mockResolvedValue(ENV_TOKEN_ONLY)
+      render(<GiteaIntegrationCard />)
+      expect(await screen.findByLabelText('Gitea server URL')).toBeTruthy()
+      expect(screen.queryByText(REFUSED_LINE)).toBeNull()
+    })
   })
 
   describe('server URL field', () => {

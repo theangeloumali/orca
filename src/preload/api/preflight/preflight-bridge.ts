@@ -25,6 +25,7 @@ export const preflightApi = {
       account: string | null
       baseUrl: string | null
       tokenConfigured: boolean
+      tokenRefusedReason?: 'plain-http'
     }
     linear: { connected: boolean }
   }> => ipcRenderer.invoke('preflight:check', args),
