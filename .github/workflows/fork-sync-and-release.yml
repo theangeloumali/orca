@@ -81,7 +81,10 @@ jobs:
             merge --no-ff --no-commit upstream/main || true
           git rev-parse -q --verify MERGE_HEAD >/dev/null || { echo "::error::upstream merge did not start"; exit 1; }
           # Resolves .github, locale catalogs and the ratchet baseline; prints what is left (real code conflicts).
-          unresolved="$(bash config/scripts/fork/resolve-sync-conflicts.sh)"
+          # Upstream scripts run inside it: unset the runner files they could write to hijack later steps.
+          env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT \
+            bash config/scripts/fork/resolve-sync-conflicts.sh >"$RUNNER_TEMP/unresolved.txt"
+          unresolved="$(cat "$RUNNER_TEMP/unresolved.txt")"
           if [ -n "$unresolved" ]; then
             delimiter="CONFLICT_FILES_$(openssl rand -hex 8)"
             printf 'conflict_files<<%s\n%s\n%s\n' "$delimiter" "$unresolved" "$delimiter" >>"$GITHUB_OUTPUT"
