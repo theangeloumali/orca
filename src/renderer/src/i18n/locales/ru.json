@@ -4596,8 +4596,7 @@
         "workspaceSection": "Рабочее пространство",
         "noWorkspaceYet": "Пока нет",
         "issueDescriptionLabel": "Описание задачи",
-        "namedUserUpdatedIssue": "{{name}} обновил(а) задачу · {{time}}",
-        "someoneUpdatedIssue": "Кто-то обновил задачу · {{time}}"
+        "issueUpdated": "Обновлено {{time}}"
       },
       "LinearItemDrawer": {
         "04008e6c46": "Открыть рабочее пространство",
@@ -24918,9 +24917,7 @@
         "stepBlocked": "Закройте или очистите заметки, чтобы переключать изображения",
         "title": "Заметки",
         "undo": "Отменить",
-        "zoom": "Масштаб",
         "zoomIn": "Увеличить",
-        "zoomOut": "Уменьшить",
         "annotateTooLarge": "Это изображение слишком большое, чтобы рисовать на нём заметки (более 33 мегапикселей).",
         "imageNotReady": "Изображение ещё не готово.",
         "closeNoMessageBox": "Нет поля сообщения.",

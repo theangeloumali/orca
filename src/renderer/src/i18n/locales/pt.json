@@ -20872,8 +20872,7 @@
         "workspaceSection": "Espaço de Trabalho",
         "noWorkspaceYet": "Nenhum ainda",
         "issueDescriptionLabel": "Descrição da issue",
-        "namedUserUpdatedIssue": "{{name}} atualizou a issue · {{time}}",
-        "someoneUpdatedIssue": "Alguém atualizou a issue · {{time}}"
+        "issueUpdated": "Atualizado {{time}}"
       },
       "WorktreeJumpPalette": {
         "ac037cfac2": "Mover",
@@ -24685,9 +24684,7 @@
         "stepBlocked": "Feche ou limpe as notas para trocar de imagem",
         "title": "Notas",
         "undo": "Desfazer",
-        "zoom": "Zoom",
         "zoomIn": "Aumentar zoom",
-        "zoomOut": "Diminuir zoom",
         "annotateTooLarge": "Esta imagem é grande demais para desenhar notas (mais de 33 megapixels).",
         "imageNotReady": "A imagem não está pronta.",
         "closeNoMessageBox": "Sem caixa de mensagem.",
