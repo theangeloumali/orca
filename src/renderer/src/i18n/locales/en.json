@@ -16256,6 +16256,7 @@
               "storedCredential": "Saved in Orca on this machine. ORCA_GITEA_* environment variables take precedence when set.",
               "notConfigured": "Public repositories work without a token. Connect your server with an access token for private repositories and creating pull requests.",
               "notCheckedSinceRestart": "Saved · not checked since restart",
+              "tokenRefusedPlainHttp": "Orca won’t send your Gitea token over http to a remote server. Use https.",
               "desktopOnly": "Connect Gitea / Forgejo from the desktop app"
             }
           }

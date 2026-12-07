@@ -20,6 +20,7 @@ export type PreflightIntegrationStatuses = {
   giteaBaseUrl: string | null
   giteaBaseUrlFromEnv: boolean
   giteaTokenConfigured: boolean
+  giteaTokenRefusedReason: 'plain-http' | null
 }
 
 type TokenApiPreflightStatus = {
@@ -37,6 +38,7 @@ type GiteaPreflightStatus = {
   baseUrl: string | null
   baseUrlFromEnv?: boolean
   tokenConfigured: boolean
+  tokenRefusedReason?: 'plain-http'
 }
 
 export function tokenApiStatusFromPreflight(
@@ -110,7 +112,8 @@ export function getPreflightIntegrationStatuses(
       giteaAccount: null,
       giteaBaseUrl: null,
       giteaBaseUrlFromEnv: false,
-      giteaTokenConfigured: false
+      giteaTokenConfigured: false,
+      giteaTokenRefusedReason: null
     }
   }
 
@@ -141,6 +144,7 @@ export function getPreflightIntegrationStatuses(
     giteaAccount: gitea?.account ?? null,
     giteaBaseUrl: gitea?.baseUrl ?? null,
     giteaBaseUrlFromEnv: gitea?.baseUrlFromEnv === true,
-    giteaTokenConfigured: gitea?.tokenConfigured ?? false
+    giteaTokenConfigured: gitea?.tokenConfigured ?? false,
+    giteaTokenRefusedReason: gitea?.tokenRefusedReason ?? null
   }
 }

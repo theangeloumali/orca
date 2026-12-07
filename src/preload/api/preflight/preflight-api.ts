@@ -25,6 +25,7 @@ export type PreflightStatus = {
     baseUrl: string | null
     baseUrlFromEnv?: boolean
     tokenConfigured: boolean
+    tokenRefusedReason?: 'plain-http'
   }
 }
 

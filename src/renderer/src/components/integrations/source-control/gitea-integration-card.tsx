@@ -243,6 +243,14 @@ export function GiteaIntegrationCard(): React.JSX.Element {
           {preflightNeedsServerUrl && status !== 'unavailable' ? (
             <GiteaTokenNeedsServerUrlNote />
           ) : null}
+          {statuses.giteaTokenRefusedReason === 'plain-http' ? (
+            <p role="alert" className="text-xs text-destructive">
+              {t(
+                'auto.components.settings.gitea.integration.card.tokenRefusedPlainHttp',
+                'Orca won’t send your Gitea token over http to a remote server. Use https.'
+              )}
+            </p>
+          ) : null}
           {credentialStatusKnown ? (
             <GiteaCardNote
               envManaged={envManaged}
