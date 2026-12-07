@@ -64,9 +64,11 @@ function Harness(): React.JSX.Element {
         showAlwaysOnHeaders
         isTabPinned={false}
         paneCount={2}
+        isSplit={false}
         activePaneId={1}
         panes={panes}
         paneTitles={{ 1: 'Build' }}
+        sessionRestoredBannerPaneIds={new Map()}
         paneTitleOverlayRects={{
           1: { left: 0, top: 0, width: 300 },
           2: { left: 300, top: 0, width: 300 }
