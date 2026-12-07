@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getGiteaAuthConfig,
   giteaApiBaseUrlForRepo,
+  giteaAuthHeadersForBaseUrl,
   setGiteaApiBaseUrlResolver
 } from './auth-config'
 import { getGiteaAuthStatus } from './client'
@@ -61,6 +62,47 @@ describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () 
       configured: false,
       baseUrl: null,
       baseUrlFromEnv: true
+    })
+  })
+
+  describe('env token transport', () => {
+    const headersFor = (savedUrl: string) => {
+      vi.stubEnv('ORCA_GITEA_TOKEN', 'fake-env-token')
+      vi.stubEnv('ORCA_GITEA_API_BASE_URL', '')
+      setGiteaApiBaseUrlResolver(() => savedUrl)
+      return giteaAuthHeadersForBaseUrl(`${savedUrl}/api/v1`)
+    }
+
+    it.each([
+      'https://git.example.com',
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://[::1]:3000'
+    ])('sends the env token to %s', (savedUrl) => {
+      expect(headersFor(savedUrl)).toEqual({ Authorization: 'token fake-env-token' })
+    })
+
+    it.each(['http://git.example.com', 'http://192.168.1.20:3000'])(
+      'never sends the env token to %s',
+      (savedUrl) => {
+        expect(headersFor(savedUrl)).toEqual({})
+      }
+    )
+
+    it('reports why the env token is not used for a plain-http remote server', async () => {
+      const fetchMock = vi.fn(async () => new Response('{}', { status: 401 }))
+      vi.stubGlobal('fetch', fetchMock)
+      vi.stubEnv('ORCA_GITEA_TOKEN', 'fake-env-token')
+      vi.stubEnv('ORCA_GITEA_API_BASE_URL', '')
+      setGiteaApiBaseUrlResolver(() => 'http://git.example.com')
+      await expect(getGiteaAuthStatus()).resolves.toMatchObject({
+        configured: false,
+        authenticated: false,
+        tokenConfigured: true,
+        tokenRefusedReason: 'plain-http'
+      })
+      expect(fetchMock).not.toHaveBeenCalled()
+      vi.unstubAllGlobals()
     })
   })
 

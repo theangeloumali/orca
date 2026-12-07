@@ -84,6 +84,15 @@ export function giteaApiBaseUrlForRepo(repo: {
     : repo.apiBaseUrl
 }
 
+// A token over plain http is readable on the network, so http is only for this machine.
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+export function isAllowedTokenTransport(url: URL): boolean {
+  return (
+    url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOSTNAMES.has(url.hostname))
+  )
+}
+
 // Require a configured Gitea server URL (ORCA_GITEA_API_BASE_URL or Settings) matching the request origin so untrusted remotes cannot harvest ORCA_GITEA_TOKEN.
 export function giteaAuthHeadersForBaseUrl(
   baseUrl: string,
@@ -95,8 +104,7 @@ export function giteaAuthHeadersForBaseUrl(
   try {
     const target = new URL(baseUrl)
     const configured = new URL(config.apiBaseUrl)
-    return (target.protocol === 'http:' || target.protocol === 'https:') &&
-      target.origin === configured.origin
+    return isAllowedTokenTransport(target) && target.origin === configured.origin
       ? { Authorization: `token ${config.token}` }
       : {}
   } catch {

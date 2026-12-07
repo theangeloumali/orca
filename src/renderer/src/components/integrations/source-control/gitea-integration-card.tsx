@@ -79,7 +79,6 @@ export function GiteaIntegrationCard(): React.JSX.Element {
   const currentConnection = connectionLoadFailed ? null : connection
   const credentialStatusKnown = currentConnection !== null
   const envManaged = currentConnection?.source === 'environment'
-  // An env token without ORCA_GITEA_API_BASE_URL is sent only to the Settings server URL.
   // An env token without ORCA_GITEA_API_BASE_URL is sent only to the Settings server URL. A web
   // client cannot read the connection, so it takes this from the host's preflight; a saved
   // credential always names its server, so no base URL there means the token is from the env.

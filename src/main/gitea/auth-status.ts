@@ -1,5 +1,5 @@
 import { requestJsonAtBase } from './api-request'
-import { getGiteaAuthConfig, type GiteaAuthConfig } from './auth-config'
+import { getGiteaAuthConfig, isAllowedTokenTransport, type GiteaAuthConfig } from './auth-config'
 import {
   getStoredGiteaCredentialError,
   getStoredGiteaMetadata,
@@ -19,6 +19,8 @@ export type GiteaAuthStatus = {
   baseUrl: string | null
   baseUrlFromEnv?: boolean
   tokenConfigured: boolean
+  /** An env token is withheld from a plain-http server that is not this machine. */
+  tokenRefusedReason?: 'plain-http'
 }
 
 async function environmentAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuthStatus> {
@@ -31,6 +33,16 @@ async function environmentAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuth
       account: null,
       baseUrl: null,
       tokenConfigured
+    }
+  }
+  if (config.token && !isAllowedTokenTransport(new URL(config.apiBaseUrl))) {
+    return {
+      configured: false,
+      authenticated: false,
+      account: null,
+      baseUrl: config.apiBaseUrl,
+      tokenConfigured,
+      tokenRefusedReason: 'plain-http'
     }
   }
   if (!config.token) {
