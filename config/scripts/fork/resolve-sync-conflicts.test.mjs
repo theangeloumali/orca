@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 // The resolver is a bash script; hosts without bash (Windows) skip the suite.
 const hasBash = spawnSync('bash', ['--version']).status === 0
@@ -16,11 +16,19 @@ let repo
 let pruneLog
 let runtimeLog
 
+// Fixture identity and an empty HOME keep the runner's and developer's git config out of the temp repos.
+const fixtureHome = mkdtempSync(path.join(tmpdir(), 'resolve-sync-home-'))
 const gitEnv = {
   ...process.env,
+  HOME: fixtureHome,
+  GIT_AUTHOR_NAME: 'fixture',
+  GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+  GIT_COMMITTER_NAME: 'fixture',
+  GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
   GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_CONFIG_SYSTEM: '/dev/null'
 }
+afterAll(() => rmSync(fixtureHome, { recursive: true, force: true }))
 const git = (...args) =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
     cwd: repo,
