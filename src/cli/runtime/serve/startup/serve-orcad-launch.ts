@@ -18,10 +18,7 @@ import {
   orcadServeArgs,
   type ServeOrcaAppArgs
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-serve-argv'
-import {
-  ORCA_SERVE_APPIMAGE_ENV,
-  ORCA_SERVE_DESKTOP_PROFILE_ENV
-} from '../../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { ORCA_SERVE_APPIMAGE_ENV } from '../../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { SPEECH_RECOGNIZER_DIR_ENV } from '../../../../shared/speech/native-recognizer/speech-recognizer-package'
 import {
   ORCA_SERVE_CANDIDATE_TXN_ENV,
@@ -106,8 +103,6 @@ export function orcadServeProcessSpec(
     // Always set: a value inherited from an Orca terminal would name another install's copy.
     [SPEECH_RECOGNIZER_DIR_ENV]: speechRecognizerDir ?? '',
     [ORCA_SERVE_APPIMAGE_ENV]: appImagePath ?? '',
-    // Shares the desktop's profile, so it must ask like the desktop, never grant on its own.
-    [ORCA_SERVE_DESKTOP_PROFILE_ENV]: '1',
     // orcad is built without the define; this is how it knows it belongs to Orca Dev.
     [ORCA_FORK_DEV_APP_ENV]: IS_ORCA_DEV_APP ? '1' : '',
     // A service manager restarts this server, so it must not run terminals that die with it.
