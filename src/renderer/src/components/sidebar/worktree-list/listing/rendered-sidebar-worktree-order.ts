@@ -47,7 +47,7 @@ import { getEmptyProjectPlaceholderRepoIds } from '../../../../../../shared/side
 import { readHiddenVmCheckouts } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
 import { resolveWorkspaceGroupBy } from '../../../../../../shared/workspace-view/workspace-view-options'
-import { usesHostScopedCollapse } from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
+import { hasHostScopedCollapse } from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
 import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 import { getSidebarProjectGrouping } from './sidebar-project-grouping'
 import { selectFilterScopedSavedCollapse } from './filter-scoped-collapse'
@@ -152,8 +152,11 @@ export function computeRenderedSidebarRows(
   })
 
   // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
-  const hostScoped =
-    usesHostScopedCollapse({ ...state, groupBy }) || state.showWorkspaceHostSections
+  const hostScoped = hasHostScopedCollapse({
+    ...state,
+    groupBy,
+    showHostSections: state.showWorkspaceHostSections
+  })
   // Same collapse flow as the mounted list, so shortcuts never target a row it hides.
   return hostScoped
     ? renderSidebarFeedRows(

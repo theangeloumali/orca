@@ -18,6 +18,21 @@ export function usesHostScopedCollapse(view: {
   return view.groupBy === 'host' || visible?.length === 1
 }
 
+/** Collapse is host-scoped wherever host sections can draw: any host filter, Machines, or Group by Host. */
+export function hasHostScopedCollapse(view: {
+  groupBy: WorktreeGroupBy
+  workspaceHostScope: string
+  visibleWorkspaceHostIds: readonly string[] | null
+  showHostSections?: boolean
+}): boolean {
+  return (
+    view.showHostSections === true ||
+    view.workspaceHostScope !== ALL_EXECUTION_HOSTS_SCOPE ||
+    view.visibleWorkspaceHostIds !== null ||
+    usesHostScopedCollapse(view)
+  )
+}
+
 export function isHostLaneSectionKey(key: string): boolean {
   return (
     key === PINNED_GROUP_KEY ||

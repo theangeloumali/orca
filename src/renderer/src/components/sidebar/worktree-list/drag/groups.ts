@@ -31,6 +31,7 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
     }
     if (row.type === 'host-header') {
       hostHeaderKey = row.key
+      currentIds = null
       continue
     }
     if (
@@ -75,7 +76,7 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
     }
     if (!currentIds) {
       currentIds = []
-      groups.push({ key: currentKey, worktreeIds: currentIds })
+      groups.push({ key: hostScopedDragKey(currentKey, hostHeaderKey), worktreeIds: currentIds })
     }
     currentIds.push(worktreeKey)
   }

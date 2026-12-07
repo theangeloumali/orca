@@ -25,8 +25,8 @@ import { getLogicalRepoOrderRankById } from '../../../../../../shared/sidebar-li
 import { useEmptyProjectPlaceholderRepoIds } from './use-empty-project-placeholders'
 import {
   deferHostSectionCollapse,
-  scopeHostSectionCollapse,
-  usesHostScopedCollapse
+  hasHostScopedCollapse,
+  scopeHostSectionCollapse
 } from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
 import { addHostSectionRows } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 import { shouldDeferProjectGroupCollapse } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
@@ -87,7 +87,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
 
   const groupByHost = args.groupBy === 'host'
   // Machine sections draw per-host lanes, so lane collapse is per host there too.
-  const hostScopedGroups = showMachineSections || usesHostScopedCollapse(args)
+  const hostScopedGroups = hasHostScopedCollapse({ ...args, showHostSections: showMachineSections })
   const pinnedDisplayPolicy = getSectionPinnedDisplayPolicy(args.pinnedDisplayPolicy, args.groupBy)
   // Same-id registrations on two hosts: each row and project header needs its own host's.
   const repoOfWorktree = useMemo(() => createHostScopedRepoOf(repos, repoMap), [repos, repoMap])

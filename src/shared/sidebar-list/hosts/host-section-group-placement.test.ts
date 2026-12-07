@@ -1,8 +1,10 @@
+import { hasHostScopedCollapse } from './host-section-collapse'
 import { describe, expect, it } from 'vitest'
 import type { ProjectGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'
 import type { Worktree } from '../../worktree/types'
 import { renderSidebarFeedRows } from '../feed/sidebar-feed-render-rows'
+import type { SidebarFeedView } from '../feed/sidebar-feed-rows'
 import { planSidebarRows } from '../sidebar-row-plan'
 
 const repo = (id: string, extra: Partial<Repo> = {}): Repo => ({
@@ -71,19 +73,23 @@ function hostSectionRows(repos: Repo[], worktrees: Worktree[], projectGroups: Pr
     pinnedDisplayPolicy: 'single-location',
     filterRepoIds: []
   })
+  const view: Pick<SidebarFeedView, 'groupBy' | 'workspaceHostScope' | 'visibleWorkspaceHostIds'> =
+    {
+      groupBy: 'repo',
+      workspaceHostScope: 'all',
+      visibleWorkspaceHostIds: ['local', 'ssh:box']
+    }
   const { sectionRows } = renderSidebarFeedRows(
     {
       plan,
-      hostScoped: true,
+      hostScoped: hasHostScopedCollapse(view),
       orderedHostOptions: [
         { id: 'local', kind: 'local', label: 'local', detail: '', health: 'local' },
         { id: 'ssh:box', kind: 'ssh', label: 'box', detail: '', health: 'available' }
       ]
     },
     {
-      groupBy: 'repo',
-      workspaceHostScope: 'all',
-      visibleWorkspaceHostIds: ['local', 'ssh:box'],
+      ...view,
       defaultHostId: 'local',
       localHostLabel: 'local'
     },

@@ -35,7 +35,7 @@ import type { Row } from '../row-types'
 import { getSectionGroupBy, getSectionPinnedDisplayPolicy } from '../row-types'
 import type { SidebarFeedWindowExtras } from '../sidebar-feed-extras'
 import type { SidebarFeedDomains } from './sidebar-feed-domains'
-import { usesHostScopedCollapse } from '../hosts/host-section-collapse'
+import { hasHostScopedCollapse } from '../hosts/host-section-collapse'
 import { planSidebarRows } from '../sidebar-row-plan'
 import type { FeedLineagePolicy } from './sidebar-feed-lineage-parents'
 import {
@@ -234,7 +234,7 @@ export function planSidebarFeedRows(
       hostOptions,
       normalizeExecutionHostOrder(view.workspaceHostOrder ?? domains.desktop?.workspaceHostOrder)
     ),
-    hostScoped: view.showHostSections === true || usesHostScopedCollapse(view)
+    hostScoped: hasHostScopedCollapse(view)
   }
 }
 
