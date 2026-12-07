@@ -46,7 +46,7 @@ export function getWorktreeDragUnitGroups(
     }
     if (row.type === 'header') {
       folderChildUnit = null
-      current = { key: row.key, units: [] }
+      current = { key: hostScopedDragKey(row.key, hostHeaderKey), units: [] }
       groups.push({
         key: current.key,
         units: current.units,
