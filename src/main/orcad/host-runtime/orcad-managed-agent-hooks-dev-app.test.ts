@@ -39,12 +39,7 @@ async function startHooks(devApp: boolean): Promise<void> {
   const { startOrcadManagedAgentHooks } = await import('./orcad-managed-agent-hooks')
   const settings = getDefaultSettings('/home')
   startOrcadManagedAgentHooks(
-    {
-      profileBornThisLoad: false,
-      getSettings: () => settings,
-      updateSettings: () => settings,
-      onSettingsChanged: () => () => {}
-    },
+    { getSettings: () => settings, onSettingsChanged: () => () => {} },
     () => {},
     () => {}
   ).readinessPublished()
