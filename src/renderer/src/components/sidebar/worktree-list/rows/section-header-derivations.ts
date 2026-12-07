@@ -19,6 +19,19 @@ export function getRootProjectHeaderCount(
   )
 }
 
+/** Drag-bucket lookups for a project-group header; undefined when the header is not draggable. */
+export function getProjectGroupHeaderDragLookup(
+  headerDrag: SectionHeaderRowContext['headerDrag'],
+  groupId: string | undefined
+): { index: number | undefined; bucketKey: string | undefined } {
+  return groupId === undefined
+    ? { index: undefined, bucketKey: undefined }
+    : {
+        index: headerDrag.projectGroupHeaderIndexByGroupId.get(groupId),
+        bucketKey: headerDrag.projectGroupHeaderBucketByGroupId.get(groupId)
+      }
+}
+
 /** The scanned-folder group a project-group header stands for, if it has a parent path. */
 export function getFolderBackedProjectGroup(
   row: GroupHeaderRow,

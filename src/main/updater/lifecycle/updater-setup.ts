@@ -74,6 +74,7 @@ export class UpdaterSetup extends UpdaterForkHooks {
   applyAutomaticUpdatesSetting(): void {
     if (!this.areBackgroundUpdateChecksEnabled()) {
       this.clearAutomaticUpdateTimers()
+      this.cancelInFlightBackgroundUpdateCheck()
       return
     }
     if (this.autoUpdaterInitialized) {

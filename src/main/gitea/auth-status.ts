@@ -17,6 +17,7 @@ export type GiteaAuthStatus = {
   authenticated: boolean
   account: string | null
   baseUrl: string | null
+  baseUrlFromEnv?: boolean
   tokenConfigured: boolean
 }
 
@@ -82,7 +83,7 @@ async function storedAuthStatus(): Promise<GiteaAuthStatus> {
   }
 }
 
-export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
+async function resolveGiteaAuthStatus(): Promise<GiteaAuthStatus> {
   // getGiteaAuthConfig adds the Settings server URL, which an env token may pair with.
   if (hasEnvGiteaAuth(getEnvGiteaAuthConfig())) {
     return environmentAuthStatus(getGiteaAuthConfig())
@@ -91,4 +92,10 @@ export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
   const settings = getGiteaAuthConfig()
   // A Settings server URL with no saved token still reports whether the server answers.
   return stored.configured || !settings.apiBaseUrl ? stored : environmentAuthStatus(settings)
+}
+
+export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
+  const status = await resolveGiteaAuthStatus()
+  // Lets Settings show that ORCA_GITEA_API_BASE_URL overrides the saved server URL.
+  return { ...status, baseUrlFromEnv: getGiteaAuthConfig().apiBaseUrlFromEnv === true }
 }

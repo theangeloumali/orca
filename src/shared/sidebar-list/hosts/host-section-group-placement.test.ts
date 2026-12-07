@@ -81,6 +81,7 @@ function hostSectionRows(repos: Repo[], worktrees: Worktree[], projectGroups: Pr
       ]
     },
     {
+      groupBy: 'repo',
       workspaceHostScope: 'all',
       visibleWorkspaceHostIds: ['local', 'ssh:box'],
       defaultHostId: 'local',

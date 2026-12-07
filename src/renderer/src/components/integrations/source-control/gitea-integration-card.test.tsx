@@ -14,9 +14,11 @@ vi.mock('./source-control-preflight-card-status', () => ({
       giteaStatus: preflight.giteaStatus,
       giteaAccount: null,
       giteaBaseUrl: preflight.giteaBaseUrl,
-      giteaTokenConfigured: preflight.giteaTokenConfigured
+      giteaTokenConfigured: preflight.giteaTokenConfigured,
+      giteaBaseUrlFromEnv: false
     },
     unavailable: false,
+    host: { target: { kind: 'local' } },
     refresh: () => {}
   })
 }))

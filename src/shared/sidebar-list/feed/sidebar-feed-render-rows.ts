@@ -1,4 +1,4 @@
-import { mayDrawHostSections } from '../hosts/host-filtering'
+import { shouldDeferProjectGroupCollapse } from '../hosts/host-filtering'
 import { deferHostSectionCollapse, scopeHostSectionCollapse } from '../hosts/host-section-collapse'
 import { addHostSectionRows } from '../hosts/host-section-rows'
 import type { SidebarFeedPlan, SidebarFeedRows, SidebarFeedView } from './sidebar-feed-rows'
@@ -8,6 +8,7 @@ export function renderSidebarFeedRows(
   planned: Pick<SidebarFeedPlan, 'plan' | 'orderedHostOptions' | 'hostScoped'>,
   view: Pick<
     SidebarFeedView,
+    | 'groupBy'
     | 'workspaceHostScope'
     | 'visibleWorkspaceHostIds'
     | 'defaultHostId'
@@ -18,10 +19,16 @@ export function renderSidebarFeedRows(
   forceCollapseHosts = false
 ): Pick<SidebarFeedRows, 'rows' | 'sectionRows'> {
   const collapsed = new Set(collapsedGroups)
-  const sectionsMayDraw = mayDrawHostSections({ ...view, hostOptions: planned.orderedHostOptions })
-  const rows = planned.plan.render(
-    planned.hostScoped ? deferHostSectionCollapse(collapsed, sectionsMayDraw) : collapsed
-  )
+  const groupByHost = view.groupBy === 'host'
+  const defersProjectGroups = shouldDeferProjectGroupCollapse({
+    ...view,
+    groupByHost,
+    hostOptions: planned.orderedHostOptions
+  })
+  const rowCollapsed = planned.hostScoped
+    ? deferHostSectionCollapse(collapsed, defersProjectGroups)
+    : collapsed
+  const rows = planned.plan.render(rowCollapsed)
   const sectioned = addHostSectionRows({
     rows,
     hostOptions: planned.orderedHostOptions,
@@ -33,7 +40,9 @@ export function renderSidebarFeedRows(
     forceCollapseHosts,
     preferProjectGrouping: true,
     showHostSections: view.showHostSections,
-    getProjectGroupHostIds: planned.plan.getProjectGroupHostIds
+    getProjectGroupHostIds: planned.plan.getProjectGroupHostIds,
+    groupByHost,
+    hostWorkspaceCounts: groupByHost ? planned.plan.hostWorkspaceCounts(rowCollapsed) : undefined
   })
   const sectionRows = planned.hostScoped
     ? scopeHostSectionCollapse({ rows: sectioned, plannedRows: rows, collapsedGroups: collapsed })

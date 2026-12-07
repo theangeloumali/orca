@@ -30,9 +30,16 @@ function desktopGiteaApi(): Window['api']['gitea'] | null {
 
 export function GiteaIntegrationCard(): React.JSX.Element {
   const t = useTranslate()
-  const { statuses, unavailable, refresh } = usePreflightCardStatuses('gitea')
+  const { statuses, unavailable, host, refresh } = usePreflightCardStatuses('gitea')
   const status = unavailable ? 'unavailable' : statuses.giteaStatus
   const configured = status === 'configured'
+  const target = host?.target ?? null
+  // Remount the form per host so a draft never carries over to another host's URL.
+  const hostKey = !target
+    ? 'pending'
+    : target.kind === 'environment'
+      ? `environment:${target.environmentId}`
+      : 'local'
   const mountedRef = useMountedRef()
   const subordinateRowClass = useIntegrationSubordinateRowClass('flex items-center gap-3')
   const [connection, setConnection] = useState<GiteaConnectionStatus | null>(null)
@@ -246,7 +253,12 @@ export function GiteaIntegrationCard(): React.JSX.Element {
           ) : null}
           {/* A saved credential or an env base URL names the server, so the Settings URL would be ignored. */}
           {status !== 'unavailable' && !storedCredential && (!envManaged || envNeedsServerUrl) ? (
-            <GiteaServerUrlForm onSaved={reloadCardState} />
+            <GiteaServerUrlForm
+              key={hostKey}
+              target={target}
+              envOverrideActive={statuses.giteaBaseUrlFromEnv}
+              onSaved={reloadCardState}
+            />
           ) : null}
           <div className="flex items-center gap-2">
             {!configured ? (
