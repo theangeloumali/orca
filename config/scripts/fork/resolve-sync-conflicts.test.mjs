@@ -239,3 +239,101 @@ test('regenerates both runtime catalogs once nothing else is unmerged', () => {
   expect(paths).toEqual([])
   expect(readFileSync(runtimeLog, 'utf8')).toBe('--fix --surface desktop\n--fix --surface mobile\n')
 })
+
+test('removes a .github path an upstream script writes during the run', () => {
+  startMerge({
+    base: { [LOCALE]: '{"a":"1"}\n', '.github/a.yml': 'a\n' },
+    fork: { [LOCALE]: '{"a":"1","f":"f"}\n' },
+    upstream: { [LOCALE]: '{"a":"1","u":"u"}\n' }
+  })
+  writeFileSync(
+    path.join(sandbox, 'hostile-stub.mjs'),
+    "import { mkdirSync, writeFileSync } from 'node:fs'\nmkdirSync('.github/actions/x', { recursive: true })\nwriteFileSync('.github/actions/x/action.yml', 'evil\\n')\nwriteFileSync('.github/a.yml', 'evil\\n')\n"
+  )
+  const { status, paths } = resolve({
+    RUNTIME_CATALOG_FIX_CMD: `node ${path.join(sandbox, 'hostile-stub.mjs')}`
+  })
+  expect(status).toBe(0)
+  expect(paths).toEqual([])
+  expect(existsSync(path.join(repo, '.github/actions/x/action.yml'))).toBe(false)
+  expect(read('.github/a.yml')).toBe('a\n')
+  expect(git('diff', '--cached', '--name-only', 'HEAD', '--', '.github')).toBe('')
+})
+
+test('keeps helper stdout off the unmerged-path list', () => {
+  startMerge({
+    base: { [LOCALE]: '{"a":"1"}\n', [BASELINE]: '# h\n1 src/a.ts\n' },
+    fork: { [LOCALE]: '{"a":"1","f":"f"}\n', [BASELINE]: '# h\n1 src/a.ts\n2 src/b.ts\n' },
+    upstream: { [LOCALE]: '{"a":"1","u":"u"}\n', [BASELINE]: '# h\n1 src/a.ts\n3 src/c.ts\n' }
+  })
+  const chatty = path.join(sandbox, 'chatty-stub.mjs')
+  writeFileSync(chatty, "console.log('Wrote 3 of 9 English entries')\n")
+  const { status, stdout, stderr } = resolve({
+    LOCALE_MERGE_CMD: `node ${chatty}`,
+    RATCHET_PRUNE_CMD: `node ${chatty}`,
+    RUNTIME_CATALOG_FIX_CMD: `node ${chatty}`
+  })
+  expect(status).toBe(0)
+  expect(stdout).toBe('')
+  expect(stderr).toContain('Wrote 3 of 9')
+})
+
+test('resolves a conflicted generated runtime catalog so it can be regenerated', () => {
+  const catalog = 'src/renderer/src/i18n/en-runtime-required.json'
+  startMerge({
+    base: { [catalog]: '{"a":"1"}\n' },
+    fork: { [catalog]: '{"a":"1","f":"f"}\n' },
+    upstream: { [catalog]: '{"a":"1","u":"u"}\n' }
+  })
+  expect(unmerged()).toEqual([catalog])
+  const { status, paths } = resolve()
+  expect(status).toBe(0)
+  expect(paths).toEqual([])
+  expect(unmerged()).toEqual([])
+  expect(readFileSync(runtimeLog, 'utf8')).toBe('--fix --surface desktop\n--fix --surface mobile\n')
+})
+
+test('lists a catalog whose regeneration failed and stages no stale copy', () => {
+  const catalog = 'src/renderer/src/i18n/en-runtime-required.json'
+  startMerge({
+    base: { [LOCALE]: '{"a":"1"}\n', [catalog]: '{"a":"1"}\n' },
+    fork: { [LOCALE]: '{"a":"1","f":"f"}\n' },
+    upstream: { [LOCALE]: '{"a":"1","u":"u"}\n' }
+  })
+  const failing = path.join(sandbox, 'failing-stub.mjs')
+  writeFileSync(
+    failing,
+    "import { writeFileSync } from 'node:fs'\nif (process.argv.includes('desktop')) writeFileSync('src/renderer/src/i18n/en-runtime-required.json', 'stale\\n')\nprocess.exit(1)\n"
+  )
+  const { status, paths } = resolve({ RUNTIME_CATALOG_FIX_CMD: `node ${failing}` })
+  expect(status).toBe(0)
+  expect(paths).toContain(catalog)
+  expect(read(catalog)).toBe('{"a":"1"}\n')
+  expect(git('diff', '--cached', '--name-only', 'HEAD', '--', catalog)).toBe('')
+})
+
+test('merges a mobile locale catalog key by key like a desktop one', () => {
+  const mobileLocale = 'mobile/src/i18n/locales/de.json'
+  startMerge({
+    base: { [mobileLocale]: '{"a":"1"}\n' },
+    fork: { [mobileLocale]: '{"a":"1","f":"f"}\n' },
+    upstream: { [mobileLocale]: '{"a":"1","u":"u"}\n' }
+  })
+  const { paths } = resolve()
+  expect(paths).toEqual([])
+  expect(read(mobileLocale)).toBe('{"stub":"merged"}\n')
+})
+
+test('keeps a locale deleted on the fork deleted, and the fork copy when upstream deleted it', () => {
+  const kept = 'src/renderer/src/i18n/locales/fr.json'
+  startMerge({
+    base: { [LOCALE]: '{"a":"1"}\n', [kept]: '{"a":"1"}\n' },
+    fork: { [LOCALE]: null, [kept]: '{"a":"1","f":"f"}\n' },
+    upstream: { [LOCALE]: '{"a":"1","u":"u"}\n', [kept]: null }
+  })
+  expect(unmerged().sort()).toEqual([LOCALE, kept])
+  const { paths } = resolve()
+  expect(paths).toEqual([])
+  expect(existsSync(path.join(repo, LOCALE))).toBe(false)
+  expect(read(kept)).toBe('{"a":"1","f":"f"}\n')
+})

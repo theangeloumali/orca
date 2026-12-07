@@ -55,6 +55,16 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
+      # The resolver runs the ratchet and catalog scripts, which import repo dependencies.
+      # No install script may run here: the job is read-only but still holds a token.
+      - uses: pnpm/setup@v2
+        with:
+          install: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+      - name: Install dependencies without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Merge upstream main
         id: merge
         shell: bash
@@ -177,6 +187,11 @@ jobs:
         id: push
         run: |
           git fetch merged.bundle HEAD:refs/heads/merged
+          # The sync never changes .github, and upstream scripts ran in the merge job; refuse otherwise.
+          if ! git diff --quiet origin/main merged -- .github; then
+            echo "::error::sync merge changed .github: $(git diff --name-only origin/main merged -- .github | tr '\n' ' ')"
+            exit 1
+          fi
           git push origin merged:main
           echo "sha=$(git rev-parse merged)" >>"$GITHUB_OUTPUT"
 
@@ -197,7 +212,7 @@ jobs:
         run: |
           if [ "$CONFLICT" = "true" ]; then
             title="Upstream sync conflict $(date -u +%F)"
-            files="$(printf '%s\n' "$CONFLICT_FILES" | sed 's/^/- /')"
+            files="$(printf '%s\n' "$CONFLICT_FILES" | sed 's/^/    /')"
             body="$(printf '%s\n\n%s\n\n%s' \
               "Merging $UPSTREAM_REPO main into main conflicts in code the sync cannot resolve. Resolve locally with git fetch upstream && git merge upstream/main, then push. Nothing was published. Conflicting files:" \
               "$files" "Run: $RUN_URL")"
