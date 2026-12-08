@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { WorktreeTitleInlineRename } from './WorktreeTitleInlineRename'
+
+// The editor is lazy-loaded; warm it so the 1s findByRole never races a cold import.
+beforeAll(() => import('./WorktreeTitleInlineRenameEditor'))
 
 // Like a card that draws the title elsewhere while renaming, it unmounts the editor when editing ends.
 function Card({ onRename }: { onRename: (name: string) => void }): React.JSX.Element {
