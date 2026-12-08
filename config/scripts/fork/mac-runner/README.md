@@ -15,14 +15,18 @@ Install also removes the old `m5-orca-fork` runner and ~/actions-runner-orca. Lo
 
 ## How it works
 
-- `jit-minter.sh` (your LaunchAgent) mints a one-job JIT runner config with your gh login, builds it in a private 0700 dir, and moves it to /usr/local/var/orca-ci/inbox/jitconfig-<epoch> (you own the inbox; orca-ci can only read it). The minter deletes the config once an orca-ci listener is running, drops one older than 2 minutes, and mints only when the inbox is empty and no listener runs. The loop keeps its own record of used configs.
-- `ci-runner-loop.sh` (LaunchDaemon as orca-ci, run from a root-owned copy) reads and deletes the config, runs one job, wipes _work, old _diag and TMPDIR, then waits for the next config.
+- `jit-minter.sh` (your LaunchAgent) mints a one-job JIT runner config with your gh login, builds it in a private 0700 dir, and moves it to /usr/local/var/orca-ci/inbox/jitconfig-<epoch> (you own the inbox, mode 0700; orca-ci has no access to it). The minter deletes the config once an orca-ci listener is running, drops one older than 2 minutes, and mints only when the inbox is empty and no listener runs. The loop keeps its own record of used configs.
+- `ci-runner-loop.sh` (LaunchDaemon, runs as root from a root-owned copy) reads the config, extracts a fresh runner into /Users/orca-ci/runner, starts the job as orca-ci with `sudo -u orca-ci env -i`, then purges everything orca-ci owns and waits for the next config.
 - The workflow targets `[self-hosted, orca-fork-mac]`; Rust is installed per job under RUNNER_TEMP.
 
 ## Threat model
 
-- Upstream code and install scripts run as orca-ci: a standard user with no password, no admin group, and no access to your home, gh token, ssh keys or keychain.
-- One job cannot affect the next: the loop kills every orca-ci process, deletes the runner tree, TMPDIR, dotfiles, Library and caches, then extracts a fresh runner from a root-owned archive after re-checking its SHA-256.
-- No privileged user touches a path orca-ci controls. /usr/local/var/orca-ci is root-owned; the inbox is yours (group orca-ci-drop, mode 750); orca-ci owns nothing in it. Setup refuses symlinks on every path it uses and never chowns or chmods inside /Users/orca-ci. The minter never reads a file orca-ci can write.
-- The JIT config reaches the runner through ACTIONS_RUNNER_INPUT_JITCONFIG, not argv; it registers one runner for one job.
+- Upstream code and install scripts run as orca-ci: a standard user with no password, no admin group, and its own primary group (not staff). Setup adds an ACL deny for orca-ci (list, search, readattr, readextattr, readsecurity) to your home and to every mounted volume, leaving all other permissions alone, then proves `sudo -u orca-ci test -r ~/.zshrc` and `ls ~` fail or aborts. Uninstall removes the entries. Cron and at are denied through cron.deny and at.deny.
+- One job cannot affect the next: after it, root boots out the user and gui sessions, runs `pkill -9 -u orca-ci` until nothing is left, removes its crontab, at jobs, /private/tmp, /private/var/tmp, /Users/Shared and /var/folders files, wipes the home, then extracts a fresh runner from a root-owned archive after re-checking its SHA-256. Root touches orca-ci paths only while no orca-ci process exists.
+- No privileged user touches a path orca-ci controls. /usr/local/var/orca-ci is root-owned; the inbox is yours (group wheel, mode 0700); orca-ci owns nothing in it. Setup refuses symlinks on every path it uses and never chowns or chmods inside /Users/orca-ci. The minter never reads a file orca-ci can write.
+- The JIT config reaches the runner on stdin and is exported only inside the orca-ci shell, never in argv; it registers one runner for one job.
 - Residual risk: a job can still use CPU and network and read world-readable files, and a kernel or sandbox escape defeats all of this. Fork PRs from outsiders need approval first.
+
+## Optional: a scoped token for the minter
+
+A fine-grained PAT limited to this repo with Administration: write can replace your gh login. Store it with `security add-generic-password -a "$USER" -s orca-jit-minter -w`, and add `GH_TOKEN` to the agent plist's EnvironmentVariables, filled from `security find-generic-password -s orca-jit-minter -w` by a small wrapper before it runs the minter.

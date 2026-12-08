@@ -9,7 +9,6 @@ INBOX="${ORCA_CI_INBOX:-$DROP_ROOT/inbox}"
 CONFIG_STALE_SECONDS=120
 CONFIG_NAME_PATTERN='^jitconfig-[0-9]+$'
 RUNNER_USER="${ORCA_CI_USER:-orca-ci}"
-DROP_GROUP="${ORCA_CI_DROP_GROUP:-orca-ci-drop}"
 STATE_FILE="${ORCA_JIT_STATE:-$HOME/.local/state/orca-ci/last-mint}"
 NAME_PREFIX="m5-orca-ci-"
 POLL_SECONDS=20
@@ -19,10 +18,18 @@ MAX_BACKOFF_SECONDS=300
 
 log() { printf '%s jit-minter: %s\n' "$(date -u +%FT%TZ)" "$*"; }
 
-# Default labels are not documented as automatic for JIT runners, so they are listed explicitly.
+# Only the custom label is requested first; the API's default labels (self-hosted, OS, arch) are checked in the response.
+LABELS_MINIMAL='["orca-fork-mac"]'
+LABELS_FULL='["self-hosted", "macOS", "ARM64", "orca-fork-mac"]'
+
 mint_request_body() {
-  jq -n --arg name "$1" \
-    '{name: $name, runner_group_id: 1, labels: ["self-hosted", "macOS", "ARM64", "orca-fork-mac"], work_folder: "_work"}'
+  jq -n --arg name "$1" --argjson labels "${2:-$LABELS_MINIMAL}" \
+    '{name: $name, runner_group_id: 1, labels: $labels, work_folder: "_work"}'
+}
+
+request_jitconfig() { # request_jitconfig <name> <labels json> <response file>
+  mint_request_body "$1" "$2" | gh api -X POST "repos/$REPO/actions/runners/generate-jitconfig" --input - >"$3" 2>"$3.err" \
+    && [ -s "$3" ]
 }
 
 listener_running() { pgrep -u "$RUNNER_USER" -f Runner.Listener >/dev/null 2>&1; }
@@ -57,24 +64,31 @@ mint_due() {
   [ $(($(date +%s) - last)) -ge "$MINT_GRACE_SECONDS" ]
 }
 
-# The config is a credential: it goes straight from gh into a private file, never into a variable, log or argv.
-# Built in a 0700 dir in the admin home, then moved into the inbox, which orca-ci cannot write: no path it controls is touched.
+# The config is a credential: it stays in a private file, never in a variable, log or argv.
+# Built in a 0700 dir in the admin home, then moved into the inbox, which orca-ci cannot reach at all.
 mint_runner() {
-  local now name stage file errfile
+  local now name stage file response
   now="$(date +%s)"
   name="$NAME_PREFIX$now"
   mkdir -p "$(dirname "$STATE_FILE")"
   stage="$(mktemp -d "$(dirname "$STATE_FILE")/stage.XXXXXX")"
   file="$stage/jitconfig-$now"
-  errfile="$stage/err"
-  if ! mint_request_body "$name" | gh api -X POST "repos/$REPO/actions/runners/generate-jitconfig" \
-    --input - --jq .encoded_jit_config >"$file" 2>"$errfile" || [ ! -s "$file" ]; then
-    log "generate-jitconfig failed: $(head -c 300 "$errfile")"
+  response="$stage/response.json"
+  if ! request_jitconfig "$name" "$LABELS_MINIMAL" "$response"; then
+    log "generate-jitconfig failed: $(head -c 300 "$response.err")"
     rm -rf "$stage"
     return 1
   fi
-  if ! chmod 640 "$file" || ! chgrp "$DROP_GROUP" "$file"; then
-    log "could not set mode and group on the config"
+  if ! jq -e '.runner.labels | map(.name) | index("self-hosted")' "$response" >/dev/null 2>&1; then
+    gh api -X DELETE "repos/$REPO/actions/runners/$(jq -r .runner.id "$response")" >/dev/null 2>&1 || true
+    if ! request_jitconfig "$name" "$LABELS_FULL" "$response"; then
+      log "generate-jitconfig failed: $(head -c 300 "$response.err")"
+      rm -rf "$stage"
+      return 1
+    fi
+  fi
+  if ! jq -r .encoded_jit_config "$response" >"$file" || [ ! -s "$file" ] || ! chmod 600 "$file"; then
+    log "the response held no usable config"
     rm -rf "$stage"
     return 1
   fi

@@ -7,7 +7,10 @@ set -euo pipefail
 CI_USER=orca-ci
 CI_HOME="/Users/$CI_USER"
 REPO="${ORCA_CI_REPO:-theangeloumali/orca}"
-DROP_GROUP=orca-ci-drop
+LEGACY_DROP_GROUP=orca-ci-drop
+ACL_RIGHTS="list,search,readattr,readextattr,readsecurity"
+CRON_DENY_FILES="/usr/lib/cron/cron.deny /var/at/at.deny"
+DIAG_DIR=/var/log/orca-ci-diag
 DAEMON_LABEL=com.orca.ci-runner
 AGENT_LABEL=com.orca.jit-minter
 DAEMON_PLIST="/Library/LaunchDaemons/$DAEMON_LABEL.plist"
@@ -77,6 +80,15 @@ free_uid() {
   die "no free uid in 450-499"
 }
 
+# staff can read the admin's home, so orca-ci gets a primary group of its own.
+ci_gid() { dscl . -read "/Groups/$CI_USER" PrimaryGroupID | awk '{print $2}'; }
+
+step_ci_group() {
+  if ! dseditgroup -o read "$CI_USER" >/dev/null 2>&1; then
+    if need "create group $CI_USER (primary group of $CI_USER)"; then dseditgroup -o create -r "Orca CI runner" "$CI_USER"; fi
+  fi
+}
+
 step_user() {
   if ! user_exists; then
     if need "create hidden standard user $CI_USER (disabled password, not admin)"; then
@@ -86,44 +98,86 @@ step_user() {
       dscl . -create "/Users/$CI_USER" UserShell /usr/bin/false
       dscl . -create "/Users/$CI_USER" RealName "Orca CI runner"
       dscl . -create "/Users/$CI_USER" UniqueID "$uid"
-      dscl . -create "/Users/$CI_USER" PrimaryGroupID 20
+      dscl . -create "/Users/$CI_USER" PrimaryGroupID "$(ci_gid)"
       dscl . -create "/Users/$CI_USER" NFSHomeDirectory "$CI_HOME"
       dscl . -create "/Users/$CI_USER" Password '*' # no password exists, so nothing can log in as this user
       dscl . -create "/Users/$CI_USER" IsHidden 1
     fi
   else
     say "ok: user $CI_USER exists"
+    if [ "$(dscl . -read "/Users/$CI_USER" PrimaryGroupID | awk '{print $2}')" = 20 ]; then
+      if need "move $CI_USER out of staff into its own primary group"; then dscl . -create "/Users/$CI_USER" PrimaryGroupID "$(ci_gid)"; fi
+    fi
     if dseditgroup -o checkmember -m "$CI_USER" admin 2>/dev/null | grep -q '^yes'; then
       die "$CI_USER is in the admin group; run --uninstall and set up again"
     fi
   fi
 }
 
-# The inbox is owned by the admin user and shared with orca-ci through this group, so orca-ci can never create files there as the admin.
+# The daemon runs as root and reads the inbox itself, so orca-ci needs no group access to it.
 step_drop_group() {
-  if ! dseditgroup -o read "$DROP_GROUP" >/dev/null 2>&1; then
-    if need "create group $DROP_GROUP"; then dseditgroup -o create -r "Orca CI drop" "$DROP_GROUP"; fi
+  if dseditgroup -o read "$LEGACY_DROP_GROUP" >/dev/null 2>&1; then
+    if need "remove the legacy group $LEGACY_DROP_GROUP"; then dseditgroup -o delete "$LEGACY_DROP_GROUP"; fi
   fi
-  local member
-  for member in "$TARGET_USER" "$CI_USER"; do
-    if ! dseditgroup -o checkmember -m "$member" "$DROP_GROUP" 2>/dev/null | grep -q '^yes'; then
-      if need "add $member to $DROP_GROUP"; then dseditgroup -o edit -a "$member" -t user "$DROP_GROUP"; fi
-    fi
-  done
 }
 
 # Root and the admin user only touch paths orca-ci cannot replace: $DROP_ROOT and its inbox are theirs, and nothing inside $CI_HOME is
 # chowned or chmodded after the home is created (the loop makes its own logs and tmp).
 step_directories() {
-  if need "create $DROP_ROOT (root 755), inbox ($TARGET_USER:$DROP_GROUP 750), $CI_HOME and $RUNNER_LOG"; then
+  if need "create $DROP_ROOT (root 755), inbox ($TARGET_USER:wheel 700), $CI_HOME and $RUNNER_LOG"; then
     refuse_symlink_path "$DROP_ROOT/inbox"
     refuse_symlink_path "$CI_HOME"
     refuse_symlink_path "$RUNNER_LOG"
     install -d -o root -g wheel -m 755 "$DROP_ROOT"
-    install -d -o "$TARGET_USER" -g "$DROP_GROUP" -m 750 "$DROP_ROOT/inbox"
-    if [ ! -e "$CI_HOME" ]; then install -d -o "$CI_USER" -g staff -m 711 "$CI_HOME"; fi
+    install -d -o "$TARGET_USER" -g wheel -m 700 "$DROP_ROOT/inbox"
+    if [ ! -e "$CI_HOME" ]; then install -d -o "$CI_USER" -g "$CI_USER" -m 711 "$CI_HOME"; fi
     if [ ! -e "$RUNNER_LOG" ]; then install -o root -g wheel -m 644 /dev/null "$RUNNER_LOG"; fi
   fi
+}
+
+acl_entry() { printf 'user:%s deny %s' "$CI_USER" "$ACL_RIGHTS"; }
+has_acl() { [[ "$(ls -lde "$1" 2>/dev/null)" == *"user:$CI_USER deny"* ]]; }
+
+# The home and every mounted volume get a deny entry for orca-ci; every other permission stays as it is.
+acl_paths() {
+  local volume
+  echo "$TARGET_HOME"
+  for volume in /Volumes/*; do
+    if [ -d "$volume" ] && [ ! -L "$volume" ]; then echo "$volume"; fi
+  done
+}
+
+step_acl() {
+  local path
+  while read -r path; do
+    if has_acl "$path"; then
+      say "ok: ACL on $path"
+    elif need "deny $CI_USER ($ACL_RIGHTS) on $path with an ACL"; then
+      if ! chmod +a# 0 "$(acl_entry)" "$path"; then
+        if [ "$path" = "$TARGET_HOME" ]; then die "could not set the ACL on $path"; fi
+        say "warning: $path takes no ACL; check what orca-ci can read there"
+      fi
+    fi
+  done < <(acl_paths)
+}
+
+# Setup aborts unless orca-ci really cannot see the admin home.
+prove_home_unreadable() {
+  if sudo -u "$CI_USER" test -r "$TARGET_HOME/.zshrc"; then die "$CI_USER can read $TARGET_HOME/.zshrc"; fi
+  if sudo -u "$CI_USER" ls "$TARGET_HOME" >/dev/null 2>&1; then die "$CI_USER can list $TARGET_HOME"; fi
+  say "ok: $CI_USER cannot read or list $TARGET_HOME"
+}
+
+step_cron_deny() {
+  local file
+  for file in $CRON_DENY_FILES; do
+    if ! grep -qx "$CI_USER" "$file" 2>/dev/null; then
+      if need "add $CI_USER to $file (no cron or at jobs)"; then
+        install -d -m 755 "$(dirname "$file")"
+        echo "$CI_USER" >>"$file"
+      fi
+    fi
+  done
 }
 
 latest_runner_release() { gh_as_user api repos/actions/runner/releases/latest; }
@@ -199,17 +253,13 @@ daemon_plist_content() {
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$DAEMON_LABEL</string>
-  <key>UserName</key><string>$CI_USER</string>
   <key>ProgramArguments</key>
   <array><string>/bin/bash</string><string>$LIBEXEC_DIR/ci-runner-loop.sh</string></array>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key><string>$path_value</string>
-    <key>HOME</key><string>$CI_HOME</string>
-    <key>TMPDIR</key><string>$CI_HOME/tmp</string>
-    <key>ORCA_CI_HOME</key><string>$CI_HOME</string>
+    <key>ORCA_CI_JOB_PATH</key><string>$path_value</string>
   </dict>
-  <key>WorkingDirectory</key><string>$CI_HOME</string>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>10</integer>
@@ -225,7 +275,7 @@ step_daemon() {
   wanted="$(mktemp)"
   daemon_plist_content >"$wanted"
   if ! cmp -s "$wanted" "$DAEMON_PLIST" 2>/dev/null || ! launchctl print "system/$DAEMON_LABEL" >/dev/null 2>&1; then
-    if need "install and start the LaunchDaemon $DAEMON_LABEL (UserName=$CI_USER)"; then
+    if need "install and start the LaunchDaemon $DAEMON_LABEL (the loop runs as root and starts each job as $CI_USER, then purges it)"; then
       launchctl bootout "system/$DAEMON_LABEL" 2>/dev/null || true
       install -o root -g wheel -m 644 "$wanted" "$DAEMON_PLIST"
       launchctl bootstrap system "$DAEMON_PLIST"
@@ -309,30 +359,34 @@ step_remove_old_runner() {
 verify_install() {
   user_exists || die "$CI_USER was not created"
   if dseditgroup -o checkmember -m "$CI_USER" admin 2>/dev/null | grep -q '^yes'; then die "$CI_USER is an admin"; fi
-  say "done: $CI_USER is a standard hidden user; logs: $RUNNER_LOG, ~/Library/Logs/orca-jit-minter.log"
+  say "done: $CI_USER is a standard hidden user in its own group; logs: $RUNNER_LOG, ~/Library/Logs/orca-jit-minter.log"
 }
 
 uninstall() {
-  local id
+  local id path
   say "==> uninstall"
   launchctl bootout "system/$DAEMON_LABEL" 2>/dev/null || true
   launchctl bootout "gui/$TARGET_UID/$AGENT_LABEL" 2>/dev/null || true
   rm -f "$DAEMON_PLIST" "$AGENT_PLIST"
+  if user_exists; then bash "$SCRIPT_DIR/ci-runner-loop.sh" --cleanup || true; fi
+  while read -r path; do chmod -a "$(acl_entry)" "$path" 2>/dev/null || true; done < <(acl_paths)
+  for path in $CRON_DENY_FILES; do
+    if [ -f "$path" ]; then sed -i '' "/^$CI_USER$/d" "$path"; fi
+  done
   rm -rf "$LIBEXEC_DIR" "$AGENT_DIR"
-  if dseditgroup -o read "$DROP_GROUP" >/dev/null 2>&1; then dseditgroup -o delete "$DROP_GROUP"; fi
+  for id in $LEGACY_DROP_GROUP $CI_USER; do
+    if dseditgroup -o read "$id" >/dev/null 2>&1; then dseditgroup -o delete "$id"; fi
+  done
   if [ -n "$GH_BIN" ]; then
     for id in $(runner_ids_named ".name | startswith(\"$NEW_RUNNER_PREFIX\")"); do
       gh_as_user api -X DELETE "repos/$REPO/actions/runners/$id" >/dev/null || true
     done
   fi
-  if user_exists; then
-    pkill -u "$CI_USER" 2>/dev/null || true
-    dscl . -delete "/Users/$CI_USER"
-  fi
+  if user_exists; then dscl . -delete "/Users/$CI_USER"; fi
   refuse_symlink_path "$CI_HOME"
   refuse_symlink_path "$DROP_ROOT"
-  rm -rf "$CI_HOME" "$DROP_ROOT" "$RUNNER_LOG"
-  say "done: the daemon, agent, runner registrations and $CI_USER are removed"
+  rm -rf "$CI_HOME" "$DROP_ROOT" "$RUNNER_LOG" "$DIAG_DIR"
+  say "done: the daemon, agent, runner registrations, ACL entries and $CI_USER are removed"
 }
 
 for arg in "$@"; do
@@ -353,8 +407,12 @@ if [ "$MODE" = uninstall ]; then
   exit 0
 fi
 
+step_ci_group
 step_user
 step_drop_group
+step_acl
+if [ "$MODE" = install ]; then prove_home_unreadable; fi
+step_cron_deny
 step_directories
 step_loop_script
 step_runner

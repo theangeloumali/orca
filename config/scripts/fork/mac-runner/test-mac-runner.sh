@@ -37,13 +37,13 @@ cleanup_wipes_job_state() {
 
 reset_home_keeps_only_logs_tmp() {
   local home="$SCRATCH/home"
-  mkdir -p "$home/logs" "$home/tmp" "$home/.ssh" "$home/.cache/x" "$home/Library/Caches/y" \
+  mkdir -p "$home/tmp" "$home/.ssh" "$home/.cache/x" "$home/Library/Caches/y" \
     "$home/Library/Application Support/z" "$home/actions-runner" "$home/work/ro"
-  touch "$home/.zshrc" "$home/stray" "$home/logs/keep" "$home/.hidden-file"
+  touch "$home/.zshrc" "$home/stray" "$home/tmp/keep" "$home/.hidden-file"
   chmod 500 "$home/work/ro"
   load_loop
   reset_home "$home"
-  [ "$(find "$home" -mindepth 1 -maxdepth 1 -exec basename {} \; | sort | tr '\n' ' ')" = "logs tmp " ] && [ -f "$home/logs/keep" ]
+  [ "$(find "$home" -mindepth 1 -maxdepth 1 -exec basename {} \; | sort | tr '\n' ' ')" = "tmp " ] && [ -f "$home/tmp/keep" ]
 }
 
 stray_pids_lists_other_processes_not_the_loop() {
@@ -69,8 +69,8 @@ config_owner_check() {
 
 new_drop() { # new_drop <name>: a fake drop root with inbox and libexec; owner conf = $2
   # shellcheck disable=SC2034 # read by the sourced loop functions
-  DROP_ROOT="$SCRATCH/$1" INBOX="$SCRATCH/$1/inbox" CONSUMED="$SCRATCH/$1/logs/used-configs" CI_HOME="$SCRATCH/$1" LIBEXEC="$SCRATCH/$1/libexec"
-  mkdir -p "$INBOX" "$SCRATCH/$1/logs" "$LIBEXEC"
+  DROP_ROOT="$SCRATCH/$1" INBOX="$SCRATCH/$1/inbox" CONSUMED="$SCRATCH/$1/used-configs" CI_HOME="$SCRATCH/$1" LIBEXEC="$SCRATCH/$1/libexec"
+  mkdir -p "$INBOX" "$LIBEXEC"
   echo "DROP_OWNER_UID=$2" >"$LIBEXEC/ci.conf"
 }
 
@@ -168,14 +168,33 @@ extract_runner_checks_sha() {
 setup_check_lists_steps_without_root() {
   local out
   out="$(bash "$HERE/setup-ci-user.sh" --check)"
-  grep -q 'orca-ci' <<<"$out" && grep -q 'LaunchDaemon' <<<"$out" && grep -q 'jit-minter' <<<"$out"
+  grep -q 'would: create group orca-ci' <<<"$out" \
+    && grep -q 'with an ACL' <<<"$out" \
+    && grep -q 'cron.deny' <<<"$out" && grep -q 'at.deny' <<<"$out" \
+    && grep -q 'loop runs as root' <<<"$out"
+}
+
+loop_plan_lists_the_purge() {
+  local out
+  out="$(bash "$HERE/ci-runner-loop.sh" --plan)"
+  grep -q 'launchctl bootout user/' <<<"$out" && grep -q 'pkill -9 -u orca-ci' <<<"$out" \
+    && grep -q 'crontab -r -u orca-ci' <<<"$out" && grep -q 'find -P /private/tmp /private/var/tmp /Users/Shared -xdev -user orca-ci -delete' <<<"$out" \
+    && grep -q 'getconf DARWIN_USER_DIR' <<<"$out"
+}
+
+# shellcheck disable=SC2016 # the patterns are literal source text
+setup_acl_and_proof_are_wired() {
+  grep -q 'chmod +a# 0 "$(acl_entry)"' "$HERE/setup-ci-user.sh" \
+    && grep -q 'chmod -a "$(acl_entry)"' "$HERE/setup-ci-user.sh" \
+    && grep -q 'test -r "$TARGET_HOME/.zshrc"' "$HERE/setup-ci-user.sh" \
+    && ! grep -q 'UserName' "$HERE/setup-ci-user.sh"
 }
 
 setup_refuses_without_root() { ! bash "$HERE/setup-ci-user.sh" 2>/dev/null; }
 
 check "jit-minter --once --dry-run prints a valid request body, no token" dry_run_body_is_valid
 check "cleanup removes the runner tree and TMPDIR, keeps diagnostics" cleanup_wipes_job_state
-check "reset_home keeps only logs and tmp" reset_home_keeps_only_logs_tmp
+check "reset_home keeps only tmp" reset_home_keeps_only_logs_tmp
 check "stray_pids lists other processes but not the loop" stray_pids_lists_other_processes_not_the_loop
 check "config_trusted requires the recorded owner, a regular file, no link" config_owner_check
 check "a config from the wrong owner is refused and marked consumed" foreign_owner_config_is_refused
@@ -189,4 +208,6 @@ check "setup refuses a symlinked path component" setup_refuses_symlinked_paths
 check "extract_runner refuses a tampered archive" extract_runner_checks_sha
 check "setup-ci-user --check lists the steps without root" setup_check_lists_steps_without_root
 check "setup-ci-user refuses to install without root" setup_refuses_without_root
+check "loop --plan lists bootout, pkill, crontab, find and getconf" loop_plan_lists_the_purge
+check "setup wires the ACL, its removal and the home proof; no UserName" setup_acl_and_proof_are_wired
 exit $((failures > 0))

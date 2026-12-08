@@ -1,15 +1,22 @@
 #!/bin/bash
-# Runs as orca-ci under the LaunchDaemon, from a root-owned copy. One JIT config -> one job -> wipe -> wait again.
-# Nothing a job writes survives it: the runner tree is re-extracted from a root-owned, checksummed archive each time.
+# Runs as ROOT under the LaunchDaemon, from a root-owned copy. One JIT config -> one job as orca-ci -> purge -> wait again.
+# Root only touches orca-ci's tree when no orca-ci process is alive; every job starts from a freshly extracted, checksummed runner.
+#   ci-runner-loop.sh            run the loop
+#   ci-runner-loop.sh --plan     print the purge steps, change nothing
+#   ci-runner-loop.sh --cleanup  purge every orca-ci process and stray file once (used by setup --uninstall)
 set -euo pipefail
 
-CI_HOME="${ORCA_CI_HOME:-/Users/orca-ci}"
+CI_USER="${ORCA_CI_USER:-orca-ci}"
+CI_HOME="${ORCA_CI_HOME:-/Users/$CI_USER}"
 LIBEXEC="${ORCA_CI_LIBEXEC:-/usr/local/libexec/orca-ci}"
 DROP_ROOT="${ORCA_CI_DROP_ROOT:-/usr/local/var/orca-ci}"
-INBOX="$DROP_ROOT/inbox"           # written by the admin user only; this loop just reads it
-CONSUMED="$CI_HOME/logs/used-configs" # the loop's own record, so it never reuses a config the minter has not yet deleted
-RUNNER_DIR="$CI_HOME/actions-runner"
+INBOX="$DROP_ROOT/inbox"        # Angelo-owned 0700; root reads it
+CONSUMED="$DROP_ROOT/used-configs" # root's own record, so a config the minter has not deleted yet is never reused
+DIAG_DIR="${ORCA_CI_DIAG_DIR:-/var/log/orca-ci-diag}"
+JOB_PATH="${ORCA_CI_JOB_PATH:-/usr/bin:/bin:/usr/sbin:/sbin}"
+RUNNER_DIR="$CI_HOME/runner"
 POLL_SECONDS=5
+PLAN_ONLY=0
 
 log() { printf '%s ci-runner-loop: %s\n' "$(date -u +%FT%TZ)" "$*"; }
 
@@ -74,57 +81,111 @@ extract_runner() {
 # Pids owned by the user other than this loop.
 stray_pids() { pgrep -u "$1" | grep -vx "$$" || true; }
 
-kill_strays() {
-  local pid
-  for pid in $(stray_pids "$1"); do kill -9 "$pid" 2>/dev/null || true; done
-}
+# Root does not need u+w to delete, and chmod -R as root could follow a hard link to a file orca-ci does not own.
+make_writable() { if [ "$(id -u)" -ne 0 ]; then chmod -R u+w "$1" 2>/dev/null || true; fi; }
 
 wipe_dir_contents() {
-  [ -n "$1" ] && [ "$1" != "/" ] && [ -d "$1" ] || return 0
-  chmod -R u+w "$1" 2>/dev/null || true # read-only module caches resist rm
-  find "$1" -mindepth 1 -delete
+  [ -n "$1" ] && [ "$1" != "/" ] && [ -d "$1" ] && [ ! -L "$1" ] || return 0
+  make_writable "$1"
+  find -P "$1" -mindepth 1 -delete
 }
 
 # Keeps the diagnostics of the last week, then removes the whole runner tree and scratch space.
 cleanup_after_job() {
   local runner_dir="$1" tmp_dir="$2" logs_dir="$3"
-  if [ -d "$runner_dir/_diag" ]; then
+  if [ -d "$runner_dir/_diag" ] && [ ! -L "$runner_dir/_diag" ]; then
     mkdir -p "$logs_dir/diag"
     cp -R "$runner_dir/_diag/." "$logs_dir/diag/" 2>/dev/null || true
     find "$logs_dir/diag" -type f -mtime +7 -delete
   fi
   if [ -d "$runner_dir" ]; then
-    chmod -R u+w "$runner_dir" 2>/dev/null || true
+    make_writable "$runner_dir"
     rm -rf "$runner_dir"
   fi
   wipe_dir_contents "$tmp_dir"
 }
 
-# Home keeps only logs and TMPDIR; dotfiles, Library and caches go.
+# Home keeps only TMPDIR; dotfiles, Library and caches go.
 reset_home() {
   local home="$1" entry
   [ -n "$home" ] && [ "$home" != "/" ] || return 0
   for entry in "$home"/* "$home"/.[!.]* "$home"/..?*; do
     [ -e "$entry" ] || [ -L "$entry" ] || continue
-    case "$(basename "$entry")" in logs | tmp) continue ;; esac
-    chmod -R u+w "$entry" 2>/dev/null || true
+    case "$(basename "$entry")" in tmp) continue ;; esac
+    make_writable "$entry"
     rm -rf "$entry"
   done
 }
 
+# Runs one purge command; in --plan mode it only prints it.
+step() {
+  if [ "$PLAN_ONLY" = 1 ]; then echo "plan: $*"; else "$@" 2>/dev/null || true; fi
+}
+
+user_scratch_dirs() {
+  local key dir
+  for key in DARWIN_USER_DIR DARWIN_USER_TEMP_DIR DARWIN_USER_CACHE_DIR; do
+    dir="$(sudo -u "$CI_USER" getconf "$key" 2>/dev/null || true)"
+    case "$dir" in /var/folders/* | /private/var/folders/*) echo "$dir" ;; esac
+  done
+}
+
+# Everything orca-ci can still run or has left outside its home; fails if a process refuses to die.
+purge_ci_user() {
+  local uid attempt dir
+  if [ "$PLAN_ONLY" = 1 ]; then
+    uid="<uid>"
+    echo "plan: sudo -u $CI_USER getconf DARWIN_USER_DIR / DARWIN_USER_TEMP_DIR / DARWIN_USER_CACHE_DIR"
+  else
+    uid="$(id -u "$CI_USER")"
+  fi
+  step launchctl bootout "user/$uid"
+  step launchctl bootout "gui/$uid"
+  if [ "$PLAN_ONLY" = 1 ]; then
+    echo "plan: pkill -9 -u $CI_USER until pgrep finds nothing (10 tries)"
+  else
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do
+      pkill -9 -u "$CI_USER" 2>/dev/null || true
+      if [ -z "$(stray_pids "$CI_USER")" ]; then break; fi
+      sleep 1
+      if [ "$attempt" -eq 10 ]; then log "orca-ci processes survived pkill -9"; return 1; fi
+    done
+  fi
+  step crontab -r -u "$CI_USER"
+  step find -P /var/at/jobs -maxdepth 1 -user "$CI_USER" -type f -delete
+  step find -P /private/tmp /private/var/tmp /Users/Shared -xdev -user "$CI_USER" -delete
+  if [ "$PLAN_ONLY" = 1 ]; then
+    echo "plan: find -P <each per-user dir under /var/folders> -xdev -mindepth 1 -delete"
+  else
+    while read -r dir; do
+      if [ -n "$dir" ]; then step find -P "$dir" -xdev -mindepth 1 -delete; fi
+    done < <(user_scratch_dirs)
+  fi
+}
+
+# The config reaches the runner on stdin and is exported only inside the orca-ci shell, so no argv or other user's ps shows it.
 run_job() {
   local config="$1" job_pid
-  if extract_runner "$LIBEXEC/runner.tar.gz" "$LIBEXEC/runner.sha256" "$RUNNER_DIR"; then
-    # The config goes in the environment, not argv, so other users' ps cannot see it. Own process group: killed whole afterwards.
-    set -m
-    ACTIONS_RUNNER_INPUT_JITCONFIG="$config" bash -c 'cd "$1" && exec ./run.sh' _ "$RUNNER_DIR" &
-    job_pid=$!
-    set +m
-    wait "$job_pid" || log "runner exited with status $?"
-    kill -9 -- "-$job_pid" 2>/dev/null || true
-  else
-    log "runner archive failed its SHA-256 check; not running a job"
-  fi
+  set -m
+  /usr/bin/sudo -u "$CI_USER" -H /usr/bin/env -i HOME="$CI_HOME" PATH="$JOB_PATH" TMPDIR="$CI_HOME/tmp" \
+    /bin/bash -c 'IFS= read -r ACTIONS_RUNNER_INPUT_JITCONFIG; export ACTIONS_RUNNER_INPUT_JITCONFIG; cd "$1" && exec ./run.sh </dev/null' \
+    _ "$RUNNER_DIR" <<<"$config" &
+  job_pid=$!
+  set +m
+  wait "$job_pid" || log "runner exited with status $?"
+  kill -9 -- "-$job_pid" 2>/dev/null || true
+}
+
+# With no orca-ci process alive: wipe its home, make its tmp, extract a fresh runner owned by it.
+prepare_job_tree() {
+  purge_ci_user || return 1
+  reset_home "$CI_HOME"
+  if [ -L "$CI_HOME/tmp" ]; then rm -f "$CI_HOME/tmp"; fi
+  mkdir -p "$CI_HOME/tmp"
+  chown -h "$CI_USER:$CI_USER" "$CI_HOME/tmp"
+  chmod 700 "$CI_HOME/tmp"
+  extract_runner "$LIBEXEC/runner.tar.gz" "$LIBEXEC/runner.sha256" "$RUNNER_DIR" || { log "runner archive failed its SHA-256 check"; return 1; }
+  chown -R -P "$CI_USER:$CI_USER" "$RUNNER_DIR"
 }
 
 # Takes the newest pending config; older pending ones are marked consumed unused.
@@ -142,21 +203,28 @@ run_one_job() {
   fi
   config="$(cat "$INBOX/$newest")"
   mark_consumed "$newest"
-  run_job "$config"
+  if prepare_job_tree; then run_job "$config"; fi
   config=""
-  kill_strays "$(id -u)"
-  cleanup_after_job "$RUNNER_DIR" "${TMPDIR:-}" "$CI_HOME/logs"
+  purge_ci_user || true
+  cleanup_after_job "$RUNNER_DIR" "$CI_HOME/tmp" "$DIAG_DIR"
   reset_home "$CI_HOME"
 }
 
 main() {
   log "waiting for a runner config in $INBOX"
+  install -d -o root -g wheel -m 700 "$DIAG_DIR"
   while true; do
-    mkdir -p "$CI_HOME/logs" "$CI_HOME/tmp"
     prune_consumed
-    if [ -n "$(pending_configs)" ]; then run_one_job; else sleep "$POLL_SECONDS"; fi
+    if [ -n "$(pending_configs)" ]; then run_one_job || log "job cycle failed"; else sleep "$POLL_SECONDS"; fi
   done
 }
 
-# Sourced by the tests; only a direct run starts the loop.
-if [ "${BASH_SOURCE[0]}" = "$0" ]; then main; fi
+# Sourced by the tests; only a direct run does anything.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  case "${1:-}" in
+    --plan) PLAN_ONLY=1; purge_ci_user ;;
+    --cleanup) purge_ci_user ;;
+    "") main ;;
+    *) echo "usage: ci-runner-loop.sh [--plan | --cleanup]" >&2; exit 2 ;;
+  esac
+fi
