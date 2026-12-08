@@ -10,7 +10,7 @@ REPO="${ORCA_CI_REPO:-theangeloumali/orca}"
 LEGACY_DROP_GROUP=orca-ci-drop
 ACL_RIGHTS="list,search,readattr,readextattr,readsecurity"
 CRON_DENY_FILES="/usr/lib/cron/cron.deny /var/at/at.deny"
-DIAG_DIR=/var/log/orca-ci-diag
+LEGACY_DIAG_DIR=/var/log/orca-ci-diag # earlier installs only
 DAEMON_LABEL=com.orca.ci-runner
 AGENT_LABEL=com.orca.jit-minter
 DAEMON_PLIST="/Library/LaunchDaemons/$DAEMON_LABEL.plist"
@@ -368,7 +368,8 @@ uninstall() {
   launchctl bootout "system/$DAEMON_LABEL" 2>/dev/null || true
   launchctl bootout "gui/$TARGET_UID/$AGENT_LABEL" 2>/dev/null || true
   rm -f "$DAEMON_PLIST" "$AGENT_PLIST"
-  if user_exists; then bash "$SCRIPT_DIR/ci-runner-loop.sh" --cleanup || true; fi
+  # Fail closed: nothing below deletes orca-ci paths unless the purge proved no orca-ci process is left.
+  if user_exists; then bash "$SCRIPT_DIR/ci-runner-loop.sh" --cleanup || die "orca-ci processes survived the purge; nothing was deleted"; fi
   while read -r path; do chmod -a "$(acl_entry)" "$path" 2>/dev/null || true; done < <(acl_paths)
   for path in $CRON_DENY_FILES; do
     if [ -f "$path" ]; then sed -i '' "/^$CI_USER$/d" "$path"; fi
@@ -385,7 +386,7 @@ uninstall() {
   if user_exists; then dscl . -delete "/Users/$CI_USER"; fi
   refuse_symlink_path "$CI_HOME"
   refuse_symlink_path "$DROP_ROOT"
-  rm -rf "$CI_HOME" "$DROP_ROOT" "$RUNNER_LOG" "$DIAG_DIR"
+  rm -rf "$CI_HOME" "$DROP_ROOT" "$RUNNER_LOG" "$LEGACY_DIAG_DIR"
   say "done: the daemon, agent, runner registrations, ACL entries and $CI_USER are removed"
 }
 

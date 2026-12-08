@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs as ROOT under the LaunchDaemon, from a root-owned copy. One JIT config -> one job as orca-ci -> purge -> wait again.
-# Root only touches orca-ci's tree when no orca-ci process is alive; every job starts from a freshly extracted, checksummed runner.
+# RULE: once a purge proves no orca-ci process lives, root may only (a) rm -rf orca-ci paths, (b) create FRESH paths and hand them
+# over, (c) extract the runner into a fresh dir. It never chowns, chmods, copies, moves or reads an entry orca-ci could have made.
 #   ci-runner-loop.sh            run the loop
 #   ci-runner-loop.sh --plan     print the purge steps, change nothing
 #   ci-runner-loop.sh --cleanup  purge every orca-ci process and stray file once (used by setup --uninstall)
@@ -12,7 +13,7 @@ LIBEXEC="${ORCA_CI_LIBEXEC:-/usr/local/libexec/orca-ci}"
 DROP_ROOT="${ORCA_CI_DROP_ROOT:-/usr/local/var/orca-ci}"
 INBOX="$DROP_ROOT/inbox"        # Angelo-owned 0700; root reads it
 CONSUMED="$DROP_ROOT/used-configs" # root's own record, so a config the minter has not deleted yet is never reused
-DIAG_DIR="${ORCA_CI_DIAG_DIR:-/var/log/orca-ci-diag}"
+CI_GROUP="${ORCA_CI_GROUP:-$CI_USER}"
 JOB_PATH="${ORCA_CI_JOB_PATH:-/usr/bin:/bin:/usr/sbin:/sbin}"
 RUNNER_DIR="$CI_HOME/runner"
 HALT_FILE="$DROP_ROOT/halted"          # root-owned; only the admin clears it
@@ -71,52 +72,35 @@ prune_consumed() {
   mv -f "$kept" "$CONSUMED"
 }
 
+# Fresh dir only: rm -rf unlinks without following, mkdir (no -p) fails if anything is in the way.
 extract_runner() {
   local archive="$1" sha_file="$2" dest="$3"
   echo "$(cat "$sha_file")  $archive" | shasum -a 256 -c - >/dev/null 2>&1 || return 1
-  rm -rf "$dest"
-  mkdir -p "$dest"
-  tar -xzf "$archive" -C "$dest"
+  rm -rf "$dest" || return 1
+  mkdir "$dest" || return 1
+  tar -xzf "$archive" -C "$dest" || return 1
 }
 
 # Pids owned by the user other than this loop.
 stray_pids() { pgrep -u "$1" | grep -vx "$$" || true; }
 
-# Root does not need u+w to delete, and chmod -R as root could follow a hard link to a file orca-ci does not own.
+# Non-root only (tests): root deletes without write bits, and chmod -R as root could follow a hard link to a root file.
 make_writable() { if [ "$(id -u)" -ne 0 ]; then chmod -R u+w "$1" 2>/dev/null || true; fi; }
 
-wipe_dir_contents() {
-  [ -n "$1" ] && [ "$1" != "/" ] && [ -d "$1" ] && [ ! -L "$1" ] || return 0
-  make_writable "$1"
-  find -P "$1" -mindepth 1 -delete
-}
-
-# Keeps the diagnostics of the last week, then removes the whole runner tree and scratch space.
-cleanup_after_job() {
-  local runner_dir="$1" tmp_dir="$2" logs_dir="$3"
-  if [ -d "$runner_dir/_diag" ] && [ ! -L "$runner_dir/_diag" ]; then
-    mkdir -p "$logs_dir/diag"
-    cp -R "$runner_dir/_diag/." "$logs_dir/diag/" 2>/dev/null || true
-    find "$logs_dir/diag" -type f -mtime +7 -delete
-  fi
-  if [ -d "$runner_dir" ]; then
-    make_writable "$runner_dir"
-    rm -rf "$runner_dir"
-  fi
-  wipe_dir_contents "$tmp_dir"
-}
-
-# Home keeps only TMPDIR; dotfiles, Library and caches go.
+# Removes every entry of the home by name; rm -rf never follows a link and a hard link only loses its name here.
 reset_home() {
   local home="$1" entry
-  [ -n "$home" ] && [ "$home" != "/" ] || return 0
+  [ -n "$home" ] && [ "$home" != "/" ] || return 1
   for entry in "$home"/* "$home"/.[!.]* "$home"/..?*; do
     [ -e "$entry" ] || [ -L "$entry" ] || continue
-    case "$(basename "$entry")" in tmp) continue ;; esac
     make_writable "$entry"
-    rm -rf "$entry"
+    rm -rf "$entry" || return 1
+    if [ -e "$entry" ] || [ -L "$entry" ]; then return 1; fi
   done
 }
+
+# The path was just emptied by reset_home, so install -d only ever creates it.
+fresh_tmp() { install -d -o "$CI_USER" -g "$CI_GROUP" -m 700 "$CI_HOME/tmp"; }
 
 # Runs one purge command; in --plan mode it only prints it.
 step() {
@@ -177,21 +161,18 @@ run_job() {
   kill -9 -- "-$job_pid" 2>/dev/null || true
 }
 
-# With no orca-ci process alive: wipe its home, make its tmp, extract a fresh runner owned by it.
+# With no orca-ci process alive: empty its home, make a fresh tmp, extract a fresh runner and hand it over.
 prepare_job_tree() {
   purge_ci_user || return 1
-  reset_home "$CI_HOME"
-  if [ -L "$CI_HOME/tmp" ]; then rm -f "$CI_HOME/tmp"; fi
-  mkdir -p "$CI_HOME/tmp"
-  chown -h "$CI_USER:$CI_USER" "$CI_HOME/tmp"
-  chmod 700 "$CI_HOME/tmp"
-  extract_runner "$LIBEXEC/runner.tar.gz" "$LIBEXEC/runner.sha256" "$RUNNER_DIR" || { log "runner archive failed its SHA-256 check"; return 1; }
-  chown -R -P "$CI_USER:$CI_USER" "$RUNNER_DIR"
+  reset_home "$CI_HOME" || halt_loop "could not empty $CI_HOME"
+  fresh_tmp || halt_loop "could not create $CI_HOME/tmp"
+  extract_runner "$LIBEXEC/runner.tar.gz" "$LIBEXEC/runner.sha256" "$RUNNER_DIR" || { log "runner archive failed its SHA-256 check or could not be extracted"; return 1; }
+  chown -R -P "$CI_USER:$CI_GROUP" "$RUNNER_DIR" || halt_loop "could not hand $RUNNER_DIR to $CI_USER"
 }
 
-# Fail closed: cleaning up while an orca-ci process lives would let it swap links under root's rm.
+# Fail closed: acting on orca-ci paths while a process of its lives, or after a failed step, is unsafe.
 halt_loop() {
-  log "HALT: orca-ci processes outlived the purge; skipped cleanup, remove $HALT_FILE after checking them"
+  log "HALT: $1; remove $HALT_FILE after checking orca-ci processes and $CI_HOME"
   date -u +%FT%TZ >"$HALT_FILE"
   exit 1
 }
@@ -221,14 +202,12 @@ run_one_job() {
   mark_consumed "$newest"
   if prepare_job_tree; then run_job "$config"; fi
   config=""
-  if ! purge_ci_user; then halt_loop; fi
-  cleanup_after_job "$RUNNER_DIR" "$CI_HOME/tmp" "$DIAG_DIR"
-  reset_home "$CI_HOME"
+  if ! purge_ci_user; then halt_loop "orca-ci processes outlived the purge"; fi
+  reset_home "$CI_HOME" || halt_loop "could not empty $CI_HOME"
 }
 
 main() {
   log "waiting for a runner config in $INBOX"
-  install -d -o root -g wheel -m 700 "$DIAG_DIR"
   while true; do
     wait_while_halted
     prune_consumed

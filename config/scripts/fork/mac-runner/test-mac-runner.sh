@@ -25,25 +25,38 @@ load_loop() {
   source "$HERE/ci-runner-loop.sh"
 }
 
-cleanup_wipes_job_state() {
-  local runner="$SCRATCH/runner" tmp="$SCRATCH/tmp" logs="$SCRATCH/logs"
-  mkdir -p "$runner/_work/repo/ro" "$runner/_diag" "$tmp/nested" "$logs"
-  touch "$runner/_work/repo/ro/file" "$tmp/nested/file" "$tmp/top" "$runner/_diag/new.log"
-  chmod 500 "$runner/_work/repo/ro"
+root_rule_hard_linked_tmp_is_only_unlinked() {
   load_loop
-  cleanup_after_job "$runner" "$tmp" "$logs"
-  [ ! -e "$runner" ] && [ -f "$logs/diag/new.log" ] && [ -d "$tmp" ] && [ -z "$(ls -A "$tmp")" ]
+  local home="$SCRATCH/hl/home" victim="$SCRATCH/hl/root-file"
+  mkdir -p "$home"
+  echo precious >"$victim"; chmod 600 "$victim"
+  ln "$victim" "$home/tmp" # orca-ci left tmp as a hard link to a file it does not own
+  # shellcheck disable=SC2034 # read by the sourced loop functions
+  CI_HOME="$home" CI_USER="$(id -un)" CI_GROUP="$(id -gn)"
+  reset_home "$home" && fresh_tmp || return 1
+  [ -d "$home/tmp" ] && [ ! -L "$home/tmp" ] && [ "$(cat "$victim")" = precious ] && [ "$(stat -f %Lp "$victim")" = 600 ]
 }
 
-reset_home_keeps_only_logs_tmp() {
+root_rule_symlinked_diag_is_never_read_or_written() {
+  load_loop
+  local home="$SCRATCH/sd/home" target="$SCRATCH/sd/target"
+  mkdir -p "$home/runner" "$target"
+  echo keep >"$target/existing"
+  ln -s "$target" "$home/runner/_diag"
+  ln -s "$target" "$home/logs"
+  reset_home "$home" || return 1
+  [ "$(ls "$target")" = existing ] && [ "$(cat "$target/existing")" = keep ] && [ -z "$(ls -A "$home")" ] \
+    && ! grep -nE '_diag|(^|[^a-z_])cp |DIAG' "$HERE/ci-runner-loop.sh"
+}
+
+reset_home_empties_the_home() {
   local home="$SCRATCH/home"
-  mkdir -p "$home/tmp" "$home/.ssh" "$home/.cache/x" "$home/Library/Caches/y" \
-    "$home/Library/Application Support/z" "$home/actions-runner" "$home/work/ro"
+  mkdir -p "$home/tmp" "$home/.ssh" "$home/.cache/x" "$home/Library/Caches/y" "$home/Library/Application Support/z" "$home/runner" "$home/work/ro"
   touch "$home/.zshrc" "$home/stray" "$home/tmp/keep" "$home/.hidden-file"
   chmod 500 "$home/work/ro"
   load_loop
   reset_home "$home"
-  [ "$(find "$home" -mindepth 1 -maxdepth 1 -exec basename {} \; | sort | tr '\n' ' ')" = "tmp " ] && [ -f "$home/tmp/keep" ]
+  [ -z "$(ls -A "$home")" ]
 }
 
 stray_pids_lists_other_processes_not_the_loop() {
@@ -207,8 +220,9 @@ setup_acl_and_proof_are_wired() {
 setup_refuses_without_root() { ! bash "$HERE/setup-ci-user.sh" 2>/dev/null; }
 
 check "jit-minter --once --dry-run prints a valid request body, no token" dry_run_body_is_valid
-check "cleanup removes the runner tree and TMPDIR, keeps diagnostics" cleanup_wipes_job_state
-check "reset_home keeps only tmp" reset_home_keeps_only_logs_tmp
+check "root rule: a hard-linked tmp is only unlinked, never chowned or chmodded" root_rule_hard_linked_tmp_is_only_unlinked
+check "root rule: a symlinked _diag or logs is never read or written" root_rule_symlinked_diag_is_never_read_or_written
+check "reset_home removes every entry of the home" reset_home_empties_the_home
 check "stray_pids lists other processes but not the loop" stray_pids_lists_other_processes_not_the_loop
 check "config_trusted requires the recorded owner, a regular file, no link" config_owner_check
 check "a config from the wrong owner is refused and marked consumed" foreign_owner_config_is_refused
