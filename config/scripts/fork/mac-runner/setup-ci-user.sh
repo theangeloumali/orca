@@ -12,6 +12,8 @@ DAEMON_LABEL=com.orca.ci-runner
 AGENT_LABEL=com.orca.jit-minter
 DAEMON_PLIST="/Library/LaunchDaemons/$DAEMON_LABEL.plist"
 LIBEXEC_DIR=/usr/local/libexec/orca-ci
+DROP_ROOT=/usr/local/var/orca-ci
+RUNNER_LOG=/var/log/orca-ci-runner.log
 OLD_RUNNER_NAME=m5-orca-fork
 NEW_RUNNER_PREFIX=m5-orca-ci-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,6 +29,18 @@ OLD_RUNNER_PLIST="$TARGET_HOME/Library/LaunchAgents/actions.runner.theangeloumal
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+# Root never follows a link: every component of a path it will touch must be a real directory or file.
+refuse_symlink_path() {
+  local part="" segment
+  local -a segments
+  IFS=/ read -ra segments <<<"$1"
+  for segment in "${segments[@]}"; do
+    [ -n "$segment" ] || continue
+    part="$part/$segment"
+    if [ -L "$part" ]; then die "refusing symlink $part"; fi
+  done
+}
 
 # True when the step must run; in --check mode it only prints what would happen.
 need() {
@@ -98,11 +112,19 @@ step_drop_group() {
   done
 }
 
+# Root and the admin user only touch paths orca-ci cannot replace: $DROP_ROOT and its inbox are theirs, and nothing inside $CI_HOME is
+# chowned or chmodded after the home is created (the loop makes its own logs and tmp).
 step_directories() {
-  if need "create $CI_HOME (711), logs, tmp, and the inbox ($TARGET_USER:$DROP_GROUP, 730)"; then
-    install -d -o "$CI_USER" -g staff -m 711 "$CI_HOME"
-    install -d -o "$CI_USER" -g staff -m 700 "$CI_HOME/logs" "$CI_HOME/tmp"
-    install -d -o "$TARGET_USER" -g "$DROP_GROUP" -m 730 "$CI_HOME/inbox"
+  if need "create $DROP_ROOT (root 755), inbox ($TARGET_USER:$DROP_GROUP 750), state ($CI_USER), $CI_HOME and $RUNNER_LOG"; then
+    refuse_symlink_path "$DROP_ROOT/inbox"
+    refuse_symlink_path "$DROP_ROOT/state"
+    refuse_symlink_path "$CI_HOME"
+    refuse_symlink_path "$RUNNER_LOG"
+    install -d -o root -g wheel -m 755 "$DROP_ROOT"
+    install -d -o "$TARGET_USER" -g "$DROP_GROUP" -m 750 "$DROP_ROOT/inbox"
+    install -d -o "$CI_USER" -g staff -m 755 "$DROP_ROOT/state"
+    if [ ! -e "$CI_HOME" ]; then install -d -o "$CI_USER" -g staff -m 711 "$CI_HOME"; fi
+    if [ ! -e "$RUNNER_LOG" ]; then install -o root -g wheel -m 644 /dev/null "$RUNNER_LOG"; fi
   fi
 }
 
@@ -131,7 +153,6 @@ step_runner() {
   curl --proto '=https' --tlsv1.2 -fsSL -o "$archive" \
     "https://github.com/actions/runner/releases/download/$tag/actions-runner-osx-arm64-$version.tar.gz"
   echo "$expected  $archive" | shasum -a 256 -c - >/dev/null || die "runner archive SHA-256 mismatch"
-  rm -rf "$CI_HOME/actions-runner"
   install -o root -g wheel -m 644 "$archive" "$LIBEXEC_DIR/runner.tar.gz"
   echo "$expected" >"$workdir/runner.sha256"
   install -o root -g wheel -m 644 "$workdir/runner.sha256" "$LIBEXEC_DIR/runner.sha256"
@@ -194,8 +215,8 @@ daemon_plist_content() {
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>10</integer>
-  <key>StandardOutPath</key><string>$CI_HOME/logs/runner.log</string>
-  <key>StandardErrorPath</key><string>$CI_HOME/logs/runner.log</string>
+  <key>StandardOutPath</key><string>$RUNNER_LOG</string>
+  <key>StandardErrorPath</key><string>$RUNNER_LOG</string>
 </dict>
 </plist>
 PLIST
@@ -290,7 +311,7 @@ step_remove_old_runner() {
 verify_install() {
   user_exists || die "$CI_USER was not created"
   if dseditgroup -o checkmember -m "$CI_USER" admin 2>/dev/null | grep -q '^yes'; then die "$CI_USER is an admin"; fi
-  say "done: $CI_USER is a standard hidden user; logs: $CI_HOME/logs/runner.log, ~/Library/Logs/orca-jit-minter.log"
+  say "done: $CI_USER is a standard hidden user; logs: $RUNNER_LOG, ~/Library/Logs/orca-jit-minter.log"
 }
 
 uninstall() {
@@ -310,7 +331,9 @@ uninstall() {
     pkill -u "$CI_USER" 2>/dev/null || true
     dscl . -delete "/Users/$CI_USER"
   fi
-  rm -rf "$CI_HOME"
+  refuse_symlink_path "$CI_HOME"
+  refuse_symlink_path "$DROP_ROOT"
+  rm -rf "$CI_HOME" "$DROP_ROOT" "$RUNNER_LOG"
   say "done: the daemon, agent, runner registrations and $CI_USER are removed"
 }
 

@@ -9,7 +9,7 @@ failures=0
 
 check() { # check "name" command...
   local name="$1"; shift
-  if "$@"; then echo "ok   $name"; else echo "FAIL $name"; failures=$((failures + 1)); fi
+  if ("$@"); then echo "ok   $name"; else echo "FAIL $name"; failures=$((failures + 1)); fi
 }
 
 dry_run_body_is_valid() {
@@ -35,15 +35,15 @@ cleanup_wipes_job_state() {
   [ ! -e "$runner" ] && [ -f "$logs/diag/new.log" ] && [ -d "$tmp" ] && [ -z "$(ls -A "$tmp")" ]
 }
 
-reset_home_keeps_only_inbox_logs_tmp() {
+reset_home_keeps_only_logs_tmp() {
   local home="$SCRATCH/home"
-  mkdir -p "$home/inbox" "$home/logs" "$home/tmp" "$home/.ssh" "$home/.cache/x" "$home/Library/Caches/y" \
+  mkdir -p "$home/logs" "$home/tmp" "$home/.ssh" "$home/.cache/x" "$home/Library/Caches/y" \
     "$home/Library/Application Support/z" "$home/actions-runner" "$home/work/ro"
-  touch "$home/.zshrc" "$home/stray" "$home/inbox/keep" "$home/logs/keep" "$home/.hidden-file"
+  touch "$home/.zshrc" "$home/stray" "$home/logs/keep" "$home/.hidden-file"
   chmod 500 "$home/work/ro"
   load_loop
   reset_home "$home"
-  [ "$(find "$home" -mindepth 1 -maxdepth 1 -exec basename {} \; | sort | tr '\n' ' ')" = "inbox logs tmp " ] && [ -f "$home/inbox/keep" ] && [ -f "$home/logs/keep" ]
+  [ "$(find "$home" -mindepth 1 -maxdepth 1 -exec basename {} \; | sort | tr '\n' ' ')" = "logs tmp " ] && [ -f "$home/logs/keep" ]
 }
 
 stray_pids_lists_other_processes_not_the_loop() {
@@ -67,14 +67,85 @@ config_owner_check() {
     && ! config_trusted "$SCRATCH/link" "$me" && ! config_trusted "$SCRATCH/missing" "$me"
 }
 
-run_one_job_refuses_foreign_config() {
+new_drop() { # new_drop <name>: a fake drop root with inbox, state and libexec; owner conf = $2
+  # shellcheck disable=SC2034 # read by the sourced loop functions
+  DROP_ROOT="$SCRATCH/$1" INBOX="$SCRATCH/$1/inbox" CONSUMED="$SCRATCH/$1/state/consumed" LIBEXEC="$SCRATCH/$1/libexec"
+  mkdir -p "$INBOX" "$SCRATCH/$1/state" "$LIBEXEC"
+  echo "DROP_OWNER_UID=$2" >"$LIBEXEC/ci.conf"
+}
+
+foreign_owner_config_is_refused() {
   load_loop
-  local home="$SCRATCH/refuse" lib="$SCRATCH/libexec"
-  mkdir -p "$home/inbox" "$lib"
-  echo "DROP_OWNER_UID=$(($(id -u) + 1))" >"$lib/ci.conf"
-  echo secret >"$home/inbox/jitconfig"
-  INBOX="$home/inbox" LIBEXEC="$lib" run_one_job >/dev/null
-  [ ! -e "$home/inbox/jitconfig" ]
+  new_drop foreign "$(($(id -u) + 1))"
+  echo secret >"$INBOX/jitconfig-100"
+  run_one_job | grep -q refusing && is_consumed jitconfig-100
+}
+
+symlinked_inbox_is_refused() {
+  load_loop
+  new_drop real "$(id -u)"
+  echo secret >"$INBOX/jitconfig-100"
+  ln -s "$INBOX" "$SCRATCH/linked-inbox"
+  INBOX="$SCRATCH/linked-inbox"
+  run_one_job | grep -q refusing && is_consumed jitconfig-100
+}
+
+symlinked_config_is_refused() {
+  load_loop
+  new_drop linkcfg "$(id -u)"
+  echo secret >"$SCRATCH/elsewhere"
+  ln -s "$SCRATCH/elsewhere" "$INBOX/jitconfig-100"
+  run_one_job | grep -q refusing
+}
+
+consumed_handshake() {
+  load_loop
+  new_drop hs "$(id -u)"
+  touch "$INBOX/jitconfig-100" "$INBOX/jitconfig-200" "$INBOX/.incoming-300" "$INBOX/jitconfig-bad"
+  [ "$(pending_configs | tr '\n' ' ')" = "jitconfig-100 jitconfig-200 " ] || return 1
+  mark_consumed jitconfig-100
+  [ "$(pending_configs)" = "jitconfig-200" ] || return 1
+  rm "$INBOX/jitconfig-100"
+  prune_consumed
+  ! grep -q jitconfig-100 "$CONSUMED"
+}
+
+minter_deletes_only_consumed_configs() {
+  # shellcheck source=/dev/null
+  source "$HERE/jit-minter.sh"
+  # shellcheck disable=SC2034 # read by the sourced minter functions
+  INBOX="$SCRATCH/mint/inbox" CONSUMED="$SCRATCH/mint/consumed" STATE_FILE="$SCRATCH/mint/last"
+  mkdir -p "$INBOX"
+  touch "$INBOX/jitconfig-1" "$INBOX/jitconfig-2" "$SCRATCH/mint/victim"
+  printf '%s\n' jitconfig-1 '../victim' '/etc/passwd' 'jitconfig-x' >"$CONSUMED"
+  unconsumed_config_exists || return 1 # jitconfig-2 is still waiting
+  remove_consumed_configs
+  [ ! -e "$INBOX/jitconfig-1" ] && [ -e "$INBOX/jitconfig-2" ] && [ -e "$SCRATCH/mint/victim" ] || return 1
+  ! mint_due
+}
+
+minter_ignores_a_linked_consumed_file() {
+  # shellcheck source=/dev/null
+  source "$HERE/jit-minter.sh"
+  INBOX="$SCRATCH/mint2/inbox" CONSUMED="$SCRATCH/mint2/consumed"
+  mkdir -p "$INBOX"
+  touch "$INBOX/jitconfig-1"
+  echo jitconfig-1 >"$SCRATCH/mint2/real"
+  ln -s "$SCRATCH/mint2/real" "$CONSUMED"
+  remove_consumed_configs
+  [ -e "$INBOX/jitconfig-1" ]
+}
+
+setup_refuses_symlinked_paths() {
+  mkdir -p "$SCRATCH/sl/real"
+  ln -s "$SCRATCH/sl/real" "$SCRATCH/sl/link"
+  # shellcheck source=/dev/null
+  sed -n '/^refuse_symlink_path()/,/^}/p;/^die()/p' "$HERE/setup-ci-user.sh" >"$SCRATCH/sl/fn.sh"
+  # shellcheck source=/dev/null
+  source "$SCRATCH/sl/fn.sh"
+  local real_root
+  real_root="$(cd -P "$SCRATCH" && pwd -P)"
+  refuse_symlink_path "$real_root/sl/real/x" && ! (refuse_symlink_path "$real_root/sl/link/x") 2>/dev/null
 }
 
 extract_runner_checks_sha() {
@@ -97,10 +168,16 @@ setup_refuses_without_root() { ! bash "$HERE/setup-ci-user.sh" 2>/dev/null; }
 
 check "jit-minter --once --dry-run prints a valid request body, no token" dry_run_body_is_valid
 check "cleanup removes the runner tree and TMPDIR, keeps diagnostics" cleanup_wipes_job_state
-check "reset_home keeps only inbox, logs, tmp" reset_home_keeps_only_inbox_logs_tmp
+check "reset_home keeps only logs and tmp" reset_home_keeps_only_logs_tmp
 check "stray_pids lists other processes but not the loop" stray_pids_lists_other_processes_not_the_loop
 check "config_trusted requires the recorded owner, a regular file, no link" config_owner_check
-check "a config from the wrong owner is refused and deleted" run_one_job_refuses_foreign_config
+check "a config from the wrong owner is refused and marked consumed" foreign_owner_config_is_refused
+check "a symlinked inbox is refused" symlinked_inbox_is_refused
+check "a symlinked config file is refused" symlinked_config_is_refused
+check "consumed handshake: pending, mark, prune" consumed_handshake
+check "minter deletes only consumed, well-named configs" minter_deletes_only_consumed_configs
+check "minter ignores a symlinked consumed file" minter_ignores_a_linked_consumed_file
+check "setup refuses a symlinked path component" setup_refuses_symlinked_paths
 check "extract_runner refuses a tampered archive" extract_runner_checks_sha
 check "setup-ci-user --check lists the steps without root" setup_check_lists_steps_without_root
 check "setup-ci-user refuses to install without root" setup_refuses_without_root
