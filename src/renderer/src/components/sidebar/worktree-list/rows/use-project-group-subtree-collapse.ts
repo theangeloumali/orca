@@ -10,6 +10,10 @@ import {
   filterProjectGroupsForVisibleHosts,
   filterReposForVisibleHosts
 } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
+import {
+  getProjectGroupingSettings,
+  type ProjectGroupingClientSettings
+} from '../../../../../../shared/project/grouping/project-grouping-settings'
 import { getSidebarProjectGrouping } from '../listing/sidebar-project-grouping'
 import { areAllProjectsCollapsed } from '../listing/project-collapse-all'
 import { getProjectGroupSubtreeCollapseKeys } from '../listing/project-group-subtree-collapse'
@@ -21,7 +25,9 @@ type SubtreeState = Pick<
   AppState,
   'repos' | 'showWorkspaceHostSections' | 'visibleWorkspaceHostIds' | 'workspaceHostScope'
 > &
-  Partial<Pick<AppState, 'projectGroups' | 'projects' | 'projectHostSetups'>>
+  Partial<Pick<AppState, 'projectGroups' | 'projects' | 'projectHostSetups'>> & {
+    settings?: ProjectGroupingClientSettings | null
+  }
 
 // Limited to the hosts the sidebar shows, so a hidden host's rows never count.
 function getVisibleSubtreeSources(state: SubtreeState) {
@@ -40,7 +46,8 @@ function getVisibleSubtreeSources(state: SubtreeState) {
     repos: filterReposForVisibleHosts(state.repos, visibleHostIdSet, LOCAL_EXECUTION_HOST_ID),
     projectGrouping: getSidebarProjectGrouping(
       getProjectHostSetupProjectionFromState(state),
-      state.showWorkspaceHostSections
+      state.showWorkspaceHostSections,
+      getProjectGroupingSettings(state.settings)
     )
   }
 }
@@ -58,6 +65,7 @@ function useSubtreeState(): SubtreeState {
       projectGroups: s.projectGroups,
       projects: s.projects,
       projectHostSetups: s.projectHostSetups,
+      settings: s.settings,
       showWorkspaceHostSections: s.showWorkspaceHostSections,
       visibleWorkspaceHostIds: s.visibleWorkspaceHostIds,
       workspaceHostScope: s.workspaceHostScope
