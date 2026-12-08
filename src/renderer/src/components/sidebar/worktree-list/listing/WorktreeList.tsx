@@ -1,4 +1,5 @@
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
+import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
 import React, { useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
@@ -130,9 +131,11 @@ const WorktreeList = React.memo(function WorktreeList({
   const defaultHostId = getSettingsFocusedExecutionHostId(settings)
   const projectHostSetupProjection = useProjectHostSetupProjection()
   const showMachineSections = useAppStore((s) => s.showWorkspaceHostSections)
+  const groupingSettings = getProjectGroupingSettings(settings)
   const projectGrouping = useMemo(
-    () => getSidebarProjectGrouping(projectHostSetupProjection, showMachineSections),
-    [projectHostSetupProjection, showMachineSections]
+    () =>
+      getSidebarProjectGrouping(projectHostSetupProjection, showMachineSections, groupingSettings),
+    [projectHostSetupProjection, showMachineSections, groupingSettings]
   )
 
   const agentSendTargetWorktreeId = useAgentSendTargetWorktreeId()

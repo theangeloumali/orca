@@ -1,4 +1,5 @@
 import { isWorktreeRetiredByRemoval } from '../../../../shared/worktree/removal/removal-visibility'
+import type { ProjectGroupingSettings } from '../../../../shared/project/grouping/project-grouping-settings'
 import {
   getRepoDisplayLabelKey,
   getRepoDisplayLabelsByPath
@@ -133,6 +134,7 @@ export function buildPaletteFilterModel({
   projects,
   projectHostSetups,
   showMachineSections,
+  groupingSettings,
   defaultHostId = LOCAL_EXECUTION_HOST_ID
 }: {
   repos: readonly Repo[]
@@ -142,6 +144,7 @@ export function buildPaletteFilterModel({
   projectHostSetups: readonly ProjectHostSetup[]
   /** Project keys follow the sidebar rows, which split per machine when sections are on. */
   showMachineSections: boolean
+  groupingSettings?: ProjectGroupingSettings
   defaultHostId?: ExecutionHostId
 }): PaletteFilterModel {
   const repoById = new Map(repos.map((repo) => [repo.id, repo]))
@@ -149,7 +152,11 @@ export function buildPaletteFilterModel({
   const repoIdsByProjectKey = buildRepoIdsByProjectKey(
     [...repoById.values()],
     repoById,
-    getSidebarProjectGrouping({ projects, setups: projectHostSetups }, showMachineSections)
+    getSidebarProjectGrouping(
+      { projects, setups: projectHostSetups },
+      showMachineSections,
+      groupingSettings
+    )
   )
 
   const worktreeCountByHostId = new Map<string, number>()

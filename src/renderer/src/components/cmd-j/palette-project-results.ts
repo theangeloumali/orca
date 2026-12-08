@@ -1,7 +1,11 @@
 import { isCmdJPaletteQueryTooLarge } from './palette-results'
+import type { ProjectGroupingSettings } from '../../../../shared/project/grouping/project-grouping-settings'
 import {
   cmdJPaletteTokenScore,
+  isCmdJPaletteQueryLongEnough,
   isCmdJPaletteQueryOverTokenLimit,
+  isCmdJPaletteSingleCharacterQuery,
+  keepCmdJPaletteTitleStartCandidates,
   uniqueCmdJPaletteQueryTokens,
   normalizeCmdJPaletteQuery,
   uniqueNormalizedCmdJPaletteKeywords
@@ -77,6 +81,7 @@ type CmdJProjectSearchInput = {
   projectHostSetups: readonly ProjectHostSetup[]
   /** Machine sections list each machine's copy as its own row, so results must too. */
   showMachineSections: boolean
+  groupingSettings?: ProjectGroupingSettings
   /** Host for groups that carry no host stamp of their own. */
   defaultHostId: ExecutionHostId
   renderableRepoIds?: ReadonlySet<string>
@@ -92,6 +97,7 @@ function buildCmdJProjectSearchCandidates(
     projects,
     projectHostSetups,
     showMachineSections,
+    groupingSettings,
     defaultHostId,
     renderableRepoIds
   }: CmdJProjectSearchInput,
@@ -99,7 +105,8 @@ function buildCmdJProjectSearchCandidates(
 ): CmdJProjectSearchResult[] {
   const projectGrouping = getSidebarProjectGrouping(
     { projects, setups: projectHostSetups },
-    showMachineSections
+    showMachineSections,
+    groupingSettings
   )
   const repoMap = new Map(repos.map((repo) => [repo.id, repo]))
   const candidates: CmdJProjectSearchResult[] = []
@@ -198,14 +205,22 @@ export function searchCmdJProjectResults(
     return []
   }
   const normalizedQuery = normalizeCmdJPaletteQuery(query)
-  // Require at least two query characters before adding broad project/group navigation targets.
-  if (normalizedQuery.length < 2 || isCmdJPaletteQueryOverTokenLimit(normalizedQuery)) {
+  // Require two characters (one for Han/Kana/Hangul) before adding broad project/group navigation targets.
+  if (
+    !isCmdJPaletteQueryLongEnough(normalizedQuery) ||
+    isCmdJPaletteQueryOverTokenLimit(normalizedQuery)
+  ) {
     return []
   }
   const queryTokens = uniqueCmdJPaletteQueryTokens(normalizedQuery)
-  return buildCmdJProjectSearchCandidates(input, t)
+  const isSingleCharacter = isCmdJPaletteSingleCharacterQuery(normalizedQuery)
+  const candidates = buildCmdJProjectSearchCandidates(input, t)
+  return keepCmdJPaletteTitleStartCandidates(normalizedQuery, candidates)
     .map((candidate) => projectRankingForCandidate(normalizedQuery, queryTokens, candidate))
     .filter((entry): entry is RankedProjectResult => entry !== null)
     .sort(compareProjectRanked)
-    .map((entry) => ({ ...entry.result, qualityClass: projectRuleQualityClass(entry.rule) }))
+    .map((entry) => ({
+      ...entry.result,
+      qualityClass: isSingleCharacter ? 'partial-evidence' : projectRuleQualityClass(entry.rule)
+    }))
 }

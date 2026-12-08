@@ -13,6 +13,7 @@ import {
   toPendingCreationRefs
 } from './pending-worktree-creation-keys'
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
+import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -135,8 +136,11 @@ export function computeRenderedSidebarRows(
     pendingCreations: toPendingCreationRefs(
       selectPendingWorktreeCreationKeys(state.pendingWorktreeCreations)
     ),
-    projectGrouping: getSidebarProjectGrouping(projection, state.showWorkspaceHostSections),
-
+    projectGrouping: getSidebarProjectGrouping(
+      projection,
+      state.showWorkspaceHostSections,
+      getProjectGroupingSettings(state.settings)
+    ),
     folderWorkspaces: filterFolderWorkspacesForVisibleHosts(
       selectFolderWorkspaces(state),
       projectGroups,
