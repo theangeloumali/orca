@@ -22,7 +22,7 @@ Install also removes the old `m5-orca-fork` runner and ~/actions-runner-orca. Lo
 ## Threat model
 
 - Upstream code and install scripts run as orca-ci: a standard user with no password, no admin group, and no access to your home, gh token, ssh keys or keychain.
-- orca-ci cannot edit its own entry point (root-owned) and holds no GitHub credential; its config registers one runner for one job.
-- Every job starts from an empty _work, so one build cannot plant files for the next.
-- Residual risk: a job can still use the machine CPU, network and the world-readable parts of the disk; fork PRs from outsiders need approval before they run.
-- The JIT config file is mode 644 between the mv and the loop deleting it; the inbox hides its listing.
+- One job cannot affect the next: the loop kills every orca-ci process, deletes the runner tree, TMPDIR, dotfiles, Library and caches, then extracts a fresh runner from a root-owned archive after re-checking its SHA-256.
+- The loop and its trusted-uid config are root-owned. The inbox belongs to you (group orca-ci-drop, mode 730), and the loop refuses any config not owned by your uid.
+- The JIT config reaches the runner through ACTIONS_RUNNER_INPUT_JITCONFIG, not argv; it registers one runner for one job.
+- Residual risk: a job can still use CPU and network and read world-readable files, and a kernel or sandbox escape defeats all of this. Fork PRs from outsiders need approval first.

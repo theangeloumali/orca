@@ -7,6 +7,7 @@ set -euo pipefail
 CI_USER=orca-ci
 CI_HOME="/Users/$CI_USER"
 REPO="${ORCA_CI_REPO:-theangeloumali/orca}"
+DROP_GROUP=orca-ci-drop
 DAEMON_LABEL=com.orca.ci-runner
 AGENT_LABEL=com.orca.jit-minter
 DAEMON_PLIST="/Library/LaunchDaemons/$DAEMON_LABEL.plist"
@@ -84,20 +85,33 @@ step_user() {
   fi
 }
 
+# The inbox is owned by the admin user and shared with orca-ci through this group, so orca-ci can never create files there as the admin.
+step_drop_group() {
+  if ! dseditgroup -o read "$DROP_GROUP" >/dev/null 2>&1; then
+    if need "create group $DROP_GROUP"; then dseditgroup -o create -r "Orca CI drop" "$DROP_GROUP"; fi
+  fi
+  local member
+  for member in "$TARGET_USER" "$CI_USER"; do
+    if ! dseditgroup -o checkmember -m "$member" "$DROP_GROUP" 2>/dev/null | grep -q '^yes'; then
+      if need "add $member to $DROP_GROUP"; then dseditgroup -o edit -a "$member" -t user "$DROP_GROUP"; fi
+    fi
+  done
+}
+
 step_directories() {
-  if need "create $CI_HOME (711), logs, tmp, and the write-only inbox (733)"; then
+  if need "create $CI_HOME (711), logs, tmp, and the inbox ($TARGET_USER:$DROP_GROUP, 730)"; then
     install -d -o "$CI_USER" -g staff -m 711 "$CI_HOME"
     install -d -o "$CI_USER" -g staff -m 700 "$CI_HOME/logs" "$CI_HOME/tmp"
-    install -d -o "$CI_USER" -g staff -m 733 "$CI_HOME/inbox"
+    install -d -o "$TARGET_USER" -g "$DROP_GROUP" -m 730 "$CI_HOME/inbox"
   fi
 }
 
 latest_runner_release() { gh_as_user api repos/actions/runner/releases/latest; }
 
 step_runner() {
-  local marker="$CI_HOME/actions-runner/.orca-runner-version"
+  local marker="$LIBEXEC_DIR/runner.version"
   if [ "$MODE" = check ]; then
-    if [ -f "$marker" ]; then say "ok: actions/runner $(cat "$marker") installed"; else say "would: install the latest actions/runner osx-arm64 (SHA-256 checked) into $CI_HOME/actions-runner"; fi
+    if [ -f "$marker" ]; then say "ok: actions/runner $(cat "$marker") installed"; else say "would: store the latest actions/runner osx-arm64 archive (SHA-256 checked) in $LIBEXEC_DIR"; fi
     return 0
   fi
   [ "$(uname -m)" = arm64 ] || die "this setup is for Apple Silicon"
@@ -109,18 +123,20 @@ step_runner() {
   if [ "$(cat "$marker" 2>/dev/null || true)" = "$version" ]; then say "ok: actions/runner $version is current"; return 0; fi
   expected="$(jq -r .body <<<"$release" | sed -n 's/.*BEGIN SHA osx-arm64 -->\([0-9a-f]\{64\}\).*/\1/p')"
   [ -n "$expected" ] || die "no osx-arm64 SHA-256 in the $tag release notes"
-  say "==> install actions/runner $version"
+  say "==> store actions/runner $version (the loop extracts a fresh copy for every job)"
   launchctl bootout "system/$DAEMON_LABEL" 2>/dev/null || true
+  install -d -o root -g wheel -m 755 "$LIBEXEC_DIR"
   workdir="$(mktemp -d)"
   archive="$workdir/runner.tar.gz"
   curl --proto '=https' --tlsv1.2 -fsSL -o "$archive" \
     "https://github.com/actions/runner/releases/download/$tag/actions-runner-osx-arm64-$version.tar.gz"
   echo "$expected  $archive" | shasum -a 256 -c - >/dev/null || die "runner archive SHA-256 mismatch"
   rm -rf "$CI_HOME/actions-runner"
-  install -d -o "$CI_USER" -g staff -m 755 "$CI_HOME/actions-runner"
-  tar -xzf "$archive" -C "$CI_HOME/actions-runner"
-  echo "$version" >"$marker"
-  chown -R "$CI_USER:staff" "$CI_HOME/actions-runner"
+  install -o root -g wheel -m 644 "$archive" "$LIBEXEC_DIR/runner.tar.gz"
+  echo "$expected" >"$workdir/runner.sha256"
+  install -o root -g wheel -m 644 "$workdir/runner.sha256" "$LIBEXEC_DIR/runner.sha256"
+  echo "$version" >"$workdir/runner.version"
+  install -o root -g wheel -m 644 "$workdir/runner.version" "$marker"
   rm -rf "$workdir"
 }
 
@@ -128,12 +144,29 @@ step_loop_script() {
   local installed="$LIBEXEC_DIR/ci-runner-loop.sh"
   if ! cmp -s "$SCRIPT_DIR/ci-runner-loop.sh" "$installed" 2>/dev/null; then
     if need "install the root-owned loop script into $LIBEXEC_DIR"; then
+      launchctl bootout "system/$DAEMON_LABEL" 2>/dev/null || true # reloaded below with the new script
       install -d -o root -g wheel -m 755 "$LIBEXEC_DIR"
       install -o root -g wheel -m 755 "$SCRIPT_DIR/ci-runner-loop.sh" "$installed"
     fi
   else
     say "ok: loop script installed"
   fi
+}
+
+# Root-owned, so orca-ci cannot change which uid the loop trusts.
+step_conf() {
+  local wanted
+  wanted="$(mktemp)"
+  echo "DROP_OWNER_UID=$TARGET_UID" >"$wanted"
+  if ! cmp -s "$wanted" "$LIBEXEC_DIR/ci.conf" 2>/dev/null; then
+    if need "record the trusted drop owner uid ($TARGET_UID) in $LIBEXEC_DIR/ci.conf"; then
+      install -d -o root -g wheel -m 755 "$LIBEXEC_DIR"
+      install -o root -g wheel -m 644 "$wanted" "$LIBEXEC_DIR/ci.conf"
+    fi
+  else
+    say "ok: ci.conf current"
+  fi
+  rm -f "$wanted"
 }
 
 daemon_plist_content() {
@@ -267,6 +300,7 @@ uninstall() {
   launchctl bootout "gui/$TARGET_UID/$AGENT_LABEL" 2>/dev/null || true
   rm -f "$DAEMON_PLIST" "$AGENT_PLIST"
   rm -rf "$LIBEXEC_DIR" "$AGENT_DIR"
+  if dseditgroup -o read "$DROP_GROUP" >/dev/null 2>&1; then dseditgroup -o delete "$DROP_GROUP"; fi
   if [ -n "$GH_BIN" ]; then
     for id in $(runner_ids_named ".name | startswith(\"$NEW_RUNNER_PREFIX\")"); do
       gh_as_user api -X DELETE "repos/$REPO/actions/runners/$id" >/dev/null || true
@@ -299,9 +333,11 @@ if [ "$MODE" = uninstall ]; then
 fi
 
 step_user
+step_drop_group
 step_directories
-step_runner
 step_loop_script
+step_runner
+step_conf
 step_daemon
 step_agent
 step_remove_old_runner

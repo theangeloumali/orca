@@ -6,6 +6,7 @@ set -euo pipefail
 REPO="${ORCA_CI_REPO:-theangeloumali/orca}"
 INBOX="${ORCA_CI_INBOX:-/Users/orca-ci/inbox}"
 RUNNER_USER="${ORCA_CI_USER:-orca-ci}"
+DROP_GROUP="${ORCA_CI_DROP_GROUP:-orca-ci-drop}"
 STATE_FILE="${ORCA_JIT_STATE:-$HOME/.local/state/orca-ci/last-mint}"
 NAME_PREFIX="m5-orca-ci-"
 POLL_SECONDS=20
@@ -45,7 +46,8 @@ mint_runner() {
     return 1
   fi
   rm -f "$errfile"
-  chmod 644 "$tmp" # orca-ci must read it; the inbox hides the listing and the loop deletes it at once
+  chmod 640 "$tmp" # the drop group (orca-ci) reads it; new files normally inherit the inbox group
+  chgrp "$DROP_GROUP" "$tmp" 2>/dev/null || true
   mv "$tmp" "$INBOX/jitconfig"
   mkdir -p "$(dirname "$STATE_FILE")"
   echo "$now" >"$STATE_FILE"
