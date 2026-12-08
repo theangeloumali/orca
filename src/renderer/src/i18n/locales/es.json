@@ -187,7 +187,8 @@
         "gitBlameKeywordAuthor": "autor",
         "gitBlameKeywordCommit": "commit",
         "gitBlameToggleDescription": "Muestra el autor y la antigüedad de la línea del cursor. Haz clic para abrir el commit.",
-        "antigravityToggleDescription": "Muestra el uso de suscripción de Antigravity para el espacio de trabajo activo."
+        "antigravityToggleDescription": "Muestra el uso de suscripción de Antigravity para el espacio de trabajo activo.",
+        "deepseekToggleDescription": "Muestra el saldo prepago de la API de DeepSeek."
       },
       "menuBarIcon": {
         "description": "Mantén un acceso directo de Orca e indicador de actividad en la barra de menús de macOS.",
@@ -5559,7 +5560,8 @@
             "addAnotherAccount": "Agregar otra cuenta…",
             "windowWeeks": "{{value0}} sem",
             "museUsageMenu": "Uso de Muse",
-            "antigravityUsageMenu": "Uso de Antigravity"
+            "antigravityUsageMenu": "Uso de Antigravity",
+            "deepseekUsageMenu": "Saldo de DeepSeek"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "Conectar una cuenta",
@@ -6001,6 +6003,16 @@
           "UsageDisplayToggle": {
             "showRemaining": "Mostrar uso restante",
             "showUsed": "Mostrar uso consumido"
+          },
+          "prepaidBalance": {
+            "balanceTitle": "Saldo",
+            "currencyBalance": "Saldo ({{currency}})",
+            "granted": "Concedido: {{amount}}",
+            "insufficientBalance": "Saldo insuficiente para llamadas a la API",
+            "insufficientShort": "Saldo insuficiente",
+            "noBalanceEntries": "No se ha informado del saldo",
+            "splitShort": "(Recargado: {{toppedUp}} · Concedido: {{granted}})",
+            "toppedUp": "Recargado: {{amount}}"
           }
         }
       },
@@ -13559,7 +13571,14 @@
           "updateServerDefaults": "Actualiza este servidor para configurar los valores predeterminados de visibilidad."
         },
         "CopilotAccountsSection": {
-          "statusLoadFailed": "No se pudo leer la información de inicio de sesión de Copilot CLI"
+          "statusLoadFailed": "No se pudo leer la información de inicio de sesión de Copilot CLI",
+          "aicRemaining": "Créditos de IA restantes",
+          "noAllowance": "Copilot no informó de ningún cupo de créditos de IA para esta cuenta.",
+          "refreshUsage": "Actualizar uso",
+          "resets": "Se restablece {{when}}",
+          "usageDescription": "La barra de estado muestra los créditos de IA restantes. Chat y Completions aparecen en los detalles de uso.",
+          "usageLabel": "Uso",
+          "usageTitle": "Créditos de IA"
         },
         "CursorAccountsSection": {
           "dashboardLink": "Panel de Cursor",
@@ -22662,6 +22681,8 @@
         "signedIn": "Sesión iniciada. Vuelve a enviarlo.",
         "notSent": "No se envió: {{agent}} no ha iniciado sesión.",
         "notSignedIn": "{{agent}} no ha iniciado sesión.",
+        "notSignedInOnAccount": "{{agent}} no ha iniciado sesión en la cuenta «{{account}}».",
+        "switchedAccountNotSignedIn": "Orca cambió este chat a la cuenta «{{account}}», en la que no se ha iniciado sesión.",
         "opensAntigravitySettings": "Abre Ajustes → Cuentas → Antigravity",
         "signIn": "Iniciar sesión",
         "signsInClaudeAccount": "Inicia sesión en esta cuenta de Claude",
