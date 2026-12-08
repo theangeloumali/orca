@@ -1,4 +1,5 @@
 import { selectFloatingWorkspaceShortcutsActive } from '@/store/slices/keybindings/floating-workspace-shortcuts-selector'
+import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { useAppStore } from '@/store/index'
 import { useMemo } from 'react'
 import { buildImportedWorktreesCardCandidates } from '@/components/sidebar/worktree-list/listing/imported-worktrees-card-candidates'
@@ -47,6 +48,7 @@ export function useWorktreeJumpPaletteProjectTargets({
   defaultHostId
 }: WorktreeJumpPaletteProjectTargetsInput) {
   const floatingWorkspaceShortcutsActive = useAppStore(selectFloatingWorkspaceShortcutsActive)
+  const groupingSettings = useAppStore((s) => getProjectGroupingSettings(s.settings))
   const settingsResults = useMemo(
     () => buildCmdJSettingsResults(settingsSections),
     [settingsSections]
@@ -101,11 +103,13 @@ export function useWorktreeJumpPaletteProjectTargets({
         projects,
         projectHostSetups,
         showMachineSections,
+        groupingSettings,
         defaultHostId,
         renderableRepoIds: renderableProjectRepoIds
       }),
     [
       defaultHostId,
+      groupingSettings,
       projectGroups,
       projectHostSetups,
       projects,
@@ -124,6 +128,7 @@ export function useWorktreeJumpPaletteProjectTargets({
             projects,
             projectHostSetups,
             showMachineSections,
+            groupingSettings,
             defaultHostId,
             renderableRepoIds: renderableProjectRepoIds
           })
@@ -144,6 +149,7 @@ export function useWorktreeJumpPaletteProjectTargets({
       hasQuery,
       projectGroups,
       projectHostSetups,
+      groupingSettings,
       projects,
       renderableProjectRepoIds,
       repos,

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { buildSidebarHostOptions } from '@/components/sidebar/worktree-list/controls/sidebar-host-options'
 import { buildPaletteFilterModel } from '@/components/cmd-j/palette-filter-options'
 import { countPaletteMachines } from '@/components/cmd-j/palette-machine-count'
@@ -79,6 +80,7 @@ export function useWorktreeJumpPaletteFilter({
   )
   const canCreateWorktree = repos.length > 0
   const defaultHostId = useMemo(() => getSettingsFocusedExecutionHostId(settings), [settings])
+  const groupingSettings = getProjectGroupingSettings(settings)
   const filterModel = useMemo(
     () =>
       buildPaletteFilterModel({
@@ -88,6 +90,7 @@ export function useWorktreeJumpPaletteFilter({
         projects,
         projectHostSetups,
         showMachineSections,
+        groupingSettings,
         defaultHostId
       }),
     [
@@ -95,6 +98,7 @@ export function useWorktreeJumpPaletteFilter({
       defaultHostId,
       hostOptions,
       projectHostSetups,
+      groupingSettings,
       projects,
       repos,
       showMachineSections

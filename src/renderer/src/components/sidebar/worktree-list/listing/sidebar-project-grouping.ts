@@ -1,4 +1,8 @@
 import { isLocalExecutionHost } from '../../../../../../shared/execution-host/execution-host'
+import {
+  getProjectGroupingSettings,
+  type ProjectGroupingSettings
+} from '../../../../../../shared/project/grouping/project-grouping-settings'
 import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
 import type { AppState } from '@/store/types'
@@ -18,18 +22,28 @@ export function getSidebarProjectGrouping(
     projects: ProjectGroupingModel['projects']
     setups: ProjectSetups
   },
-  showMachineSections: boolean
+  showMachineSections: boolean,
+  groupingSettings?: ProjectGroupingSettings
 ): ProjectGroupingModel {
   if (!showMachineSections) {
-    return { projects: projection.projects, projectHostSetups: projection.setups }
+    return {
+      projects: projection.projects,
+      projectHostSetups: projection.setups,
+      groupingSettings
+    }
   }
   const cached = machineSectionGroupingBySetups.get(projection.setups)
-  if (cached && cached.projects === projection.projects) {
+  if (
+    cached &&
+    cached.projects === projection.projects &&
+    cached.groupingSettings === groupingSettings
+  ) {
     return cached
   }
   const grouping = {
     projects: projection.projects,
-    projectHostSetups: projection.setups.filter((setup) => isLocalExecutionHost(setup.hostId))
+    projectHostSetups: projection.setups.filter((setup) => isLocalExecutionHost(setup.hostId)),
+    groupingSettings
   }
   machineSectionGroupingBySetups.set(projection.setups, grouping)
   return grouping
@@ -37,10 +51,14 @@ export function getSidebarProjectGrouping(
 
 /** The grouping the sidebar renders, read from store state. */
 export function getSidebarProjectGroupingFromState(
-  state: Pick<AppState, 'repos' | 'projects' | 'projectHostSetups' | 'showWorkspaceHostSections'>
+  state: Pick<
+    AppState,
+    'repos' | 'projects' | 'projectHostSetups' | 'showWorkspaceHostSections' | 'settings'
+  >
 ): ProjectGroupingModel {
   return getSidebarProjectGrouping(
     getProjectHostSetupProjectionFromState(state),
-    state.showWorkspaceHostSections
+    state.showWorkspaceHostSections,
+    getProjectGroupingSettings(state.settings)
   )
 }

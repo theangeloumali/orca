@@ -255,12 +255,8 @@ const azureDevOpsForgeProvider = {
     )
     return pr ? mapAzureDevOpsReview(pr) : null
   },
-  createReview: async (repoPath, input, executionHostId) =>
-    (await import('../azure-devops/pull-request-creation')).createAzureDevOpsPullRequest(
-      repoPath,
-      input,
-      executionHostId
-    )
+  createReview: async (...args) =>
+    (await import('../azure-devops/pull-request-creation')).createAzureDevOpsPullRequest(...args)
 } satisfies ForgeProvider
 
 const giteaForgeProvider = {
