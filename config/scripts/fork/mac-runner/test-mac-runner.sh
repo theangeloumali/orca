@@ -3,7 +3,7 @@
 # shellcheck disable=SC2329 # the check functions run through "$@"
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SCRATCH="$(mktemp -d)"
+SCRATCH="$(cd -P "$(mktemp -d)" && pwd -P)" # resolved: /var is a symlink on macOS
 trap 'chmod -R u+w "$SCRATCH" 2>/dev/null; rm -rf "$SCRATCH"' EXIT
 failures=0
 
@@ -182,6 +182,20 @@ loop_plan_lists_the_purge() {
     && grep -q 'getconf DARWIN_USER_DIR' <<<"$out"
 }
 
+loop_halts_when_purge_fails() {
+  load_loop
+  new_drop halt "$(id -u)"
+  # shellcheck disable=SC2034 # read by the sourced loop functions
+  RUNNER_DIR="$SCRATCH/halt/runner" HALT_FILE="$SCRATCH/halt/halted"
+  mkdir -p "$RUNNER_DIR"
+  echo secret >"$INBOX/jitconfig-100"
+  prepare_job_tree() { return 0; }
+  run_job() { return 0; }
+  purge_ci_user() { return 1; }
+  if (run_one_job) >/dev/null 2>&1; then return 1; fi
+  [ -e "$HALT_FILE" ] && [ -d "$RUNNER_DIR" ]
+}
+
 # shellcheck disable=SC2016 # the patterns are literal source text
 setup_acl_and_proof_are_wired() {
   grep -q 'chmod +a# 0 "$(acl_entry)"' "$HERE/setup-ci-user.sh" \
@@ -208,6 +222,7 @@ check "setup refuses a symlinked path component" setup_refuses_symlinked_paths
 check "extract_runner refuses a tampered archive" extract_runner_checks_sha
 check "setup-ci-user --check lists the steps without root" setup_check_lists_steps_without_root
 check "setup-ci-user refuses to install without root" setup_refuses_without_root
+check "the loop halts, skips cleanup and leaves a marker when the purge fails" loop_halts_when_purge_fails
 check "loop --plan lists bootout, pkill, crontab, find and getconf" loop_plan_lists_the_purge
 check "setup wires the ACL, its removal and the home proof; no UserName" setup_acl_and_proof_are_wired
 exit $((failures > 0))

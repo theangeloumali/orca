@@ -15,6 +15,7 @@ CONSUMED="$DROP_ROOT/used-configs" # root's own record, so a config the minter h
 DIAG_DIR="${ORCA_CI_DIAG_DIR:-/var/log/orca-ci-diag}"
 JOB_PATH="${ORCA_CI_JOB_PATH:-/usr/bin:/bin:/usr/sbin:/sbin}"
 RUNNER_DIR="$CI_HOME/runner"
+HALT_FILE="$DROP_ROOT/halted"          # root-owned; only the admin clears it
 POLL_SECONDS=5
 PLAN_ONLY=0
 
@@ -188,6 +189,21 @@ prepare_job_tree() {
   chown -R -P "$CI_USER:$CI_USER" "$RUNNER_DIR"
 }
 
+# Fail closed: cleaning up while an orca-ci process lives would let it swap links under root's rm.
+halt_loop() {
+  log "HALT: orca-ci processes outlived the purge; skipped cleanup, remove $HALT_FILE after checking them"
+  date -u +%FT%TZ >"$HALT_FILE"
+  exit 1
+}
+
+# KeepAlive restarts the loop after a halt; it idles here instead of running jobs until the marker is removed.
+wait_while_halted() {
+  while [ -e "$HALT_FILE" ]; do
+    log "halted: $HALT_FILE exists; no jobs run until the admin removes it"
+    sleep 60
+  done
+}
+
 # Takes the newest pending config; older pending ones are marked consumed unused.
 run_one_job() {
   local owner_uid pending older newest config
@@ -205,7 +221,7 @@ run_one_job() {
   mark_consumed "$newest"
   if prepare_job_tree; then run_job "$config"; fi
   config=""
-  purge_ci_user || true
+  if ! purge_ci_user; then halt_loop; fi
   cleanup_after_job "$RUNNER_DIR" "$CI_HOME/tmp" "$DIAG_DIR"
   reset_home "$CI_HOME"
 }
@@ -214,6 +230,7 @@ main() {
   log "waiting for a runner config in $INBOX"
   install -d -o root -g wheel -m 700 "$DIAG_DIR"
   while true; do
+    wait_while_halted
     prune_consumed
     if [ -n "$(pending_configs)" ]; then run_one_job || log "job cycle failed"; else sleep "$POLL_SECONDS"; fi
   done

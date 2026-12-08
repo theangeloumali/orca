@@ -30,3 +30,7 @@ Install also removes the old `m5-orca-fork` runner and ~/actions-runner-orca. Lo
 ## Optional: a scoped token for the minter
 
 A fine-grained PAT limited to this repo with Administration: write can replace your gh login. Store it with `security add-generic-password -a "$USER" -s orca-jit-minter -w`, and add `GH_TOKEN` to the agent plist's EnvironmentVariables, filled from `security find-generic-password -s orca-jit-minter -w` by a small wrapper before it runs the minter.
+
+## If the loop halts
+
+When orca-ci processes survive the post-job purge, the loop skips cleanup (root must not delete under a live process), writes /usr/local/var/orca-ci/halted and exits. launchd restarts it, but it idles and runs no jobs while that file exists. Check `pgrep -u orca-ci` and /var/log/orca-ci-runner.log, kill what is left, then `sudo rm /usr/local/var/orca-ci/halted`; the loop resumes within a minute.
