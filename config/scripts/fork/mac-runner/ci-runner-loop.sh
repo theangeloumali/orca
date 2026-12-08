@@ -7,7 +7,7 @@ CI_HOME="${ORCA_CI_HOME:-/Users/orca-ci}"
 LIBEXEC="${ORCA_CI_LIBEXEC:-/usr/local/libexec/orca-ci}"
 DROP_ROOT="${ORCA_CI_DROP_ROOT:-/usr/local/var/orca-ci}"
 INBOX="$DROP_ROOT/inbox"           # written by the admin user only; this loop just reads it
-CONSUMED="$DROP_ROOT/state/consumed" # the one file this loop writes outside its home
+CONSUMED="$CI_HOME/logs/used-configs" # the loop's own record, so it never reuses a config the minter has not yet deleted
 RUNNER_DIR="$CI_HOME/actions-runner"
 POLL_SECONDS=5
 
@@ -52,7 +52,7 @@ pending_configs() {
   done < <(config_names)
 }
 
-# The minter deletes consumed files; forget names whose file is gone so the list stays short.
+# The minter deletes used files; forget names whose file is gone so the list stays short.
 prune_consumed() {
   [ -f "$CONSUMED" ] || return 0
   local name kept="$CONSUMED.new"

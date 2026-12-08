@@ -67,10 +67,10 @@ config_owner_check() {
     && ! config_trusted "$SCRATCH/link" "$me" && ! config_trusted "$SCRATCH/missing" "$me"
 }
 
-new_drop() { # new_drop <name>: a fake drop root with inbox, state and libexec; owner conf = $2
+new_drop() { # new_drop <name>: a fake drop root with inbox and libexec; owner conf = $2
   # shellcheck disable=SC2034 # read by the sourced loop functions
-  DROP_ROOT="$SCRATCH/$1" INBOX="$SCRATCH/$1/inbox" CONSUMED="$SCRATCH/$1/state/consumed" LIBEXEC="$SCRATCH/$1/libexec"
-  mkdir -p "$INBOX" "$SCRATCH/$1/state" "$LIBEXEC"
+  DROP_ROOT="$SCRATCH/$1" INBOX="$SCRATCH/$1/inbox" CONSUMED="$SCRATCH/$1/logs/used-configs" CI_HOME="$SCRATCH/$1" LIBEXEC="$SCRATCH/$1/libexec"
+  mkdir -p "$INBOX" "$SCRATCH/$1/logs" "$LIBEXEC"
   echo "DROP_OWNER_UID=$2" >"$LIBEXEC/ci.conf"
 }
 
@@ -110,30 +110,37 @@ consumed_handshake() {
   ! grep -q jitconfig-100 "$CONSUMED"
 }
 
-minter_deletes_only_consumed_configs() {
+minter_expires_configs() {
   # shellcheck source=/dev/null
   source "$HERE/jit-minter.sh"
   # shellcheck disable=SC2034 # read by the sourced minter functions
-  INBOX="$SCRATCH/mint/inbox" CONSUMED="$SCRATCH/mint/consumed" STATE_FILE="$SCRATCH/mint/last"
+  INBOX="$SCRATCH/mint/inbox" STATE_FILE="$SCRATCH/mint/last" MINT_GRACE_SECONDS=0
   mkdir -p "$INBOX"
-  touch "$INBOX/jitconfig-1" "$INBOX/jitconfig-2" "$SCRATCH/mint/victim"
-  printf '%s\n' jitconfig-1 '../victim' '/etc/passwd' 'jitconfig-x' >"$CONSUMED"
-  unconsumed_config_exists || return 1 # jitconfig-2 is still waiting
-  remove_consumed_configs
-  [ ! -e "$INBOX/jitconfig-1" ] && [ -e "$INBOX/jitconfig-2" ] && [ -e "$SCRATCH/mint/victim" ] || return 1
-  ! mint_due
+  touch "$INBOX/jitconfig-1" "$INBOX/jitconfig-2" "$INBOX/jitconfig-bad" "$INBOX/.incoming-3"
+  touch -t 200001010000 "$INBOX/jitconfig-1"
+  listener_running() { return 1; }
+  expire_inbox_configs
+  [ ! -e "$INBOX/jitconfig-1" ] && [ -e "$INBOX/jitconfig-2" ] && [ -e "$INBOX/jitconfig-bad" ] || return 1 # only old, well-named ones go
+  ! mint_due || return 1 # a fresh config is still waiting
+  rm "$INBOX/jitconfig-2"
+  mint_due || return 1
+  listener_running() { return 0; }
+  touch "$INBOX/jitconfig-4"
+  expire_inbox_configs
+  [ ! -e "$INBOX/jitconfig-4" ] && ! mint_due # a running listener means used; no mint during a job
 }
 
-minter_ignores_a_linked_consumed_file() {
-  # shellcheck source=/dev/null
-  source "$HERE/jit-minter.sh"
-  INBOX="$SCRATCH/mint2/inbox" CONSUMED="$SCRATCH/mint2/consumed"
-  mkdir -p "$INBOX"
-  touch "$INBOX/jitconfig-1"
-  echo jitconfig-1 >"$SCRATCH/mint2/real"
-  ln -s "$SCRATCH/mint2/real" "$CONSUMED"
-  remove_consumed_configs
-  [ -e "$INBOX/jitconfig-1" ]
+minter_reads_nothing_orca_ci_writes() {
+  ! grep -nE 'orca-ci/state|DROP_ROOT/state|CONSUMED|consumed_names' "$HERE/jit-minter.sh"
+}
+
+loop_never_reuses_a_config() {
+  load_loop
+  new_drop reuse "$(id -u)"
+  touch "$INBOX/jitconfig-100"
+  [ -n "$(pending_configs)" ] || return 1
+  mark_consumed jitconfig-100
+  [ -z "$(pending_configs)" ] # the minter has not deleted it yet, the loop still skips it
 }
 
 setup_refuses_symlinked_paths() {
@@ -175,8 +182,9 @@ check "a config from the wrong owner is refused and marked consumed" foreign_own
 check "a symlinked inbox is refused" symlinked_inbox_is_refused
 check "a symlinked config file is refused" symlinked_config_is_refused
 check "consumed handshake: pending, mark, prune" consumed_handshake
-check "minter deletes only consumed, well-named configs" minter_deletes_only_consumed_configs
-check "minter ignores a symlinked consumed file" minter_ignores_a_linked_consumed_file
+check "minter expires stale configs, deletes used ones, mints only when empty" minter_expires_configs
+check "minter reads nothing under the CI user's state" minter_reads_nothing_orca_ci_writes
+check "loop never reuses a config the minter has not deleted" loop_never_reuses_a_config
 check "setup refuses a symlinked path component" setup_refuses_symlinked_paths
 check "extract_runner refuses a tampered archive" extract_runner_checks_sha
 check "setup-ci-user --check lists the steps without root" setup_check_lists_steps_without_root

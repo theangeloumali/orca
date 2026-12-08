@@ -115,14 +115,12 @@ step_drop_group() {
 # Root and the admin user only touch paths orca-ci cannot replace: $DROP_ROOT and its inbox are theirs, and nothing inside $CI_HOME is
 # chowned or chmodded after the home is created (the loop makes its own logs and tmp).
 step_directories() {
-  if need "create $DROP_ROOT (root 755), inbox ($TARGET_USER:$DROP_GROUP 750), state ($CI_USER), $CI_HOME and $RUNNER_LOG"; then
+  if need "create $DROP_ROOT (root 755), inbox ($TARGET_USER:$DROP_GROUP 750), $CI_HOME and $RUNNER_LOG"; then
     refuse_symlink_path "$DROP_ROOT/inbox"
-    refuse_symlink_path "$DROP_ROOT/state"
     refuse_symlink_path "$CI_HOME"
     refuse_symlink_path "$RUNNER_LOG"
     install -d -o root -g wheel -m 755 "$DROP_ROOT"
     install -d -o "$TARGET_USER" -g "$DROP_GROUP" -m 750 "$DROP_ROOT/inbox"
-    install -d -o "$CI_USER" -g staff -m 755 "$DROP_ROOT/state"
     if [ ! -e "$CI_HOME" ]; then install -d -o "$CI_USER" -g staff -m 711 "$CI_HOME"; fi
     if [ ! -e "$RUNNER_LOG" ]; then install -o root -g wheel -m 644 /dev/null "$RUNNER_LOG"; fi
   fi

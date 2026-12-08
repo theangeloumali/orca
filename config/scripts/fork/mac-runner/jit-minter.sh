@@ -6,7 +6,7 @@ set -euo pipefail
 REPO="${ORCA_CI_REPO:-theangeloumali/orca}"
 DROP_ROOT="${ORCA_CI_DROP_ROOT:-/usr/local/var/orca-ci}"
 INBOX="${ORCA_CI_INBOX:-$DROP_ROOT/inbox}"
-CONSUMED="${ORCA_CI_CONSUMED:-$DROP_ROOT/state/consumed}"
+CONFIG_STALE_SECONDS=120
 CONFIG_NAME_PATTERN='^jitconfig-[0-9]+$'
 RUNNER_USER="${ORCA_CI_USER:-orca-ci}"
 DROP_GROUP="${ORCA_CI_DROP_GROUP:-orca-ci-drop}"
@@ -27,11 +27,6 @@ mint_request_body() {
 
 listener_running() { pgrep -u "$RUNNER_USER" -f Runner.Listener >/dev/null 2>&1; }
 
-# The loop writes state/consumed as orca-ci, so it is only ever read, matched against a strict name pattern, never used as a path.
-consumed_names() {
-  if [ -f "$CONSUMED" ] && [ ! -L "$CONSUMED" ]; then cat "$CONSUMED"; fi
-}
-
 inbox_names() {
   local path name
   for path in "$INBOX"/jitconfig-*; do
@@ -40,25 +35,23 @@ inbox_names() {
   done
 }
 
-remove_consumed_configs() {
-  local name
+# Nothing orca-ci can write is read here: a running listener means the config was used; an old config means the loop never took it.
+expire_inbox_configs() {
+  local name now mtime
+  now="$(date +%s)"
   while read -r name; do
-    if [[ "$name" =~ $CONFIG_NAME_PATTERN ]]; then rm -f "$INBOX/$name"; fi
-  done < <(consumed_names)
-}
-
-unconsumed_config_exists() {
-  local name consumed
-  consumed="$(consumed_names)"
-  while read -r name; do
-    if [ -n "$name" ] && ! grep -qxF "$name" <<<"$consumed"; then return 0; fi
+    if listener_running; then
+      rm -f "$INBOX/$name"
+    else
+      mtime="$(stat -f %m "$INBOX/$name" 2>/dev/null || echo "$now")"
+      if [ $((now - mtime)) -gt "$CONFIG_STALE_SECONDS" ]; then rm -f "$INBOX/$name"; fi
+    fi
   done < <(inbox_names)
-  return 1
 }
 
 mint_due() {
-  unconsumed_config_exists && return 1
   listener_running && return 1
+  [ -z "$(inbox_names)" ] || return 1
   local last
   last="$(cat "$STATE_FILE" 2>/dev/null || echo 0)"
   [ $(($(date +%s) - last)) -ge "$MINT_GRACE_SECONDS" ]
@@ -110,7 +103,7 @@ prune_stale_runners() {
 
 tick() {
   prune_stale_runners
-  remove_consumed_configs
+  expire_inbox_configs
   if mint_due; then mint_runner; fi
 }
 
