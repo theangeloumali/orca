@@ -22660,7 +22660,8 @@
         "compactionTokens": "{{before}} → {{after}} tokens",
         "compactionTokensBefore": "de {{before}} tokens",
         "compactionTokensAfter": "agora {{after}} tokens",
-        "idleCompaction": "Contexto compactado enquanto ocioso"
+        "idleCompaction": "Contexto compactado enquanto ocioso",
+        "harnessSwitched": "Mudou de {{from}} para {{to}}"
       },
       "composer": {
         "planMode": "Planejar",
@@ -24675,6 +24676,9 @@
         "goneNotAdded": "As notas sobre {{name}} não foram adicionadas.",
         "closeAdds": "Adicionadas à sua mensagem ao fechar",
         "closeAndAdd": "Fechar e adicionar as notas à mensagem"
+      },
+      "harnessSwitch": {
+        "pendingNextTurn": "Mudará para {{agent}} na sua próxima mensagem"
       }
     },
     "tab": {
@@ -32546,6 +32550,7 @@
   },
   "workspaceCleanup": {
     "removal": {
+      "gitUnconfirmed": "Não foi possível verificar com o Git, por isso a limpeza não foi concluída",
       "replacementCheckoutKept": "Esta pasta foi mantida porque um novo checkout passou a usá-la"
     }
   }

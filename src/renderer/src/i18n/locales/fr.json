@@ -22077,7 +22077,8 @@
         "compactionTokens": "{{before}} → {{after}} jetons",
         "compactionTokensBefore": "depuis {{before}} jetons",
         "compactionTokensAfter": "maintenant {{after}} jetons",
-        "idleCompaction": "Contexte compacté pendant l’inactivité"
+        "idleCompaction": "Contexte compacté pendant l’inactivité",
+        "harnessSwitched": "Changement d’agent effectué. Avant : {{from}}. Maintenant : {{to}}."
       },
       "providerFrame": {
         "byteCount_one": "{{count}} octet",
@@ -23409,6 +23410,9 @@
         "goneNotAdded": "Les notes sur {{name}} n’ont pas été ajoutées.",
         "closeAdds": "Ajoutées à votre message à la fermeture",
         "closeAndAdd": "Fermer et ajouter les notes au message"
+      },
+      "harnessSwitch": {
+        "pendingNextTurn": "Passage à {{agent}} pour votre prochain message"
       }
     },
     "tab": {
@@ -32115,6 +32119,7 @@
   },
   "workspaceCleanup": {
     "removal": {
+      "gitUnconfirmed": "Impossible de vérifier avec Git, le nettoyage n'a donc pas pu être terminé",
       "replacementCheckoutKept": "Ce dossier a été conservé car un nouveau checkout l’utilise désormais"
     }
   }
