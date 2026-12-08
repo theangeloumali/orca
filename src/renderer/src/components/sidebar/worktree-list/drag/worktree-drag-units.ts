@@ -1,6 +1,9 @@
 import type { WorktreeDragGroup } from './worktree-manual-order'
 import { isFolderLaneSectionKey } from '../../../../../../shared/sidebar-list/folders/folder-workspace-occurrences'
-import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
+import {
+  ALL_GROUP_KEY,
+  PINNED_GROUP_KEY
+} from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { hostScopedDragKey } from './groups'
 import { getNaturalWorktreeKeys } from '../listing/natural-worktree-keys'
 import { composeWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
@@ -36,7 +39,6 @@ export function getWorktreeDragUnitGroups(
   // them, a unit is a row plus the deeper rows below it.
   let folderChildUnit: { units: WorktreeDragUnitGroup['units']; depth: number } | null = null
   let naturalWorktreeKeys: Set<string> | undefined
-  const headerless = new Map<string, { key: string; units: WorktreeDragUnitGroup['units'] }>()
   let hostHeaderKey: string | null = null
 
   for (const row of rows) {
@@ -82,14 +84,13 @@ export function getWorktreeDragUnitGroups(
         groups.push({ key: target.key, units: target.units, worktreeIds: [] })
       }
     } else if (!current) {
-      // Group by Host draws no lane headers: a row's own section, within its host, is its group.
-      const key = hostScopedDragKey(row.sectionKey, hostHeaderKey)
-      target = headerless.get(key) ?? null
-      if (!target) {
-        target = { key, units: [] }
-        headerless.set(key, target)
-        groups.push({ key, units: target.units, worktreeIds: [] })
-      }
+      current = { key: hostScopedDragKey(ALL_GROUP_KEY, hostHeaderKey), units: [] }
+      groups.push({
+        key: current.key,
+        units: current.units,
+        worktreeIds: current.units.map((unit) => unit.worktreeId)
+      })
+      target = current
     }
     if (!target) {
       continue
