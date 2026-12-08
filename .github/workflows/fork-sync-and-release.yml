@@ -253,8 +253,9 @@ jobs:
           # Mirrors upstream's release-mac-build and dev-channel-win-build, minus signing.
           # Apple Silicon only: both of this fork's Macs are arm64, and the x64 slice's
           # terminal-host check needs Rosetta, which fails on GitHub's macOS runners.
-          # Pinned: macos-latest jobs sat unassigned until cancelled (4 runs, 2026-11-24).
+          # Self-hosted on the M5: hosted macOS runners starved (run 47866196559). `os` stays macos-15 to keep job and artifact names.
           - os: macos-15
+            runs_on: [self-hosted, macOS, ARM64, orca-fork-mac]
             install: pnpm install --frozen-lockfile --cpu=current,arm64
             package: |
               node config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
@@ -264,13 +265,14 @@ jobs:
               dist/*.dmg
               dist/*.zip
           - os: windows-latest
+            runs_on: windows-latest
             install: pnpm install --frozen-lockfile
             package: |
               node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
               pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never
             artifacts: |
               dist/*.exe
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runs_on }}
     timeout-minutes: 120
     permissions:
       contents: read
@@ -280,6 +282,11 @@ jobs:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
+      # The self-hosted workspace persists between runs; stale installers must not be uploaded.
+      - name: Clear leftover build output
+        if: runner.os == 'macOS'
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/dist" "$GITHUB_WORKSPACE/out"
       - uses: actions/checkout@v6
         with:
           ref: ${{ needs.publish-main.outputs.sha || needs.merge.outputs.base_sha }}
@@ -291,6 +298,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: package.json
+      # Hosted images ship Rust; a self-hosted Mac may not. electron-builder builds native/orca-terminal-host with cargo.
+      - name: Ensure Rust toolchain
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          brew list rustup >/dev/null 2>&1 || brew install rustup
+          rustup_bin="$(brew --prefix rustup)/bin"
+          PATH="$rustup_bin:$PATH" rustup default stable
+          echo "$rustup_bin" >> "$GITHUB_PATH"
       - name: Install dependencies
         shell: bash
         run: ${{ matrix.install }}
