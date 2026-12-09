@@ -67,8 +67,11 @@ export async function checkGit(
     ]
   }
   const git = gitRunner(probe.root, deps)
-  const windowsChecks = deps.platform === 'win32' ? await checkWindowsGitConfig(git) : []
-  return [...windowsChecks, ...(await checkRemoteAccess(git))]
+  const [windowsChecks, remoteChecks] = await Promise.all([
+    deps.platform === 'win32' ? checkWindowsGitConfig(git) : [],
+    checkRemoteAccess(git)
+  ])
+  return [...windowsChecks, ...remoteChecks]
 }
 
 async function checkRemoteAccess(git: GitRunner): Promise<EnvironmentDoctorCheck[]> {
@@ -176,9 +179,8 @@ async function readGitConfig(git: GitRunner, key: string, type?: 'bool'): Promis
 /** Where `git push` would go: pushRemote, then pushDefault, then the upstream remote, then origin. */
 async function resolvePushRemote(git: GitRunner): Promise<string | null> {
   const config = async (key: string): Promise<string | null> => {
-    const result = await git(['config', '--get', key])
-    const value = result.stdout.trim()
-    return result.code === 0 && value && value !== '.' ? value : null
+    const value = await readGitConfig(git, key)
+    return value && value !== '.' ? value : null
   }
   const name = await getGitCurrentBranchName(git)
   const configured =

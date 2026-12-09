@@ -45,14 +45,18 @@ async function rowIds(platform: NodeJS.Platform, config: Record<string, string> 
   return checks.map((row) => row.id)
 }
 
+async function rowFor(id: string, platform: NodeJS.Platform, config: Record<string, string> = {}) {
+  const checks = await checkGit(CHECKOUT, depsWith(platform, config))
+  return checks.find((row) => row.id === id)
+}
+
 afterEach(() => {
   vi.unstubAllEnvs()
 })
 
 describe('checkGit Windows config rows', () => {
   it('warns when core.sshCommand is unset on win32', async () => {
-    const checks = await checkGit(CHECKOUT, depsWith('win32', {}))
-    const row = checks.find((entry) => entry.id === 'git.sshCommand')
+    const row = await rowFor('git.sshCommand', 'win32')
     expect(row?.status).toBe('warn')
     expect(row?.remediation).toContain(WINDOWS_SSH)
   })
@@ -65,8 +69,7 @@ describe('checkGit Windows config rows', () => {
 
   it('points the ssh remediation at the real system root', async () => {
     vi.stubEnv('SystemRoot', 'D:\\Windows')
-    const checks = await checkGit(CHECKOUT, depsWith('win32', {}))
-    const row = checks.find((entry) => entry.id === 'git.sshCommand')
+    const row = await rowFor('git.sshCommand', 'win32')
     expect(row?.remediation).toContain('D:/Windows/System32/OpenSSH/ssh.exe')
     expect(row?.remediation).not.toContain('C:/Windows')
   })
@@ -81,8 +84,9 @@ describe('checkGit Windows config rows', () => {
   })
 
   it('warns when core.longpaths is not true on win32', async () => {
-    const checks = await checkGit(CHECKOUT, depsWith('win32', { 'core.longpaths': 'false' }))
-    expect(checks.find((entry) => entry.id === 'git.longpaths')?.status).toBe('warn')
+    expect((await rowFor('git.longpaths', 'win32', { 'core.longpaths': 'false' }))?.status).toBe(
+      'warn'
+    )
     expect(await rowIds('win32')).toContain('git.longpaths')
   })
 
