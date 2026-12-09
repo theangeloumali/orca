@@ -46,6 +46,7 @@ import {
 import { chatHistoryDeletionUpdates } from '../../../shared/settings/workspace-chat-history-settings'
 import { applyProviderAccountOrderUpdate } from './provider-account-order-update'
 import { applyAutomaticAccountSwitchSettingsUpdate } from './automatic-account-switch-settings-update'
+import { applyWindowsRuntimeShellReset } from './windows-runtime-shell-reset-update'
 
 export type SettingsMutationOperations = {
   state: PersistedState
@@ -71,6 +72,7 @@ export function updateSettings(
     return operations.state.settings
   }
   Object.assign(sanitizedUpdates, chatHistoryDeletionUpdates(operations.state.settings, updates))
+  applyWindowsRuntimeShellReset(operations.state.settings, updates, sanitizedUpdates)
   const linkBehavior = updates.terminalLinkClickBehavior
   if (linkBehavior === 'actions' || linkBehavior === 'open' || linkBehavior === 'none') {
     // Loaded defaults are ambiguous; synchronize the legacy switch only on an explicit write.
