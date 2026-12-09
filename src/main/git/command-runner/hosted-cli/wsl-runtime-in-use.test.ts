@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LocalWindowsRuntimePreference } from '../../../../shared/execution-host/project-runtime-preference'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { AskRepo } from '../../../../shared/wsl-move/wsl-drive-runtime-ask'
 import { isAnyWslRuntimeInUse } from './wsl-runtime-in-use'
 
@@ -13,7 +14,8 @@ function probe(
   preferences: (LocalWindowsRuntimePreference | undefined)[],
   settings: Partial<ProbeSettings> = {},
   repos: (Pick<AskRepo, 'path'> & Partial<Pick<AskRepo, 'executionHostId'>>)[] = [],
-  worktreeIds: string[] = []
+  worktreeIds: string[] = [],
+  folderWorkspaces: Pick<FolderWorkspace, 'folderPath' | 'projectId' | 'connectionId'>[] = []
 ): boolean {
   const projects = preferences.map((preference, index) => ({
     id: `p${index}`,
@@ -24,6 +26,7 @@ function probe(
   return isAnyWslRuntimeInUse({
     getProjects: () => projects,
     getAllWorktreeMeta: () => Object.fromEntries(worktreeIds.map((id) => [id, {}])),
+    getFolderWorkspaces: () => folderWorkspaces,
     getRepos: () => repos.map((repo, index) => ({ id: `r${index}`, ...repo })),
     getSettings: () => ({
       localWindowsRuntimeDefault: { kind: 'windows-host' },
@@ -76,6 +79,37 @@ describe('isAnyWslRuntimeInUse', () => {
     expect(
       probe([undefined], {}, [{ path: '\\\\wsl$\\Ubuntu\\app', executionHostId: 'ssh:box' }])
     ).toBe(false)
+  })
+
+  describe('folder workspaces', () => {
+    it.each(['\\\\wsl$\\Ubuntu\\home\\me\\docs', '\\\\wsl.localhost\\Debian\\home\\me\\docs'])(
+      'is true for a repo-less folder in %s',
+      (folderPath) => {
+        expect(probe([], {}, [], [], [{ folderPath }])).toBe(true)
+      }
+    )
+
+    it('is false for a repo-less folder on a Windows drive', () => {
+      expect(probe([], {}, [], [], [{ folderPath: 'C:\\docs' }])).toBe(false)
+    })
+
+    it('follows a WSL global default when no project places the folder', () => {
+      const settings = {
+        localWindowsRuntimeDefault: { kind: 'wsl', distro: 'Ubuntu' },
+        localAccountRuntime: 'host'
+      } as const
+      expect(probe([], settings, [], [], [{ folderPath: 'C:\\docs' }])).toBe(true)
+    })
+
+    it("lets the folder's project pin it to Windows over a WSL-share path", () => {
+      const folder = { folderPath: '\\\\wsl$\\Ubuntu\\docs', projectId: 'p0' }
+      expect(probe([{ kind: 'windows-host' }], {}, [], [], [folder])).toBe(false)
+    })
+
+    it('ignores a folder owned by an SSH connection', () => {
+      const folder = { folderPath: '\\\\wsl$\\Ubuntu\\docs', connectionId: 'box' }
+      expect(probe([], {}, [], [], [folder])).toBe(false)
+    })
   })
 
   it('is false once the account is on the host and the projects are pinned to Windows', () => {

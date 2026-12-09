@@ -35,7 +35,8 @@ function storeWith(
       }
     ],
     getRepos: () => [],
-    getAllWorktreeMeta: () => ({})
+    getAllWorktreeMeta: () => ({}),
+    getFolderWorkspaces: () => []
   }
 }
 

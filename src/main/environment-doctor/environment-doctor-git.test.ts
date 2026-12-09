@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -98,21 +98,37 @@ describe('checkGit Windows config rows', () => {
 // Real git decides what counts as a boolean, so the doctor must not re-parse it.
 describe('checkGit core.longpaths boolean spellings', () => {
   let repoDir = ''
+  let isolatedHome = ''
   afterEach(async () => {
+    vi.unstubAllEnvs()
     await rm(repoDir, { recursive: true, force: true })
+    await rm(isolatedHome, { recursive: true, force: true })
   })
 
   async function longpathRowFor(value: string | null): Promise<string | undefined> {
     repoDir = await mkdtemp(join(tmpdir(), 'doctor-longpaths-'))
-    await execFileAsync('git', ['init', '-q'], { cwd: repoDir })
+    isolatedHome = await mkdtemp(join(tmpdir(), 'doctor-git-home-'))
+    const emptyGlobalConfig = join(isolatedHome, 'gitconfig')
+    await writeFile(emptyGlobalConfig, '')
+    // The developer's own global or system git config must not flip the result.
+    const env = {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: emptyGlobalConfig,
+      GIT_CONFIG_NOSYSTEM: '1',
+      HOME: isolatedHome
+    }
+    await execFileAsync('git', ['init', '-q'], { cwd: repoDir, env })
     if (value !== null) {
-      await execFileAsync('git', ['config', 'core.longpaths', value], { cwd: repoDir })
+      await execFileAsync('git', ['config', 'core.longpaths', value], { cwd: repoDir, env })
     }
     const deps: EnvironmentDoctorDeps = {
       ...depsWith('win32', {}),
       run: async (program, args, options) => {
         try {
-          const { stdout } = await execFileAsync(program, [...args], { cwd: options.cwd })
+          const { stdout } = await execFileAsync(program, [...args], {
+            cwd: options.cwd,
+            env
+          })
           return result(0, stdout)
         } catch (error) {
           const code = error instanceof Error && 'code' in error ? Number(error.code) : null
@@ -134,5 +150,13 @@ describe('checkGit core.longpaths boolean spellings', () => {
 
   it('warns when unset', async () => {
     expect(await longpathRowFor(null)).toBe('warn')
+  })
+
+  it("ignores a developer's own global core.longpaths", async () => {
+    const globalConfig = join(await mkdtemp(join(tmpdir(), 'doctor-dev-config-')), 'gitconfig')
+    await writeFile(globalConfig, '[core]\n\tlongpaths = true\n')
+    vi.stubEnv('GIT_CONFIG_GLOBAL', globalConfig)
+    expect(await longpathRowFor(null)).toBe('warn')
+    await rm(join(globalConfig, '..'), { recursive: true, force: true })
   })
 })
