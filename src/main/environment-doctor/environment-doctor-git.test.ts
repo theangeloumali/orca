@@ -19,11 +19,19 @@ function depsWith(
 ): EnvironmentDoctorDeps {
   return {
     platform,
+    prepare: async () => {},
     run: async (_program, args) => {
       const key = args[0] === 'config' ? args[2] : undefined
       return key !== undefined && key in config ? result(0, `${config[key]}\n`) : result(1)
-    }
-  } as EnvironmentDoctorDeps
+    },
+    findCommands: async () => new Set(),
+    detectAgents: async () => [],
+    readFile: async () => null,
+    exists: async () => false,
+    isDirectory: async () => false,
+    freeBytes: async () => null,
+    runSetupScript: async () => result(0)
+  }
 }
 
 async function rowIds(platform: NodeJS.Platform, config: Record<string, string> = {}) {
