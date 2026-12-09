@@ -168,6 +168,17 @@ setup_refuses_symlinked_paths() {
   refuse_symlink_path "$real_root/sl/real/x" && ! (refuse_symlink_path "$real_root/sl/link/x") 2>/dev/null
 }
 
+# #112: /var is a system symlink on macOS, so every root path must be the canonical /private one.
+setup_paths_pass_the_symlink_guard() {
+  sed -n '/^refuse_symlink_path()/,/^}/p;/^die()/p;/^CRON_DENY_FILES=/p;/^LEGACY_DIAG_DIR=/p;/^DROP_ROOT=/p;/^RUNNER_LOG=/p' \
+    "$HERE/setup-ci-user.sh" >"$SCRATCH/guard.sh"
+  (
+    # shellcheck source=/dev/null
+    source "$SCRATCH/guard.sh"
+    for path in $CRON_DENY_FILES "$LEGACY_DIAG_DIR" "$DROP_ROOT/inbox" "$RUNNER_LOG"; do refuse_symlink_path "$path"; done
+  ) 2>/dev/null
+}
+
 extract_runner_checks_sha() {
   load_loop
   local src="$SCRATCH/src" archive="$SCRATCH/runner.tar.gz" sha="$SCRATCH/runner.sha256"
@@ -180,11 +191,10 @@ extract_runner_checks_sha() {
 
 setup_check_lists_steps_without_root() {
   local out
-  out="$(bash "$HERE/setup-ci-user.sh" --check)"
-  grep -q 'would: create group orca-ci' <<<"$out" \
-    && grep -q 'with an ACL' <<<"$out" \
-    && grep -q 'cron.deny' <<<"$out" && grep -q 'at.deny' <<<"$out" \
-    && grep -q 'loop runs as root' <<<"$out"
+  # Holds before and after an install: each step is either still to do or already done.
+  out="$(bash "$HERE/setup-ci-user.sh" --check)" || return 1
+  grep -q -E '^(would: create group orca-ci|ok: user orca-ci exists)' <<<"$out" \
+    && ! grep -v -q -E '^(would|ok|warning): ' <<<"$out"
 }
 
 loop_plan_lists_the_purge() {
@@ -233,6 +243,7 @@ check "minter expires stale configs, deletes used ones, mints only when empty" m
 check "minter reads nothing under the CI user's state" minter_reads_nothing_orca_ci_writes
 check "loop never reuses a config the minter has not deleted" loop_never_reuses_a_config
 check "setup refuses a symlinked path component" setup_refuses_symlinked_paths
+check "every root path setup uses passes the symlink guard" setup_paths_pass_the_symlink_guard
 check "extract_runner refuses a tampered archive" extract_runner_checks_sha
 check "setup-ci-user --check lists the steps without root" setup_check_lists_steps_without_root
 check "setup-ci-user refuses to install without root" setup_refuses_without_root

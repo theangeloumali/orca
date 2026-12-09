@@ -137,7 +137,7 @@ purge_ci_user() {
     done
   fi
   step crontab -r -u "$CI_USER"
-  step find -P /var/at/jobs -maxdepth 1 -user "$CI_USER" -type f -delete
+  step find -P /private/var/at/jobs -maxdepth 1 -user "$CI_USER" -type f -delete
   step find -P /private/tmp /private/var/tmp /Users/Shared -xdev -user "$CI_USER" -delete
   if [ "$PLAN_ONLY" = 1 ]; then
     echo "plan: find -P <each per-user dir under /var/folders> -xdev -mindepth 1 -delete"
