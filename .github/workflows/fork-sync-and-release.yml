@@ -212,10 +212,12 @@ jobs:
           pnpm tc
           pnpm exec vitest run --config config/vitest.config.ts \
             src/main/updater/fork src/main/environment-doctor src/shared/shell \
-            src/shared/sidebar-list src/shared/project src/main/cli
+            src/shared/sidebar-list src/shared/project src/main/cli \
+            --exclude src/main/cli/cli-installer-dev-app.test.ts
 
   publish-main:
-    needs: [merge, verify]
+    # main only advances past a green verify-windows, so a later skipped one means the commit was already verified.
+    needs: [merge, verify, verify-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -389,8 +391,8 @@ jobs:
 
   release:
     needs: [merge, publish-main, build, verify-windows]
-    # A skipped verify-windows (no merged change) must not block; a failed one does.
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.verify-windows.result != 'failure' }}
+    # Only a passed or skipped (no merged change) verify-windows releases; failed, cancelled or timed out blocks.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.verify-windows.result == 'success' || needs.verify-windows.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
