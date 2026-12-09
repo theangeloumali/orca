@@ -169,10 +169,14 @@ jobs:
             src/shared/sidebar-list src/shared/project src/main/persistence/tracking-repos \
             src/renderer/src/components/sidebar src/main/updater
 
-  # Windows is a shipped target: typecheck plus the Windows-sensitive suites on the merged commit.
+  # Windows is a shipped target: the Windows-sensitive suites run on whatever commit build would ship.
   verify-windows:
     needs: merge
-    if: needs.merge.outputs.changed == 'true'
+    # Same trigger as build (a merged change, a release, force_release, or a push over a conflict), so nothing ships untested on Windows.
+    if: >-
+      ${{ needs.merge.outputs.changed == 'true' || inputs.force_release ||
+      needs.merge.outputs.release_needed == 'true' ||
+      (needs.merge.outputs.conflict == 'true' && github.event_name == 'push') }}
     runs-on: windows-latest
     timeout-minutes: 60
     permissions:
@@ -184,13 +188,16 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: main
+          ref: ${{ needs.merge.outputs.base_sha }}
           fetch-depth: 0
           persist-credentials: false
+      # Without a merge, main itself is what ships, so the checkout above is the commit under test.
       - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        if: needs.merge.outputs.changed == 'true'
         with:
           name: merged-bundle
       - name: Check out the merged commit
+        if: needs.merge.outputs.changed == 'true'
         shell: bash
         run: |
           git fetch merged.bundle HEAD:refs/heads/merged
@@ -282,12 +289,13 @@ jobs:
           [ "$CONFLICT" != "true" ] || exit 1
 
   build:
-    needs: [merge, verify, publish-main]
-    # Installers are built per merged fork change, per upstream release, or on force_release; never after a failed verify or push.
+    needs: [merge, verify, verify-windows, publish-main]
+    # Installers are built per merged fork change, per upstream release, or on force_release; never after a failed verify, Windows verify or push.
     # An upstream conflict still ships a merged fork change: main is built as it is, and the report job opens the issue.
     if: >-
       ${{ !cancelled() && needs.merge.result == 'success' &&
       needs.verify.result != 'failure' && needs.publish-main.result != 'failure' &&
+      (needs.verify-windows.result == 'success' || needs.verify-windows.result == 'skipped') &&
       ((needs.merge.outputs.conflict != 'true' &&
       (inputs.force_release || needs.merge.outputs.release_needed == 'true')) ||
       (needs.merge.outputs.conflict == 'true' && (github.event_name == 'push' || inputs.force_release))) }}
