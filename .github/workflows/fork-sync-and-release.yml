@@ -211,6 +211,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       # The ubuntu verify job already typechecks this commit; none of these suites import mobile/.
+      # The two excluded dev-app CLI tests assert macOS app-bundle POSIX paths and symlinks.
       - name: Test the merged build on Windows
         shell: bash
         run: |
@@ -218,7 +219,8 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts \
             src/main/updater/fork src/main/environment-doctor src/shared/shell \
             src/shared/sidebar-list src/shared/project src/main/cli \
-            --exclude src/main/cli/cli-installer-dev-app.test.ts
+            --exclude src/main/cli/cli-installer-dev-app.test.ts \
+            --exclude src/main/cli/launchers/orca-cli-child-path-dev-app.test.ts
 
   publish-main:
     # main only advances past a green verify-windows, so a later skipped one means the commit was already verified.
