@@ -18,7 +18,7 @@ import {
   isWindowsHostDefault,
   type PreflightRuntimeContext
 } from '../ipc/preflight/preflight-runtime-target'
-import { defaultWslCliDistroAsync } from '../git/command-runner/host-routing/wsl-command-resolution'
+import { defaultWslCliFallbackDistro } from '../git/command-runner/hosted-cli/default-wsl-cli-fallback'
 import { isGhAuthenticated, isGlabAuthenticated } from './hosted-cli-auth-probe'
 
 export type { PreflightRuntimeContext }
@@ -203,7 +203,7 @@ export async function runPreflightCheck(
     return status
   }
   // A cwd-less glab call whose host copy is missing runs in the default distro; report that copy.
-  const distro = await defaultWslCliDistroAsync()
+  const distro = await defaultWslCliFallbackDistro()
   if (!distro) {
     return status
   }
