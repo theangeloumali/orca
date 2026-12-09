@@ -70,6 +70,24 @@ describe('switchGlobalDefaultToWindows', () => {
   })
 })
 
+describe('switchGlobalDefaultToWindows terminal shell', () => {
+  const savedShell = async (terminalWindowsShell: string): Promise<string | undefined> => {
+    const { deps: base, calls } = deps()
+    const settings = { ...base.settings, terminalWindowsShell }
+    await switchGlobalDefaultToWindows({ ...base, settings }, [])
+    const saved = calls.find((call) => call.startsWith('settings:'))?.slice('settings:'.length)
+    return saved ? JSON.parse(saved).terminalWindowsShell : undefined
+  }
+
+  it('saves powershell.exe in the same write when the shell is wsl.exe', async () => {
+    expect(await savedShell('wsl.exe')).toBe('powershell.exe')
+  })
+
+  it('leaves any other shell out of the write', async () => {
+    expect(await savedShell('bash.exe')).toBeUndefined()
+  })
+})
+
 describe('switchGlobalDefaultToWindows with a conflict', () => {
   const card = { displayName: 'b', distro: 'Ubuntu', cloneUrl: null, hasWslFolder: false }
   const askable = [{ ...card, projectId: 'b', otherDistro: 'Debian' }]
