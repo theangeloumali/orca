@@ -19,7 +19,10 @@ export type GlobalSwitchPin = { projectId: string; preference: LocalWindowsRunti
 
 type AccountSettings = Pick<
   GlobalSettings,
-  'localWindowsRuntimeDefault' | 'localAccountRuntime' | 'localAccountWslDistro'
+  | 'localWindowsRuntimeDefault'
+  | 'localAccountRuntime'
+  | 'localAccountWslDistro'
+  | 'terminalWindowsShell'
 > & { wslDriveRuntimeAsk?: WslDriveRuntimeAskState }
 
 export type GlobalSwitchPlan = {
@@ -118,6 +121,10 @@ export function planGlobalSwitchToWindows(input: SwitchInput): GlobalSwitchPlan 
               }
             }
           }
+        : {}),
+      // A wsl.exe terminal would keep opening WSL after the switch; other shells are the user's own pick.
+      ...(input.settings?.terminalWindowsShell === 'wsl.exe'
+        ? { terminalWindowsShell: 'powershell.exe' }
         : {}),
       localWindowsRuntimeDefault: { kind: 'windows-host' }
     }
