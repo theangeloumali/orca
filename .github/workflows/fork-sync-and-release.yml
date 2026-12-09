@@ -182,10 +182,12 @@ jobs:
     permissions:
       contents: read
     steps:
-      # Keep LF checkouts: CRLF breaks Vite's SSR transform and snapshot tests.
-      - name: Disable autocrlf
+      # LF checkouts: CRLF breaks Vite's SSR transform. Reftable: NTFS cannot store case-only ref names (Feat/A vs feat/a).
+      - name: Configure git for Windows checkouts
         shell: bash
-        run: git config --global core.autocrlf false
+        run: |
+          git config --global core.autocrlf false
+          git config --global init.defaultRefFormat reftable
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ needs.merge.outputs.base_sha }}
