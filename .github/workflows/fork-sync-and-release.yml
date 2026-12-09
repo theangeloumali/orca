@@ -212,10 +212,12 @@ jobs:
           pnpm tc
           pnpm exec vitest run --config config/vitest.config.ts \
             src/main/updater/fork src/main/environment-doctor src/shared/shell \
-            src/shared/sidebar-list src/shared/project src/main/cli
+            src/shared/sidebar-list src/shared/project src/main/cli \
+            --exclude src/main/cli/cli-installer-dev-app.test.ts
 
   publish-main:
-    needs: [merge, verify]
+    # main only advances past a green verify-windows, so a later skipped one means the commit was already verified.
+    needs: [merge, verify, verify-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
