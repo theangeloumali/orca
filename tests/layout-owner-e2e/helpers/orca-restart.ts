@@ -94,6 +94,12 @@ function createRestartLaunchIsolation(
   })
 }
 
+/** A profile saved before the setting existed keeps resume-on-restart off, so the seed opts in. */
+function seededRestartProfile() {
+  const profile = getE2ECompletedOnboardingProfile()
+  return { ...profile, settings: { ...profile.settings, nativeChatResumeWorkOnRestart: true } }
+}
+
 // Keep launch policy aligned with the ordinary app fixture to avoid false persistence differences.
 export function createRestartSession(
   testInfo: TestInfo,
@@ -109,7 +115,7 @@ export function createRestartSession(
   // Seed completed onboarding on both launches so first-run overlays cannot obscure persistence failures.
   writeFileSync(
     path.join(userDataDir, 'orca-data.json'),
-    `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
+    `${JSON.stringify(seededRestartProfile(), null, 2)}\n`
   )
 
   const seedCodexResumeRollout = (sessionId: string, cwd: string): string => {

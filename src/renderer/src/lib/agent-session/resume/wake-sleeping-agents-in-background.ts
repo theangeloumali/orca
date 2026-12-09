@@ -13,7 +13,15 @@ import {
   isStrandedWorkspaceSleepRecord,
   recordPaneIsOwnedByPreservedPane
 } from './sleeping-agent-pane-ownership'
+import type { SleepingAgentWakeOptions } from '../../../../../shared/workspace/lifecycle/workspace-sleep'
+import { isSavedAgentOrigin } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { sleepingAgentRecordIndex } from '@/store/terminals/sleep/sleeping-agent-record-index'
+
+/** The renderer starts the pane under its own launch id, so only these two cross. */
+export type SleepingAgentWakeRendererOptions = Pick<
+  SleepingAgentWakeOptions,
+  'prepareOnly' | 'reason'
+>
 
 type BackgroundSleepingAgentWakeDispatcherOptions = {
   isWorkspaceSessionReady?: () => boolean
@@ -25,7 +33,11 @@ type BackgroundSleepingAgentWakeDispatcherOptions = {
 export function createBackgroundSleepingAgentWakeDispatcher(
   options: BackgroundSleepingAgentWakeDispatcherOptions = {}
 ): {
-  request: (worktreeId: string, paneKey?: string, prepareOnly?: boolean) => void | Promise<boolean>
+  request: (
+    worktreeId: string,
+    paneKey?: string,
+    wakeOptions?: SleepingAgentWakeRendererOptions
+  ) => void | Promise<boolean>
   dispose: () => void
 } {
   const pendingWorktreeIds = new Set<string>()
@@ -57,17 +69,17 @@ export function createBackgroundSleepingAgentWakeDispatcher(
   }
 
   return {
-    request(worktreeId, paneKey, prepareOnly): void | Promise<boolean> {
+    request(worktreeId, paneKey, wakeOptions): void | Promise<boolean> {
       if (paneKey && !disposed) {
         if (isWorkspaceSessionReady()) {
-          return wakeSleepingPaneInBackground(worktreeId, paneKey, prepareOnly)
+          return wakeSleepingPaneInBackground(worktreeId, paneKey, wakeOptions)
         }
         return new Promise<boolean>((resolve, reject) => {
-          const key = `${worktreeId}\0${paneKey}\0${prepareOnly ? '1' : '0'}`
+          const key = `${worktreeId}\0${paneKey}\0${wakeOptions?.prepareOnly ? '1' : '0'}\0${wakeOptions?.reason ?? ''}`
           pendingPanes.get(key)?.cancel()
           pendingPanes.set(key, {
             resume: () =>
-              void wakeSleepingPaneInBackground(worktreeId, paneKey, prepareOnly).then(
+              void wakeSleepingPaneInBackground(worktreeId, paneKey, wakeOptions).then(
                 resolve,
                 reject
               ),
@@ -192,17 +204,19 @@ export function wakeSleepingAgentsForWorktreeInBackground(
 async function wakeSleepingPaneInBackground(
   worktreeId: string,
   paneKey: string,
-  prepareOnly?: boolean
+  wakeOptions?: SleepingAgentWakeRendererOptions
 ): Promise<boolean> {
   await waitForAgentPaneSleep(paneKey)
-  if (prepareOnly) {
+  if (wakeOptions?.prepareOnly) {
     return true
   }
   const record = useAppStore.getState().sleepingAgentSessionsByPaneKey[paneKey]
   if (
     !record ||
     !worktreeIdsEqual(record.worktreeId, worktreeId) ||
-    record.origin !== 'worktree-sleep' ||
+    // Why: a reboot also revives panes whose agent was live or saved at quit, not only slept ones.
+    (record.origin !== 'worktree-sleep' &&
+      !(wakeOptions?.reason === 'reboot' && isSavedAgentOrigin(record.origin))) ||
     isWorkspaceSleepRecord(record)
   ) {
     return false

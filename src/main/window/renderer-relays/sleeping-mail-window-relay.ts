@@ -1,5 +1,8 @@
 import { ipcMain, type BrowserWindow } from 'electron'
-import type { SleepingAgentWakeRequest } from '../../../shared/workspace/lifecycle/workspace-sleep'
+import type {
+  SleepingAgentWakeOptions,
+  SleepingAgentWakeRequest
+} from '../../../shared/workspace/lifecycle/workspace-sleep'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { addFanoutListener } from '../../runtime/events/event-listener-fanout'
 import { requestRendererReply } from './renderer-reply-request'
@@ -24,11 +27,16 @@ export function resumeSleepingAgentsInWindow(
   send: (channel: string, payload: unknown) => void,
   worktreeId: string,
   paneKey?: string,
-  prepareOnly?: boolean,
-  launchToken?: string
+  options?: SleepingAgentWakeOptions
 ): Promise<boolean> | void {
   return paneKey
-    ? requestSleepingPaneWake(window, { worktreeId, paneKey, prepareOnly, launchToken })
+    ? requestSleepingPaneWake(window, {
+        worktreeId,
+        paneKey,
+        prepareOnly: options?.prepareOnly,
+        launchToken: options?.launchToken,
+        reason: options?.reason
+      })
     : send('ui:resumeSleepingAgents', { worktreeId })
 }
 

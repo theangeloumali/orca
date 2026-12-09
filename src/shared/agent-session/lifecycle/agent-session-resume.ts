@@ -171,6 +171,11 @@ function withTranscriptPath(
   return transcriptPath ? { ...metadata, transcriptPath } : metadata
 }
 
+/** A saved running agent (live, or saved at quit), as against a slept pane. */
+export function isSavedAgentOrigin(origin: SleepingAgentSessionRecord['origin']): boolean {
+  return origin === 'live' || origin === 'quit'
+}
+
 export function isResumableTuiAgent(value: unknown): value is ResumableTuiAgent {
   return typeof value === 'string' && RESUMABLE_TUI_AGENT_SET.has(value)
 }

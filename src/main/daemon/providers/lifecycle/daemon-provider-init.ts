@@ -44,6 +44,8 @@ import type { DaemonRespawnReason } from '../adapter/daemon-pty-adapter-options'
 import { DaemonPtyRouter } from '../routing/daemon-pty-router'
 import { isDaemonRestartInFlight } from './daemon-restart-state'
 import { DaemonSpawner, getDaemonPidPath } from '../../launch/daemon-spawner'
+import { noteDaemonLaunch } from './fresh-daemon-launch'
+import { recordBootIdentity } from '../../launch/boot-identity-record'
 import { clearSeveredDaemon, installSeveredDaemonController } from './daemon-host-image-state'
 import {
   createSeveredDaemonController,
@@ -84,6 +86,7 @@ export async function initDaemonPtyProvider(
   void pruneOldDaemonHosts(collectPinnedDaemonVersions(runtimeDir), () =>
     recheckPinnedDaemonVersions(runtimeDir)
   )
+  await noteDaemonLaunch(newSpawner.getHandle(), () => recordBootIdentity(runtimeDir))
   const launchMode = newSpawner.getHandle()?.mode
   const quarantine = newSpawner.getHandle()?.quarantine
   logDaemonMilestone('daemon-current-ready')

@@ -16,6 +16,7 @@ import { sendDeliveryHoldWarning } from '../../../rpc/methods/orchestration/mess
 import { expect, it, vi } from 'vitest'
 import { OrchestrationDb } from '../../db/orchestration-db'
 import type { SleepingAgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
+import type { SleepingAgentWakeOptions } from '../../../../../shared/workspace/lifecycle/workspace-sleep'
 import type { SleptMailRecord } from './mail-wake-obligation'
 import { SleptMailboxWake } from './slept-mailbox-wake'
 
@@ -325,7 +326,8 @@ it('releases a restart-orphaned launch or an unlaunched claim and wakes the pane
       })
     )
     const resume = vi.fn(
-      async (_workspace: string, _pane?: string, prepare?: boolean) => prepare === true
+      async (_workspace: string, _pane?: string, options?: SleepingAgentWakeOptions) =>
+        options?.prepareOnly === true
     )
     try {
       const run = db.createRun({
@@ -343,7 +345,9 @@ it('releases a restart-orphaned launch or an unlaunched claim and wakes the pane
       await settled()
       // Neither the never-launched claim nor a launch whose process is gone holds the mail.
       expect(
-        resume.mock.calls.filter((call) => call[2] !== true).map((call) => call.slice(0, 2))
+        resume.mock.calls
+          .filter((call) => call[2]?.prepareOnly !== true)
+          .map((call) => call.slice(0, 2))
       ).toEqual([['repo::/workspace', paneKey]])
       // The refused relaunch leaves no claim behind, so a later edge can try again.
       expect(db.listMailWakeAttempts()).toEqual([])

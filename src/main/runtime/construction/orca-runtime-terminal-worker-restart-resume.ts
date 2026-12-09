@@ -11,6 +11,12 @@ import {
   paneLiveSessions
 } from '../orchestration/workers/restart-resume/pane-runs-conversation'
 import { OrcaRuntimeWithWindowlessTerminalActivity } from '../sidebar-inputs/temporal/orca-runtime-windowless-terminal-activity'
+import {
+  continueResumedAgent,
+  rebootContinueStillWanted
+} from '../agent-resume/continue-resumed-agent'
+import type { RebootContinueRequest } from '../agent-resume/reboot-continue-request'
+import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 
 type RestartResumeRuntime = Pick<
   OrcaRuntimeService,
@@ -60,7 +66,35 @@ export async function sendRestartContinuePrompt(
   return sent.prompt?.observation !== 'supported' || sent.prompt.stages.includes('turn_started')
 }
 
+/** A resumed agent is a fresh launch: its composer must be up, or it drops the prompt. */
+async function waitForResumedAgentReady(
+  runtime: RestartResumeRuntime,
+  handle: string,
+  agent: TuiAgent
+): Promise<boolean> {
+  const { waitForWorkerAgentReady } =
+    await import('../terminal/wait/launched-agent-composer-readiness')
+  return waitForWorkerAgentReady(runtime, handle, {
+    agent,
+    reusesTerminal: false,
+    timeoutMs: ORCHESTRATION_READINESS_TIMEOUT_MS
+  }).then(
+    (wait) => wait.satisfied,
+    () => false
+  )
+}
+
 /** A resumed worker comes back the way a follow-up reopens a closed one, in its own conversation. */
+/** How a resumed agent's continue waits for its composer and sends its prompt. */
+function resumedAgentPromptDeps(runtime: RestartResumeRuntime) {
+  return {
+    waitForAgentReady: (handle: string, agent: TuiAgent) =>
+      waitForResumedAgentReady(runtime, handle, agent),
+    sendPrompt: (handle: string, prompt: string, requestId: string) =>
+      sendRestartContinuePrompt(runtime, handle, prompt, requestId)
+  }
+}
+
 function createTerminalWorkerRestartResume(
   runtime: RestartResumeRuntime,
   owners: Pick<
@@ -98,21 +132,7 @@ function createTerminalWorkerRestartResume(
     handleForPane: (paneKey) => runtime.getTerminalHandleForPaneKey(paneKey),
     paneConversation: (paneKey, sessionId) => paneConversation(runtime, paneKey, sessionId),
     paneSessions: (paneKey) => paneLiveSessions(runtime, paneKey),
-    // A resumed agent is a fresh launch: its composer must be up, or it drops the prompt.
-    waitForAgentReady: async (handle, agent) => {
-      const { waitForWorkerAgentReady } =
-        await import('../terminal/wait/launched-agent-composer-readiness')
-      return waitForWorkerAgentReady(runtime, handle, {
-        agent,
-        reusesTerminal: false,
-        timeoutMs: ORCHESTRATION_READINESS_TIMEOUT_MS
-      }).then(
-        (wait) => wait.satisfied,
-        () => false
-      )
-    },
-    sendPrompt: (handle, prompt, requestId) =>
-      sendRestartContinuePrompt(runtime, handle, prompt, requestId)
+    ...resumedAgentPromptDeps(runtime)
   })
   // A pane started again in place is bound once its resumed agent reports its conversation there.
   runtime.subscribeAgentProviderSessionChangesFn?.((sessions) => resume.observePaneAgents(sessions))
@@ -140,6 +160,44 @@ export abstract class OrcaRuntimeWithTerminalWorkerRestartResume extends OrcaRun
       }
     }
   })
+
+  /** A restarted orchestration worker's own resume holds this pane, and continues it itself. */
+  isWorkerRestartResumePane(paneKey: string): boolean {
+    return this.terminalWorkerRestartResume.holdsPane(paneKey)
+  }
+
+  /** Asks a pane's agent, resumed after a reboot cut its turn, to go on once its composer is up. */
+  async continueRebootResumedAgent({
+    paneKey,
+    agent,
+    sessionId,
+    spawnedAt
+  }: RebootContinueRequest): Promise<void> {
+    const handle = this.getTerminalHandleForPaneKey(paneKey)
+    if (!handle) {
+      return
+    }
+    const sent = await continueResumedAgent(
+      { ...resumedAgentPromptDeps(this), setTimer: unrefTimer },
+      {
+        handle,
+        agent,
+        requestId: `${paneKey}:${sessionId}:reboot-continue`,
+        // A turn begun since the spawn is someone's own, and another conversation or terminal is not the one cut.
+        stillWanted: () =>
+          this.getTerminalHandleForPaneKey(paneKey) === handle &&
+          rebootContinueStillWanted({
+            rows: this.getAgentProviderSessionRowsForPaneFn?.(paneKey) ?? [],
+            conversation: paneConversation(this, paneKey, sessionId),
+            spawnedAt
+          })
+      }
+    )
+    if (!sent || typeof sent === 'object') {
+      console.warn('[pty] a resumed agent did not take its reboot continue', { paneKey, sent })
+    }
+  }
+
   // A graph sync places a restarted pane's new process: its resumed agent may have reported already.
   protected readonly recheckAfterGraphSync = this.graphSyncCallbacks.push(() =>
     this.terminalWorkerRestartResume.recheckHeldPanes()

@@ -30,6 +30,7 @@ import {
   savedResumeRecord,
   savedResumeResult
 } from '../host-env/saved-resume-admission'
+import { continueAfterRebootResume } from './spawn-reboot-continue'
 
 type SpawnAdapter<State extends PtySpawnOperationState> = {
   state: State
@@ -177,6 +178,9 @@ export async function runPtySpawn<State extends PtySpawnOperationState>(
       }
       if (!ctx.result.isReattach) {
         runtime?.rememberSavedTerminalLaunchResult?.(outcome.result.id, outcome.result)
+      }
+      if (outcome.kind === 'committed') {
+        continueAfterRebootResume(ctx, facts.savedResumePaneKey ?? null)
       }
     }
     finish(outcome)

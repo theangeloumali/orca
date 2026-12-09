@@ -1,5 +1,11 @@
 // Which slept panes a workspace wake resumes, and whether main or the window resumes each one.
-import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
+import {
+  isResumableTuiAgent,
+  isSavedAgentOrigin,
+  normalizeAgentProviderSession,
+  type SleepingAgentSessionRecord
+} from '../../../../shared/agent-session/lifecycle/agent-session-resume'
+import { AGENT_STATUS_HYDRATE_MAX_AGE_MS } from '../../../../shared/agent-status/contracts/agent-status-freshness'
 import type { WorkspaceSessionPartitionId } from '../../../../shared/workspace-session/teammate-homes-session-partition'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
@@ -53,6 +59,57 @@ export function workspaceWakePanes(
           mainHolds(record.paneKey)))
     return pane && woken ? [{ worktreeId, tabId: pane.tabId, leafId: pane.leafId }] : []
   })
+}
+
+/** Agent panes a reboot resumes at most; the rest resume on view. */
+export const REBOOT_RESUME_PANE_CAP = 20
+
+export type RebootResumePane = { pane: RestoredPane; paneKey: string; heldByMain: boolean }
+
+/**
+ * Local live/quit agents the boot that just ended left running, across every workspace: working first, then
+ * newest, capped. A record written before that boot began belongs to an earlier one.
+ */
+export function rebootResumePanes(
+  records: Readonly<Record<string, SleepingAgentSessionRecord>> | undefined,
+  mainHolds: (paneKey: string, worktreeId: string) => boolean,
+  now: number,
+  previousBootStartedAtMs: number
+): RebootResumePane[] {
+  const candidates = Object.values(records ?? {})
+    .filter(
+      (record) =>
+        isSavedAgentOrigin(record.origin) &&
+        record.updatedAt >= previousBootStartedAtMs &&
+        isResumableTuiAgent(record.agent) &&
+        now - record.updatedAt <= AGENT_STATUS_HYDRATE_MAX_AGE_MS &&
+        !record.connectionId &&
+        record.restoreOnTabOpenOnly !== true &&
+        record.importedFromProd !== true &&
+        normalizeAgentProviderSession(record.providerSession) !== null
+    )
+    .sort(
+      (a, b) =>
+        Number(b.state === 'working') - Number(a.state === 'working') || b.updatedAt - a.updatedAt
+    )
+
+  // The cap counts only panes that will resume, so a record dropped here never takes a slot.
+  const panes: RebootResumePane[] = []
+  for (const record of candidates) {
+    const parsed = parsePaneKey(record.paneKey)
+    if (!parsed) {
+      continue
+    }
+    panes.push({
+      pane: { worktreeId: record.worktreeId, tabId: parsed.tabId, leafId: parsed.leafId },
+      paneKey: record.paneKey,
+      heldByMain: mainHolds(record.paneKey, record.worktreeId)
+    })
+    if (panes.length === REBOOT_RESUME_PANE_CAP) {
+      break
+    }
+  }
+  return panes
 }
 
 /** Slept by main's record, its terminal stopped: it awaits a wake whatever a window still lists. */
