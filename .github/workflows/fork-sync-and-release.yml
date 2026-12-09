@@ -169,8 +169,62 @@ jobs:
             src/shared/sidebar-list src/shared/project src/main/persistence/tracking-repos \
             src/renderer/src/components/sidebar src/main/updater
 
+  # Windows is a shipped target: the Windows-sensitive suites run on whatever commit build would ship.
+  verify-windows:
+    needs: merge
+    # Same trigger as build (a merged change, a release, force_release, or a push over a conflict), so nothing ships untested on Windows.
+    if: >-
+      ${{ needs.merge.outputs.changed == 'true' || inputs.force_release ||
+      needs.merge.outputs.release_needed == 'true' ||
+      (needs.merge.outputs.conflict == 'true' && github.event_name == 'push') }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      # Keep LF checkouts: CRLF breaks Vite's SSR transform and snapshot tests.
+      - name: Disable autocrlf
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.merge.outputs.base_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # Without a merge, main itself is what ships, so the checkout above is the commit under test.
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        if: needs.merge.outputs.changed == 'true'
+        with:
+          name: merged-bundle
+      - name: Check out the merged commit
+        if: needs.merge.outputs.changed == 'true'
+        shell: bash
+        run: |
+          git fetch merged.bundle HEAD:refs/heads/merged
+          git checkout merged
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2
+        with:
+          install: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # The ubuntu verify job already typechecks this commit; none of these suites import mobile/.
+      # The two excluded dev-app CLI tests assert macOS app-bundle POSIX paths and symlinks.
+      - name: Test the merged build on Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run --config config/vitest.config.ts \
+            src/main/updater/fork src/main/environment-doctor src/shared/shell \
+            src/shared/sidebar-list src/shared/project src/main/cli \
+            --exclude src/main/cli/cli-installer-dev-app.test.ts \
+            --exclude src/main/cli/launchers/orca-cli-child-path-dev-app.test.ts
+
   publish-main:
-    needs: [merge, verify]
+    # main only advances past a green verify-windows, so a later skipped one means the commit was already verified.
+    needs: [merge, verify, verify-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -199,7 +253,7 @@ jobs:
           echo "sha=$(git rev-parse merged)" >>"$GITHUB_OUTPUT"
 
   report:
-    needs: [merge, verify, publish-main, build, release]
+    needs: [merge, verify, verify-windows, publish-main, build, release]
     if: ${{ !cancelled() && (needs.merge.outputs.conflict == 'true' || contains(needs.*.result, 'failure')) }}
     runs-on: ubuntu-latest
     permissions:
@@ -237,12 +291,13 @@ jobs:
           [ "$CONFLICT" != "true" ] || exit 1
 
   build:
-    needs: [merge, verify, publish-main]
-    # Installers are built per merged fork change, per upstream release, or on force_release; never after a failed verify or push.
+    needs: [merge, verify, verify-windows, publish-main]
+    # Installers are built per merged fork change, per upstream release, or on force_release; never after a failed verify, Windows verify or push.
     # An upstream conflict still ships a merged fork change: main is built as it is, and the report job opens the issue.
     if: >-
       ${{ !cancelled() && needs.merge.result == 'success' &&
       needs.verify.result != 'failure' && needs.publish-main.result != 'failure' &&
+      (needs.verify-windows.result == 'success' || needs.verify-windows.result == 'skipped') &&
       ((needs.merge.outputs.conflict != 'true' &&
       (inputs.force_release || needs.merge.outputs.release_needed == 'true')) ||
       (needs.merge.outputs.conflict == 'true' && (github.event_name == 'push' || inputs.force_release))) }}
@@ -343,8 +398,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [merge, publish-main, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    needs: [merge, publish-main, build, verify-windows]
+    # Only a passed or skipped (no merged change) verify-windows releases; failed, cancelled or timed out blocks.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.verify-windows.result == 'success' || needs.verify-windows.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -33,6 +33,8 @@ import { createElectronRuntimeDesktopHostPorts } from '../host/electron-runtime-
 import type { Store } from '../persistence/loading-store/store'
 import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { windowHearsPty } from '../runtime/client/events/window-relay-guard'
+import { setWslRuntimeInUseProbe } from '../git/command-runner/hosted-cli/default-wsl-cli-fallback'
+import { isAnyWslRuntimeInUse } from '../git/command-runner/hosted-cli/wsl-runtime-in-use'
 
 function liveBrowserGuest(browserPageId: string): Electron.WebContents | null {
   const id = browserManager.getGuestWebContentsId(browserPageId)
@@ -208,6 +210,7 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
   if (!store) {
     throw new Error('Store must be initialized before ready services')
   }
+  setWslRuntimeInUseProbe(() => isAnyWslRuntimeInUse(store))
   const codexRolloutReady = initializeSharedCodexServerRollout(
     app.getVersion(),
     store.getSettings().telemetry?.installId ?? null

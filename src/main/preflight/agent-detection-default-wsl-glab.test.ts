@@ -3,6 +3,7 @@ import { _resetPreflightCache, runPreflightCheck } from './agent-detection'
 import { assertWslDistroRunningForExec } from '../wsl/discovery/wsl-background-exec-gate'
 import { WslDistroStoppedError } from '../wsl/filesystem/wsl-unc-access-gate'
 import { isCommandAvailable } from '../ipc/preflight/preflight-command-exec'
+import { setWslRuntimeInUseProbe } from '../git/command-runner/hosted-cli/default-wsl-cli-fallback'
 
 // Native Windows has git and gh but no glab; only the default distro "Ubuntu" has glab.
 vi.mock('../ipc/preflight/preflight-command-exec', () => ({
@@ -51,6 +52,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   Object.defineProperty(process, 'platform', { value: platform })
+  setWslRuntimeInUseProbe(() => true)
 })
 
 it('reports glab from the default distro when no workspace names a runtime, as cwd-less glab calls use it', async () => {
@@ -68,4 +70,11 @@ it('reports glab from the default distro when no workspace names a runtime, as c
   await expect(runPreflightCheck(false, nativeWorkspace)).resolves.toMatchObject({
     glab: { installed: false }
   })
+})
+
+it('asks no distro for glab once no project or account runtime is WSL', async () => {
+  vi.mocked(isCommandAvailable).mockClear()
+  setWslRuntimeInUseProbe(() => false)
+  await expect(runPreflightCheck()).resolves.toMatchObject({ glab: { installed: false } })
+  expect(isCommandAvailable).not.toHaveBeenCalledWith('glab', { distro: 'Ubuntu' })
 })

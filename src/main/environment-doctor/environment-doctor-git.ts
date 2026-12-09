@@ -67,6 +67,14 @@ export async function checkGit(
     ]
   }
   const git = gitRunner(probe.root, deps)
+  const [windowsChecks, remoteChecks] = await Promise.all([
+    deps.platform === 'win32' ? checkWindowsGitConfig(git) : [],
+    checkRemoteAccess(git)
+  ])
+  return [...windowsChecks, ...remoteChecks]
+}
+
+async function checkRemoteAccess(git: GitRunner): Promise<EnvironmentDoctorCheck[]> {
   const remote = await resolvePushRemote(git)
   if (!remote) {
     return [
@@ -116,12 +124,63 @@ export async function checkGit(
   return checks
 }
 
+function windowsOpenSshCommand(): string {
+  const systemRoot = (process.env.SystemRoot ?? 'C:\\Windows').replaceAll('\\', '/')
+  return `${systemRoot}/System32/OpenSSH/ssh.exe`
+}
+
+/** Windows Git's bundled ssh can't reach the Windows ssh-agent, and 260-char paths break checkouts. */
+async function checkWindowsGitConfig(git: GitRunner): Promise<EnvironmentDoctorCheck[]> {
+  const [sshCommand, longPaths] = await Promise.all([
+    readGitConfig(git, 'core.sshCommand'),
+    readGitConfig(git, 'core.longpaths', 'bool')
+  ])
+  const checks: EnvironmentDoctorCheck[] = []
+  const sshOverriddenByEnv = Boolean(process.env.GIT_SSH_COMMAND || process.env.GIT_SSH)
+  if (sshCommand === '' && !sshOverriddenByEnv) {
+    const openSsh = windowsOpenSshCommand()
+    checks.push(
+      check(
+        'git',
+        'git.sshCommand',
+        'warn',
+        "Git uses Git's bundled ssh, which can't read the Windows ssh-agent.",
+        {
+          remediation: `Set core.sshCommand to ${openSsh}: git config --global core.sshCommand "${openSsh}"`
+        }
+      )
+    )
+  }
+  if (longPaths !== null && longPaths !== 'true') {
+    checks.push(
+      check(
+        'git',
+        'git.longpaths',
+        'warn',
+        'core.longpaths is not true, so paths over 260 characters fail.',
+        {
+          remediation: 'Run: git config --global core.longpaths true'
+        }
+      )
+    )
+  }
+  return checks
+}
+
+/** The value, '' when the key is unset (exit 1), or null when the probe failed; 'bool' uses git's own parsing. */
+async function readGitConfig(git: GitRunner, key: string, type?: 'bool'): Promise<string | null> {
+  const result = await git(['config', ...(type ? [`--type=${type}`] : []), '--get', key])
+  if (result.code === 0) {
+    return result.stdout.trim()
+  }
+  return result.code === 1 ? '' : null
+}
+
 /** Where `git push` would go: pushRemote, then pushDefault, then the upstream remote, then origin. */
 async function resolvePushRemote(git: GitRunner): Promise<string | null> {
   const config = async (key: string): Promise<string | null> => {
-    const result = await git(['config', '--get', key])
-    const value = result.stdout.trim()
-    return result.code === 0 && value && value !== '.' ? value : null
+    const value = await readGitConfig(git, key)
+    return value && value !== '.' ? value : null
   }
   const name = await getGitCurrentBranchName(git)
   const configured =
