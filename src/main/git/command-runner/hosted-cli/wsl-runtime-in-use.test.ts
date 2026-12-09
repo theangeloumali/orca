@@ -10,7 +10,9 @@ type ProbeSettings = Pick<
 
 function probe(
   preferences: (LocalWindowsRuntimePreference | undefined)[],
-  settings: Partial<ProbeSettings> = {}
+  settings: Partial<ProbeSettings> = {},
+  repos: { path: string; executionHostId?: string }[] = [],
+  worktreeIds: string[] = []
 ): boolean {
   const projects = preferences.map((preference, index) => ({
     id: `p${index}`,
@@ -20,6 +22,8 @@ function probe(
   }))
   return isAnyWslRuntimeInUse({
     getProjects: () => projects,
+    getAllWorktreeMeta: () => Object.fromEntries(worktreeIds.map((id) => [id, {}])),
+    getRepos: () => repos.map((repo, index) => ({ id: `r${index}`, ...repo })),
     getSettings: () => ({
       localWindowsRuntimeDefault: { kind: 'windows-host' },
       localAccountRuntime: 'auto',
@@ -46,6 +50,31 @@ describe('isAnyWslRuntimeInUse', () => {
 
   it('is true while the account runtime is held in WSL, even with no projects', () => {
     expect(probe([], { localAccountRuntime: 'wsl', localAccountWslDistro: 'Ubuntu' })).toBe(true)
+  })
+
+  it.each(['\\\\wsl$\\Ubuntu\\home\\me\\app', '\\\\wsl.localhost\\Debian\\home\\me\\app'])(
+    "is true while a project's repo lives in %s with no saved runtime",
+    (path) => {
+      expect(probe([undefined], {}, [{ path }])).toBe(true)
+    }
+  )
+
+  it('is true while only a worktree of the project lives in a WSL share', () => {
+    const repos = [{ path: 'C:\\code\\app' }]
+    const worktreeIds = ['r0::\\\\wsl.localhost\\Ubuntu\\home\\me\\app-wt']
+    expect(probe([undefined], {}, repos, worktreeIds)).toBe(true)
+  })
+
+  it('is false for a WSL-share repo whose project is saved on Windows', () => {
+    const repos = [{ path: '\\\\wsl$\\Ubuntu\\app' }]
+    expect(probe([{ kind: 'windows-host' }], {}, repos)).toBe(false)
+  })
+
+  it('ignores a WSL path owned by another execution host, and plain drive paths', () => {
+    expect(probe([undefined], {}, [{ path: 'C:\\code\\app' }])).toBe(false)
+    expect(
+      probe([undefined], {}, [{ path: '\\\\wsl$\\Ubuntu\\app', executionHostId: 'ssh:box' }])
+    ).toBe(false)
   })
 
   it('is false once the account is on the host and the projects are pinned to Windows', () => {
