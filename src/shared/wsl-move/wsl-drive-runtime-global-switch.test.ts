@@ -25,6 +25,10 @@ describe('planGlobalSwitchToWindows terminal shell', () => {
     }
   )
 
+  it.each(['wsl', 'C:\\Windows\\System32\\wsl.exe'])('global switch resets %s', (shell) => {
+    expect(planWithShell(shell)?.settings.terminalWindowsShell).toBe('powershell.exe')
+  })
+
   it('global switch keeps git-bash', () => {
     const gitBash = 'C:\\Program Files\\Git\\bin\\bash.exe'
     expect(planWithShell(gitBash)?.settings).not.toHaveProperty('terminalWindowsShell')

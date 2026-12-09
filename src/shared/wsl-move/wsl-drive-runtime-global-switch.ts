@@ -6,6 +6,7 @@ import {
 } from '../execution-host/project-runtime-preference'
 import { parseWslUncPath } from '../file-access/wsl-paths'
 import type { GlobalSettings } from '../settings/global-settings-types'
+import { terminalShellResetForWindowsRuntime } from './windows-runtime-terminal-shell-reset'
 import {
   blockingGlobalConflicts,
   wslDistroOf,
@@ -122,10 +123,7 @@ export function planGlobalSwitchToWindows(input: SwitchInput): GlobalSwitchPlan 
             }
           }
         : {}),
-      // A wsl.exe terminal would keep opening WSL after the switch; other shells are the user's own pick.
-      ...(input.settings?.terminalWindowsShell === 'wsl.exe'
-        ? { terminalWindowsShell: 'powershell.exe' }
-        : {}),
+      ...terminalShellResetForWindowsRuntime(input.settings),
       localWindowsRuntimeDefault: { kind: 'windows-host' }
     }
   }
