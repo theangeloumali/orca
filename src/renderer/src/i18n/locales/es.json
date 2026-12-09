@@ -5776,7 +5776,12 @@
             "473d45cd0f": "Saldo {{value0}}",
             "f21b2ba897": "Créditos",
             "56c0d70577": "Ilimitado",
-            "87b5bda4d3": "{{value0}} créditos disponibles"
+            "87b5bda4d3": "{{value0}} créditos disponibles",
+            "deepseek": {
+              "expired": {
+                "apiKey": "La clave API de DeepSeek fue rechazada. Reemplázala en Configuración."
+              }
+            }
           },
           "SshTargetStatusRow": {
             "sshHost": "Host SSH"
@@ -13574,7 +13579,14 @@
           "usageLabel": "Uso",
           "usageTitle": "Créditos de IA",
           "ghMismatch": "La sesión de GitHub CLI está iniciada como @{{ghLogin}}. Se usa la caché de Copilot CLI de @{{copilotLogin}}.",
-          "staleUsage": "Último uso conocido. No se pudo actualizar ({{reason}})"
+          "staleUsage": "Último uso conocido. No se pudo actualizar ({{reason}})",
+          "signedIn": "Sesión iniciada",
+          "signedInFrom": "Sesión iniciada. Orca consulta los créditos de IA en la fuente «{{source}}».",
+          "signedInGeneric": "Sesión iniciada a través de Copilot CLI en este equipo.",
+          "signedOut": "No se encontró ninguna sesión de GitHub Copilot CLI en este equipo",
+          "source": {
+            "cliCache": "Caché de Copilot CLI"
+          }
         },
         "CursorAccountsSection": {
           "dashboardLink": "Panel de Cursor",
@@ -14861,7 +14873,8 @@
           "usingEnv": "Se usa la variable de entorno DEEPSEEK_API_KEY",
           "notConfiguredHelp": "Guarda una clave API de DeepSeek a continuación o define DEEPSEEK_API_KEY en tu entorno.",
           "usingEnvHelp": "Orca lee DEEPSEEK_API_KEY del entorno de este equipo. Guarda una clave a continuación para usarla en su lugar.",
-          "keySaveFailed": "No se pudo actualizar la clave de API de DeepSeek."
+          "keySaveFailed": "No se pudo actualizar la clave de API de DeepSeek.",
+          "subtitle": "Consulta tu saldo prepago de la API de DeepSeek en la barra de estado y en el móvil."
         },
         "gitea": {
           "credentials": {
@@ -17755,13 +17768,11 @@
           "b2735221f5": "Cargando…",
           "8608ce4cb1": "La vista previa de Markdown no está disponible para archivos binarios.",
           "37a0e81fa6": "Cargando vista previa…",
-          "8b1a605bae": "Este archivo está en estado de conflicto, pero no hay ningún archivo del worktree disponible para editar.",
           "2a512bb46a": "Reintentar",
           "39f018b052": "No se puede cargar el archivo",
           "8a0898ae4c": "El diff de texto no está disponible para este archivo.",
           "3c6e71df22": "El diff de texto no está disponible para este archivo en la comparación de ramas.",
-          "6c4f1a8d2e": "Los detalles del check no están disponibles.",
-          "resolveConflictGuidance": "Resuelve el conflicto en Git o restaura uno de los lados antes de volver a abrirlo."
+          "6c4f1a8d2e": "Los detalles del check no están disponibles."
         },
         "EditorPanelHeader": {
           "4157f3cbf3": "Abrir vista previa de Markdown",
@@ -29073,7 +29084,6 @@
         "failedFor": "No se pudo generar una imagen para {{name}}.",
         "cancel": "Cancelar",
         "cancelRunning": "Cancelar la generación",
-        "edit": "Editar descripción",
         "signedOut": "{{agent}} no ha iniciado sesión. Inicia sesión en él y vuelve a intentarlo.",
         "signIn": "Iniciar sesión",
         "signInAgent": "Iniciar sesión en {{agent}}",
@@ -29467,10 +29477,8 @@
       "hostUpdate": "Actualiza Orca en {{host}}",
       "hostNoBots": "Orca en {{host}} aún no puede ejecutar bots",
       "fromTemplate": "Plantilla",
-      "uploadOrPaste": "<upload>Sube</upload> o pega",
       "purposeLabel": "Identidad",
       "purposePlaceholder": "Quién es y qué hace",
-      "uploadPasteOrDrop": "o sube, pega o suelta la tuya",
       "pasteHint": "Pega una imagen con {{shortcut}}",
       "changePicture": "Cambiar imagen",
       "hostNeedsServer": "Necesita un servidor de Orca",
