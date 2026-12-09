@@ -169,6 +169,51 @@ jobs:
             src/shared/sidebar-list src/shared/project src/main/persistence/tracking-repos \
             src/renderer/src/components/sidebar src/main/updater
 
+  # Windows is a shipped target: typecheck plus the Windows-sensitive suites on the merged commit.
+  verify-windows:
+    needs: merge
+    if: needs.merge.outputs.changed == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      # Keep LF checkouts: CRLF breaks Vite's SSR transform and snapshot tests.
+      - name: Disable autocrlf
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: merged-bundle
+      - name: Check out the merged commit
+        shell: bash
+        run: |
+          git fetch merged.bundle HEAD:refs/heads/merged
+          git checkout merged
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2
+        with:
+          install: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Its postinstall generates the locale catalogs that `pnpm tc` resolves.
+      - uses: ./.github/actions/install-mobile-dependencies
+      - name: Typecheck and test the merged build on Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm tc
+          pnpm exec vitest run --config config/vitest.config.ts \
+            src/main/updater/fork src/main/environment-doctor src/shared/shell \
+            src/shared/sidebar-list src/shared/project src/main/cli
+
   publish-main:
     needs: [merge, verify]
     runs-on: ubuntu-latest
@@ -199,7 +244,7 @@ jobs:
           echo "sha=$(git rev-parse merged)" >>"$GITHUB_OUTPUT"
 
   report:
-    needs: [merge, verify, publish-main, build, release]
+    needs: [merge, verify, verify-windows, publish-main, build, release]
     if: ${{ !cancelled() && (needs.merge.outputs.conflict == 'true' || contains(needs.*.result, 'failure')) }}
     runs-on: ubuntu-latest
     permissions:
@@ -343,8 +388,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [merge, publish-main, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    needs: [merge, publish-main, build, verify-windows]
+    # A skipped verify-windows (no merged change) must not block; a failed one does.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.verify-windows.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
