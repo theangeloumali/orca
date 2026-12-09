@@ -11,6 +11,13 @@ import {
   type ResolvedCommand
 } from '../host-routing/wsl-command-resolution'
 
+let isAnyWslRuntimeInUse: () => boolean = () => true
+
+/** Set at startup: once no project or account runtime is WSL, a missing host gh/glab must not reach a distro. */
+export function setWslRuntimeInUseProbe(probe: () => boolean): void {
+  isAnyWslRuntimeInUse = probe
+}
+
 /**
  * The distro a cwd-less gh/glab call falls back to when its host CLI is missing. Background work must
  * not boot a stopped distro (E9), so a stopped or unverifiable one refuses with its own error rather
@@ -35,6 +42,9 @@ export async function resolveDefaultWslCliFallback(
   command: 'gh' | 'glab',
   args: string[]
 ): Promise<ResolvedCommand | null> {
+  if (!isAnyWslRuntimeInUse()) {
+    return null
+  }
   const distro = await admittedDefaultWslCliDistro()
   return distro ? resolveCommand(command, args, undefined, distro) : null
 }
