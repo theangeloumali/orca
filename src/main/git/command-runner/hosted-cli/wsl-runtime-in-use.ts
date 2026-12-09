@@ -4,17 +4,14 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../shared/execution-host/execution-host'
-import {
-  getWorkspaceRuntimePreference,
-  normalizeGlobalWindowsRuntimeDefault
-} from '../../../../shared/execution-host/project-runtime-preference'
+import { normalizeGlobalWindowsRuntimeDefault } from '../../../../shared/execution-host/project-runtime-preference'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { splitWorktreeId } from '../../../../shared/worktree/id'
+import type { AskProject, AskRepo } from '../../../../shared/wsl-move/wsl-drive-runtime-ask'
 import {
-  wslDistroOf,
-  type AskProject,
-  type AskRepo
-} from '../../../../shared/wsl-move/wsl-drive-runtime-ask'
+  localWorkspacePaths,
+  projectRunsInWsl
+} from '../../../../shared/wsl-move/wsl-drive-runtime-global-switch'
 
 type WslRuntimeInUseStore = {
   getProjects: () => readonly AskProject[]
@@ -37,34 +34,28 @@ export function isAnyWslRuntimeInUse(store: WslRuntimeInUseStore): boolean {
     return true
   }
   const globalDefault = normalizeGlobalWindowsRuntimeDefault(settings.localWindowsRuntimeDefault)
-  const pathsByRepo = localWorkspacePathsByRepo(store)
   const projects = store.getProjects()
-  const runsInWsl = (project: AskProject, path: string | undefined): boolean =>
-    wslDistroOf(
-      {
-        ...project,
-        localWindowsRuntimePreference: getWorkspaceRuntimePreference(
-          project.localWindowsRuntimePreference,
-          path
-        )
-      },
+  const reposById = new Map(store.getRepos().map((repo) => [repo.id, repo]))
+  const worktreePathsByRepo = worktreePathsByRepoId(store.getAllWorktreeMeta())
+  const projectInUse = projects.some((project) =>
+    projectRunsInWsl(
+      project,
+      localWorkspacePaths(project, reposById, worktreePathsByRepo),
       globalDefault
-    ) !== undefined
-  const projectInUse = projects.some((project) => {
-    const workspacePaths = project.sourceRepoIds.flatMap((id) => pathsByRepo.get(id) ?? [])
-    // A project with no saved runtime follows its workspaces: one in a WSL share runs in that distro.
-    return [undefined, ...workspacePaths].some((path) => runsInWsl(project, path))
-  })
-  return (
-    projectInUse ||
-    store
-      .getFolderWorkspaces()
-      .filter((folder) => getRepoExecutionHostId(folder) === LOCAL_EXECUTION_HOST_ID)
-      .some((folder) => {
-        const owner = projects.find(({ id }) => id === folder.projectId) ?? FOLDER_WITHOUT_PROJECT
-        return runsInWsl(owner, folder.folderPath)
-      })
+    )
   )
+  if (projectInUse) {
+    return true
+  }
+  const projectsById = new Map(projects.map((project) => [project.id, project]))
+  return store
+    .getFolderWorkspaces()
+    .filter((folder) => getRepoExecutionHostId(folder) === LOCAL_EXECUTION_HOST_ID)
+    .some((folder) => {
+      const owner =
+        (folder.projectId && projectsById.get(folder.projectId)) || FOLDER_WITHOUT_PROJECT
+      return projectRunsInWsl(owner, [folder.folderPath], globalDefault)
+    })
 }
 
 const FOLDER_WITHOUT_PROJECT: AskProject = {
@@ -74,17 +65,15 @@ const FOLDER_WITHOUT_PROJECT: AskProject = {
   localWindowsRuntimePreference: undefined
 }
 
-/** Each local repo's folder plus its worktree folders, keyed by repo id. */
-function localWorkspacePathsByRepo(store: WslRuntimeInUseStore): Map<string, string[]> {
-  const pathsByRepo = new Map<string, string[]>()
-  for (const repo of store.getRepos()) {
-    if (getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID) {
-      pathsByRepo.set(repo.id, [repo.path])
-    }
-  }
-  for (const worktreeId of Object.keys(store.getAllWorktreeMeta())) {
+function worktreePathsByRepoId(
+  worktreeMeta: Readonly<Record<string, unknown>>
+): Record<string, string[]> {
+  const pathsByRepo: Record<string, string[]> = {}
+  for (const worktreeId of Object.keys(worktreeMeta)) {
     const parsed = splitWorktreeId(worktreeId)
-    pathsByRepo.get(parsed?.repoId ?? '')?.push(parsed?.worktreePath ?? '')
+    if (parsed) {
+      ;(pathsByRepo[parsed.repoId] ??= []).push(parsed.worktreePath)
+    }
   }
   return pathsByRepo
 }

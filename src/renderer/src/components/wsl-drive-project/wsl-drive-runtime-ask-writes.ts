@@ -26,7 +26,6 @@ export type AskWriteDeps = {
       | 'localWindowsRuntimeDefault'
       | 'localAccountRuntime'
       | 'localAccountWslDistro'
-      | 'terminalWindowsShell'
       | 'wslDriveLegacyGitRepoIds'
       | 'wslDriveRuntimeAsk'
     >

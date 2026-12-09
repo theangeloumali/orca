@@ -38,17 +38,20 @@ describe('terminal shell reset when the Windows runtime default moves to the hos
     rmSync(testState.dir, { recursive: true, force: true })
   })
 
-  it.each(['wsl.exe', 'wsl'])('resets a %s terminal shell to powershell.exe', async (shell) => {
-    const store = await storeWith(
-      { localWindowsRuntimeDefault: WSL_DEFAULT, terminalWindowsShell: shell },
-      'win32'
-    )
-    store.updateSettings({ localWindowsRuntimeDefault: WINDOWS_HOST })
-    expect(store.getSettings()).toMatchObject({
-      localWindowsRuntimeDefault: WINDOWS_HOST,
-      terminalWindowsShell: 'powershell.exe'
-    })
-  })
+  it.each(['wsl.exe', 'wsl', 'C:\\Windows\\System32\\wsl.exe'])(
+    'resets a %s terminal shell to powershell.exe',
+    async (shell) => {
+      const store = await storeWith(
+        { localWindowsRuntimeDefault: WSL_DEFAULT, terminalWindowsShell: shell },
+        'win32'
+      )
+      store.updateSettings({ localWindowsRuntimeDefault: WINDOWS_HOST })
+      expect(store.getSettings()).toMatchObject({
+        localWindowsRuntimeDefault: WINDOWS_HOST,
+        terminalWindowsShell: 'powershell.exe'
+      })
+    }
+  )
 
   it('keeps a Git Bash terminal shell', async () => {
     const store = await storeWith(

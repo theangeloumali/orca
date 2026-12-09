@@ -2,11 +2,11 @@
 import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../execution-host/execution-host'
 import {
   normalizeGlobalWindowsRuntimeDefault,
+  type GlobalWindowsRuntimeDefault,
   type LocalWindowsRuntimePreference
 } from '../execution-host/project-runtime-preference'
 import { parseWslUncPath } from '../file-access/wsl-paths'
 import type { GlobalSettings } from '../settings/global-settings-types'
-import { terminalShellResetForWindowsRuntime } from './windows-runtime-terminal-shell-reset'
 import {
   blockingGlobalConflicts,
   wslDistroOf,
@@ -20,10 +20,7 @@ export type GlobalSwitchPin = { projectId: string; preference: LocalWindowsRunti
 
 type AccountSettings = Pick<
   GlobalSettings,
-  | 'localWindowsRuntimeDefault'
-  | 'localAccountRuntime'
-  | 'localAccountWslDistro'
-  | 'terminalWindowsShell'
+  'localWindowsRuntimeDefault' | 'localAccountRuntime' | 'localAccountWslDistro'
 > & { wslDriveRuntimeAsk?: WslDriveRuntimeAskState }
 
 export type GlobalSwitchPlan = {
@@ -53,6 +50,30 @@ function localRepos(project: AskProject, reposById: ReadonlyMap<string, AskRepo>
     .filter(
       (repo): repo is AskRepo => !!repo && getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID
     )
+}
+
+/** The folders a project's local repos occupy: each repo's own and its worktrees'. */
+export function localWorkspacePaths(
+  project: AskProject,
+  reposById: ReadonlyMap<string, AskRepo>,
+  worktreePathsByRepo: Readonly<Record<string, readonly string[]>>
+): string[] {
+  return localRepos(project, reposById).flatMap((repo) => [
+    repo.path,
+    ...(worktreePathsByRepo[repo.id] ?? [])
+  ])
+}
+
+/** With no saved runtime a project follows its folders: one in a `\\wsl` share runs in that distro. */
+export function projectRunsInWsl(
+  project: AskProject,
+  paths: readonly string[],
+  globalDefault: GlobalWindowsRuntimeDefault | undefined
+): boolean {
+  const infersWsl =
+    project.localWindowsRuntimePreference === undefined &&
+    paths.some((path) => parseWslUncPath(path) !== null)
+  return infersWsl || wslDistroOf(project, globalDefault) !== undefined
 }
 
 /** Null when the default isn't WSL with a distro, which has nothing to switch from. */
@@ -123,7 +144,6 @@ export function planGlobalSwitchToWindows(input: SwitchInput): GlobalSwitchPlan 
             }
           }
         : {}),
-      ...terminalShellResetForWindowsRuntime(input.settings),
       localWindowsRuntimeDefault: { kind: 'windows-host' }
     }
   }
@@ -170,18 +190,11 @@ export function releaseAccountHold(
   const reposById = new Map(input.repos.map((repo) => [repo.id, repo]))
   const worktrees = input.worktreePathsByRepo ?? {}
   const stillWsl = input.projects.some((project) => {
-    const local = localRepos(project, reposById)
-    if (project.id === input.windowsProjectId || local.length === 0) {
-      return false
-    }
-    // With no saved runtime, a `\\wsl.localhost` path still runs in its own distro.
-    const infersWsl =
-      project.localWindowsRuntimePreference === undefined &&
-      local.some((repo) =>
-        [repo.path, ...(worktrees[repo.id] ?? [])].some((path) => parseWslUncPath(path) !== null)
-      )
+    const paths = localWorkspacePaths(project, reposById, worktrees)
     return (
-      infersWsl || wslDistroOf(project, input.settings?.localWindowsRuntimeDefault) !== undefined
+      project.id !== input.windowsProjectId &&
+      paths.length > 0 &&
+      projectRunsInWsl(project, paths, input.settings?.localWindowsRuntimeDefault)
     )
   })
   if (stillWsl) {
