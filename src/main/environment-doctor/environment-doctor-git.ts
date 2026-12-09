@@ -12,6 +12,7 @@ import {
 const NETWORK_TIMEOUT_MS = 20_000
 // dry-run never writes refs, so this name exists only to avoid non-fast-forward noise.
 const PUSH_PROBE_REF = 'refs/heads/orca-env-doctor-push-probe'
+const WINDOWS_OPENSSH_COMMAND = 'C:/Windows/System32/OpenSSH/ssh.exe'
 
 export type GitCheckoutProbe =
   | { kind: 'checkout'; root: string; commonDir: string }
@@ -67,6 +68,11 @@ export async function checkGit(
     ]
   }
   const git = gitRunner(probe.root, deps)
+  const windowsChecks = deps.platform === 'win32' ? await checkWindowsGitConfig(git) : []
+  return [...windowsChecks, ...(await checkRemoteAccess(git))]
+}
+
+async function checkRemoteAccess(git: GitRunner): Promise<EnvironmentDoctorCheck[]> {
   const remote = await resolvePushRemote(git)
   if (!remote) {
     return [
@@ -114,6 +120,51 @@ export async function checkGit(
         })
   )
   return checks
+}
+
+/** Windows Git's bundled ssh can't reach the Windows ssh-agent, and 260-char paths break checkouts. */
+async function checkWindowsGitConfig(git: GitRunner): Promise<EnvironmentDoctorCheck[]> {
+  const [sshCommand, longPaths] = await Promise.all([
+    readGitConfig(git, 'core.sshCommand'),
+    readGitConfig(git, 'core.longpaths')
+  ])
+  const checks: EnvironmentDoctorCheck[] = []
+  if (sshCommand === '') {
+    checks.push(
+      check(
+        'git',
+        'git.sshCommand',
+        'warn',
+        "Git uses Git's bundled ssh, which can't read the Windows ssh-agent.",
+        {
+          remediation: `Set core.sshCommand to ${WINDOWS_OPENSSH_COMMAND}: git config --global core.sshCommand "${WINDOWS_OPENSSH_COMMAND}"`
+        }
+      )
+    )
+  }
+  if (longPaths !== null && longPaths !== 'true') {
+    checks.push(
+      check(
+        'git',
+        'git.longpaths',
+        'warn',
+        'core.longpaths is not true, so paths over 260 characters fail.',
+        {
+          remediation: 'Run: git config --global core.longpaths true'
+        }
+      )
+    )
+  }
+  return checks
+}
+
+/** The value, '' when the key is unset (exit 1), or null when the probe itself failed. */
+async function readGitConfig(git: GitRunner, key: string): Promise<string | null> {
+  const result = await git(['config', '--get', key])
+  if (result.code === 0) {
+    return result.stdout.trim()
+  }
+  return result.code === 1 ? '' : null
 }
 
 /** Where `git push` would go: pushRemote, then pushDefault, then the upstream remote, then origin. */
