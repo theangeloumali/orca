@@ -50,17 +50,17 @@ jobs:
       # True for a merged fork change, or an upstream release this fork has not built yet.
       release_needed: ${{ steps.version.outputs.release_needed }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
       # The resolver runs the ratchet and catalog scripts, which import repo dependencies.
       # No install script may run here: the job is read-only but still holds a token.
-      - uses: pnpm/setup@v2
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2
         with:
           install: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: package.json
       - name: Install dependencies without lifecycle scripts
@@ -124,7 +124,7 @@ jobs:
       - name: Bundle the merged commit
         if: steps.version.outputs.changed == 'true'
         run: git bundle create merged.bundle origin/main..HEAD
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: steps.version.outputs.changed == 'true'
         with:
           name: merged-bundle
@@ -138,22 +138,22 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: merged-bundle
       - name: Check out the merged commit
         run: |
           git fetch merged.bundle HEAD:refs/heads/merged
           git checkout merged
-      - uses: pnpm/setup@v2
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2
         with:
           install: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: package.json
       - name: Install dependencies
@@ -179,11 +179,11 @@ jobs:
       sha: ${{ steps.push.outputs.sha }}
     steps:
       # Runs no repository code: fetch the verified bundle and push it.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: main
           fetch-depth: 0
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: merged-bundle
       - name: Push the verified merge to main
@@ -253,8 +253,9 @@ jobs:
           # Mirrors upstream's release-mac-build and dev-channel-win-build, minus signing.
           # Apple Silicon only: both of this fork's Macs are arm64, and the x64 slice's
           # terminal-host check needs Rosetta, which fails on GitHub's macOS runners.
-          # Pinned: macos-latest jobs sat unassigned until cancelled (4 runs, 2026-11-24).
+          # Self-hosted on the M5 as the isolated orca-ci user (hosted macOS runners starved, run 47866196559). `os` stays macos-15 to keep job and artifact names.
           - os: macos-15
+            runs_on: [self-hosted, orca-fork-mac]
             install: pnpm install --frozen-lockfile --cpu=current,arm64
             package: |
               node config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
@@ -264,13 +265,14 @@ jobs:
               dist/*.dmg
               dist/*.zip
           - os: windows-latest
+            runs_on: windows-latest
             install: pnpm install --frozen-lockfile
             package: |
               node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
               pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never
             artifacts: |
               dist/*.exe
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runs_on }}
     timeout-minutes: 120
     permissions:
       contents: read
@@ -280,17 +282,39 @@ jobs:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ needs.publish-main.outputs.sha || needs.merge.outputs.base_sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/setup@v2
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2
         with:
           install: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: package.json
+      # Hosted images ship Rust; the self-hosted runner has none. electron-builder builds native/orca-terminal-host with cargo.
+      # rustup-init is pinned by version and SHA-256; everything lands under RUNNER_TEMP, which is wiped with the job.
+      - name: Install Rust
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          RUSTUP_INIT_VERSION: 1.29.3
+          RUSTUP_INIT_SHA256: 63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f
+          RUST_TOOLCHAIN: 1.100.1
+        run: |
+          set -euo pipefail
+          export RUSTUP_HOME="$RUNNER_TEMP/rustup" CARGO_HOME="$RUNNER_TEMP/cargo"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/rustup-init" \
+            "https://static.rust-lang.org/rustup/archive/$RUSTUP_INIT_VERSION/aarch64-apple-darwin/rustup-init"
+          echo "$RUSTUP_INIT_SHA256  $RUNNER_TEMP/rustup-init" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --no-modify-path --profile minimal --default-toolchain "$RUST_TOOLCHAIN"
+          {
+            echo "RUSTUP_HOME=$RUSTUP_HOME"
+            echo "CARGO_HOME=$CARGO_HOME"
+          } >>"$GITHUB_ENV"
+          echo "$CARGO_HOME/bin" >>"$GITHUB_PATH"
       - name: Install dependencies
         shell: bash
         run: ${{ matrix.install }}
@@ -312,7 +336,7 @@ jobs:
           ORCA_BUILD_COMMIT="$(git rev-parse HEAD)"
           export ORCA_BUILD_COMMIT
           ${{ matrix.package }}
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: installers-${{ matrix.os }}
           path: ${{ matrix.artifacts }}
@@ -330,7 +354,7 @@ jobs:
       TARGET_SHA: ${{ needs.publish-main.outputs.sha || needs.merge.outputs.base_sha }}
     steps:
       # Runs no repository code: attach the built installers to a release.
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           pattern: installers-*
           path: installers
