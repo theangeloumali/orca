@@ -203,13 +203,11 @@ jobs:
           node-version-file: package.json
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      # Its postinstall generates the locale catalogs that `pnpm tc` resolves.
-      - uses: ./.github/actions/install-mobile-dependencies
-      - name: Typecheck and test the merged build on Windows
+      # The ubuntu verify job already typechecks this commit; none of these suites import mobile/.
+      - name: Test the merged build on Windows
         shell: bash
         run: |
           set -euo pipefail
-          pnpm tc
           pnpm exec vitest run --config config/vitest.config.ts \
             src/main/updater/fork src/main/environment-doctor src/shared/shell \
             src/shared/sidebar-list src/shared/project src/main/cli \
