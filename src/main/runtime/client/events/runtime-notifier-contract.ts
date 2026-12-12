@@ -26,7 +26,10 @@ import type {
   TerminalPaneMoveToNewTabRequest
 } from '../../../../shared/workspace-layout/terminal-topology/terminal-leaf-move'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
-import type { WorkspaceSleepNotice } from '../../../../shared/workspace/lifecycle/workspace-sleep'
+import type {
+  SleepingAgentWakeOptions,
+  WorkspaceSleepNotice
+} from '../../../../shared/workspace/lifecycle/workspace-sleep'
 import type { RuntimeNavigationTarget } from '../../../../shared/remote-runtime/session-graph/runtime-navigation'
 import type { ClientHostedBrowserRowsEvent } from '../../../../shared/browser/client-hosting/client-hosted-browser-rows'
 import type {
@@ -201,8 +204,7 @@ export type RuntimeNotifier = {
   resumeSleepingAgents?(
     worktreeId: string,
     paneKey?: string,
-    prepareOnly?: boolean,
-    launchToken?: string
+    options?: SleepingAgentWakeOptions
   ): void | Promise<boolean>
   /** The window applies a client's Agents-list change with its own actions and answers with the verdicts it leaves. */
   applyAgentPaneActivity?(change: AgentPaneActivityChange): Promise<AgentListPublication>

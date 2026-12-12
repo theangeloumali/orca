@@ -610,7 +610,9 @@ function resumeWith(
   )
   runtime.startRestoredPane = async (pane, trigger) => {
     const paneKey = `${pane.tabId}:${pane.leafId}`
-    if (!(await resumeSleepingAgents(pane.worktreeId, paneKey, false, trigger.launchToken))) {
+    if (
+      !(await resumeSleepingAgents(pane.worktreeId, paneKey, { launchToken: trigger.launchToken }))
+    ) {
       throw new Error('terminal_not_started')
     }
     return WOKEN_PTY_ID

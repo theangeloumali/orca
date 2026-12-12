@@ -13,6 +13,7 @@ import { persistWorkspaceSessionByHost } from '@/lib/workspace/persistence/works
 import { revealWorkspaceSurface } from '@/lib/workspace/activation/workspace-surface-reveal'
 import { selectFloatingWorkspacePanelVisible } from '@/store/workspaces/floating/floating-workspace-panel-selector'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
+import type { SleepingAgentWakeRendererOptions } from '../../../lib/agent-session/resume/wake-sleeping-agents-in-background'
 import { useAppStore } from '../../../store/index'
 import {
   afterLayoutFrame,
@@ -85,7 +86,7 @@ export function registerMobileAndTerminalCloseIpcBridge(
   requestSleepingAgentWake: (
     worktreeId: string,
     paneKey?: string,
-    prepareOnly?: boolean
+    options?: SleepingAgentWakeRendererOptions
   ) => void | Promise<boolean>
 ): void {
   const positionFile = createRuntimeFilePositionQueue(unsubs)
@@ -227,12 +228,12 @@ export function registerMobileAndTerminalCloseIpcBridge(
 
   unsubs.push(
     window.api.ui.onResumeSleepingAgents(
-      ({ worktreeId, paneKey, prepareOnly, requestId, launchToken }) => {
+      ({ worktreeId, paneKey, prepareOnly, reason, requestId, launchToken }) => {
         if (paneKey && !prepareOnly) {
           rememberMailWakeLaunchToken(paneKey, launchToken)
         }
         // Phone opens wake sleeping agents without changing the desktop’s workspace, tab or view.
-        const result = requestSleepingAgentWake(worktreeId, paneKey, prepareOnly)
+        const result = requestSleepingAgentWake(worktreeId, paneKey, { prepareOnly, reason })
         void Promise.resolve(result)
           .catch(() => false)
           .then((woke) => {

@@ -24,12 +24,7 @@ export abstract class RuntimeSleptPaneResume extends RuntimeMailWakeAdmission {
       if (opts.prepareOnly && this.graphStatus !== 'ready') {
         throw new Error('Window is still restoring')
       }
-      const resumed = this.notifier?.resumeSleepingAgents?.(
-        worktreeId,
-        paneKey,
-        opts.prepareOnly,
-        opts.launchToken
-      )
+      const resumed = this.notifier?.resumeSleepingAgents?.(worktreeId, paneKey, opts)
       return (await resumed) === true
     }
     if (opts.prepareOnly) {

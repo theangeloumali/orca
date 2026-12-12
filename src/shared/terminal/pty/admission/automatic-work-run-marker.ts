@@ -48,10 +48,15 @@ export function decideStartupAutomaticWorkMode(
   return { kind: 'normal' }
 }
 
+const bootIdentityShape = () =>
+  z.object({ bootTimeMs: z.number().finite().nullable(), bootId: z.string().nullable() })
+
+const BootIdentitySchema = lazyZodSchema(bootIdentityShape)
+
 const MarkerSchema = lazyZodSchema(() =>
   z.object({
     schemaVersion: z.literal(1),
-    boot: z.object({ bootTimeMs: z.number().finite().nullable(), bootId: z.string().nullable() }),
+    boot: bootIdentityShape(),
     state: z.enum(['running', 'clean-exit']),
     mode: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('normal') }),
@@ -63,6 +68,18 @@ const MarkerSchema = lazyZodSchema(() =>
     ])
   })
 )
+
+/** A stored boot identity, or null for unreadable or foreign content. */
+export function parseBootIdentity(text: string): BootIdentity | null {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return null
+  }
+  const result = BootIdentitySchema.safeParse(parsed)
+  return result.success ? result.data : null
+}
 
 /** Unreadable or foreign content reads as "no previous run", never as a pause. */
 export function parseAutomaticWorkRunMarker(text: string): AutomaticWorkRunMarker | null {

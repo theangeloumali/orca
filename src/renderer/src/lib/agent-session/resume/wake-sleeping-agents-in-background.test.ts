@@ -229,6 +229,53 @@ describe('wakeSleepingAgentsForWorktreeInBackground (#55562)', () => {
     dispatcher.dispose()
   })
 
+  describe('reason: reboot', () => {
+    it.each(['live', 'quit'] as const)(
+      'wakes a saved %s record only with the reboot reason',
+      async (origin) => {
+        const saved = hibernatedRecord(1, { origin, state: 'working' })
+        storeState.sleepingAgentSessionsByPaneKey = { [saved.paneKey]: saved }
+        registerPreservedTab(saved)
+        const dispatcher = createBackgroundSleepingAgentWakeDispatcher()
+
+        expect(await dispatcher.request(WORKTREE, saved.paneKey)).toBe(false)
+        expect(mocks.requestBackgroundTerminalWorktreeMount).not.toHaveBeenCalled()
+
+        expect(await dispatcher.request(WORKTREE, saved.paneKey, { reason: 'reboot' })).toBe(true)
+        expect(mocks.requestBackgroundTerminalWorktreeMount).toHaveBeenCalledWith({
+          worktreeId: WORKTREE,
+          tabIds: [saved.tabId],
+          wakePaneKey: saved.paneKey
+        })
+        dispatcher.dispose()
+      }
+    )
+
+    it('releases a mounted hidden pane in place without mounting it again', async () => {
+      const saved = hibernatedRecord(1, { origin: 'quit', state: 'working' })
+      storeState.sleepingAgentSessionsByPaneKey = { [saved.paneKey]: saved }
+      registerPreservedTab(saved)
+      mocks.dispatchHibernatedAgentWake.mockImplementationOnce(({ wokenClaimKeys }) =>
+        wokenClaimKeys.add('claude:session-1')
+      )
+      const dispatcher = createBackgroundSleepingAgentWakeDispatcher()
+
+      expect(await dispatcher.request(WORKTREE, saved.paneKey, { reason: 'reboot' })).toBe(true)
+      expect(mocks.requestBackgroundTerminalWorktreeMount).not.toHaveBeenCalled()
+      dispatcher.dispose()
+    })
+
+    it('still declines a workspace-sleep record', async () => {
+      const slept = hibernatedRecord(2, { state: 'working' })
+      storeState.sleepingAgentSessionsByPaneKey = { [slept.paneKey]: slept }
+      registerPreservedTab(slept)
+      const dispatcher = createBackgroundSleepingAgentWakeDispatcher()
+
+      expect(await dispatcher.request(WORKTREE, slept.paneKey, { reason: 'reboot' })).toBe(false)
+      dispatcher.dispose()
+    })
+  })
+
   it('reports not-applicable on headless activation when only completed hibernated agents exist', () => {
     const doneHibernated = hibernatedRecord(1)
     const runningWorkspaceSleep = hibernatedRecord(2, { state: 'working' })
