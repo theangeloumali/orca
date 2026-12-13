@@ -40,9 +40,10 @@ export abstract class OrcaRuntimeWithRebootResume extends OrcaRuntimeWithRestore
       void this.sweepWindow(window)
     })
     // Every platform: other heals wait for this first check, and it opens a heal window only after the sweep above.
-    void healStaleTerminalServiceAfterStartup().catch((error: unknown) => {
-      console.warn('[terminal-heal] the startup check failed', error)
-    })
+    void healStaleTerminalServiceAfterStartup().then(
+      (result) => console.info('[terminal-heal] startup check', result),
+      (error: unknown) => console.warn('[terminal-heal] the startup check failed', error)
+    )
     return report
   }
 
