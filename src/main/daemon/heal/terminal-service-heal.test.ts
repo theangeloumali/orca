@@ -20,7 +20,8 @@ function fakeDeps(
       async () => true
     ),
     restart: vi.fn<TerminalServiceHealDeps['restart']>(async () => ({ killedCount: 3 })),
-    openResumeWindow: vi.fn<TerminalServiceHealDeps['openResumeWindow']>()
+    openResumeWindow: vi.fn<TerminalServiceHealDeps['openResumeWindow']>(),
+    sleep: vi.fn<TerminalServiceHealDeps['sleep']>(() => new Promise<void>(() => {}))
   } satisfies TerminalServiceHealDeps
   const advance = (ms: number) => {
     nowMs += ms
@@ -57,20 +58,20 @@ describe('healTerminalService', () => {
     })
   })
 
-  it('skips automatic heals off macOS, but not a remote request', async () => {
+  it('skips every reason off macOS, a remote request too', async () => {
     const { deps } = fakeDeps({ platform: 'linux' })
     const healer = await startedHealer(deps)
-    await expect(healer.healTerminalService('folder_access_denied')).resolves.toEqual({
-      status: 'skipped',
-      reason: 'not_macos'
-    })
-    await expect(healer.healTerminalService('stale_after_update')).resolves.toEqual({
-      status: 'skipped',
-      reason: 'not_macos'
-    })
-    await expect(healer.healTerminalService('remote_request')).resolves.toMatchObject({
-      status: 'healed'
-    })
+    for (const reason of [
+      'folder_access_denied',
+      'stale_after_update',
+      'remote_request'
+    ] as const) {
+      await expect(healer.healTerminalService(reason)).resolves.toEqual({
+        status: 'skipped',
+        reason: 'not_macos'
+      })
+    }
+    expect(deps.restart).not.toHaveBeenCalled()
   })
 
   it('skips every reason when this host runs no local terminal daemon', async () => {
@@ -131,14 +132,46 @@ describe('healTerminalService', () => {
     expect(deps.restart).toHaveBeenCalledTimes(1)
   })
 
-  it('lets a remote request bypass the 10-minute bound and the per-pid latch', async () => {
-    const { deps } = fakeDeps()
+  it('refuses a remote request within a minute of any heal, then bypasses the automatic bounds', async () => {
+    const { deps, advance } = fakeDeps()
     const healer = await startedHealer(deps)
     await healer.healTerminalService('folder_access_denied')
+    await expect(healer.healTerminalService('remote_request')).resolves.toEqual({
+      status: 'skipped',
+      reason: 'rate_limited'
+    })
+    advance(60_000)
     await expect(healer.healTerminalService('remote_request')).resolves.toMatchObject({
       status: 'healed'
     })
+    await expect(healer.healTerminalService('remote_request')).resolves.toEqual({
+      status: 'skipped',
+      reason: 'rate_limited'
+    })
     expect(deps.restart).toHaveBeenCalledTimes(2)
+  })
+
+  it('skips a folder-denial heal once the denying service was already replaced', async () => {
+    const { deps } = fakeDeps()
+    const healer = await startedHealer(deps)
+    await expect(
+      healer.healTerminalService('folder_access_denied', { expectedDaemonPid: OLD_DAEMON.pid + 1 })
+    ).resolves.toEqual({ status: 'skipped', reason: 'service_replaced' })
+    await expect(
+      healer.healTerminalService('folder_access_denied', { expectedDaemonPid: OLD_DAEMON.pid })
+    ).resolves.toMatchObject({ status: 'healed' })
+    expect(deps.restart).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports, without waiting, why a heal could not run now', async () => {
+    const { deps } = fakeDeps()
+    const healer = await startedHealer(deps)
+    expect(healer.healBlockedReason('folder_access_denied')).toBeNull()
+    await healer.healTerminalService('folder_access_denied')
+    expect(healer.healBlockedReason('folder_access_denied')).toBe('rate_limited')
+    expect(healer.healBlockedReason('remote_request')).toBe('rate_limited')
+    const linux = createTerminalServiceHealer(fakeDeps({ platform: 'linux' }).deps)
+    expect(linux.healBlockedReason('remote_request')).toBe('not_macos')
   })
 
   it('runs one restart for concurrent calls; the rest report in_flight', async () => {
@@ -228,6 +261,25 @@ describe('healStaleTerminalServiceAfterStartup', () => {
     })
     await expect(earlyDenial).resolves.toEqual({ status: 'skipped', reason: 'rate_limited' })
     expect(deps.openResumeWindow).toHaveBeenCalledTimes(1)
+  })
+
+  it('runs the startup check once per process, however often startup reports', async () => {
+    const { deps } = fakeDeps()
+    const healer = createTerminalServiceHealer(deps)
+    const first = await healer.healStaleTerminalServiceAfterStartup()
+    await expect(healer.healStaleTerminalServiceAfterStartup()).resolves.toBe(first)
+    expect(deps.readDaemonRecord).toHaveBeenCalledTimes(1)
+    expect(deps.restart).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops holding other heals 30 s after start when the startup check never runs', async () => {
+    const { deps } = fakeDeps()
+    deps.sleep.mockResolvedValue(undefined)
+    const healer = createTerminalServiceHealer(deps)
+    await expect(healer.healTerminalService('remote_request')).resolves.toMatchObject({
+      status: 'healed'
+    })
+    expect(deps.sleep).toHaveBeenCalledWith(30_000)
   })
 
   it('lets a held folder-denial heal run once a fresh-enough daemon passed the startup check', async () => {

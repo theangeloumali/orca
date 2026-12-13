@@ -2,7 +2,7 @@
 // mid-turn agent one continue, soon after the window.
 
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
-import { getAgentResumeWindow } from '../../../runtime/agent-resume/agent-resume-window'
+import { findAgentResumeWindowFor } from '../../../runtime/agent-resume/agent-resume-window'
 import { wantsRebootContinue } from '../../../runtime/agent-resume/continue-resumed-agent'
 import type { ResumeSpawnAdmission } from '../host-env/saved-resume-admission'
 import type { RebootContinueRequest } from '../../../runtime/agent-resume/reboot-continue-request'
@@ -57,8 +57,10 @@ export function continueAfterRebootResume(
         console.warn('[pty] marking a resumed pane live failed', { paneKey, error })
       )
   }
-  const window = getAgentResumeWindow()
-  if (!window || Date.now() - window.endedAtMs > REBOOT_CONTINUE_WINDOW_MS) {
+  const window = record
+    ? findAgentResumeWindowFor(record.updatedAt, Date.now() - REBOOT_CONTINUE_WINDOW_MS)
+    : null
+  if (!record || !window) {
     return
   }
   const sessionId = resumeAdmission.refused.providerSession.id
@@ -69,7 +71,6 @@ export function continueAfterRebootResume(
   askedPaneSessions.add(asked)
   const runtime = deps.runtime
   if (
-    !record ||
     !wantsRebootContinue({
       record,
       resumeWorkOnRestart: deps.store?.getSettings?.()?.nativeChatResumeWorkOnRestart === true,

@@ -57,6 +57,10 @@ describe('terminal.healService', () => {
     expect(response.ok).toBe(false)
   })
 
+  it('needs host-admin, as the existing daemon restart does', () => {
+    expect(TERMINAL_HEAL_METHODS[0]?.permission).toBe('host-admin')
+  })
+
   it('is appended after the released terminal methods', () => {
     expect(TERMINAL_METHODS.at(-1)?.name).toBe('terminal.healService')
   })

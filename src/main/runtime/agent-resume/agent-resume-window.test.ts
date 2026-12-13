@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as WindowModule from './agent-resume-window'
 
-type WindowModule = typeof import('./agent-resume-window')
-let windows: WindowModule
+let windows: typeof WindowModule
 
 beforeEach(async () => {
   vi.resetModules()
@@ -24,6 +24,20 @@ describe('agent resume window', () => {
     const second = windows.openAgentResumeWindow({ reason: 'heal', startedAtMs: 3, endedAtMs: 4 })
     expect(second.id).not.toBe(first.id)
     expect(windows.getAgentResumeWindow()).toBe(second)
+  })
+
+  it('finds the newest window that cut off a record, among windows recent enough', () => {
+    const reboot = windows.openAgentResumeWindow({
+      reason: 'reboot',
+      startedAtMs: 0,
+      endedAtMs: 100
+    })
+    const heal = windows.openAgentResumeWindow({ reason: 'heal', startedAtMs: 150, endedAtMs: 200 })
+    expect(windows.findAgentResumeWindowFor(50, 0)).toBe(reboot)
+    expect(windows.findAgentResumeWindowFor(160, 0)).toBe(heal)
+    expect(windows.findAgentResumeWindowFor(120, 0)).toBeNull()
+    expect(windows.findAgentResumeWindowFor(50, 101)).toBeNull()
+    expect(windows.getAgentResumeWindow()).toBe(heal)
   })
 
   it('tells listeners about each window until they unsubscribe', () => {

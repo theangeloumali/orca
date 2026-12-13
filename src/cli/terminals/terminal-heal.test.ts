@@ -44,7 +44,8 @@ describe('orca terminal heal', () => {
     ],
     ['rate_limited', 'it was restarted moments ago'],
     ['in_flight', 'a restart is already running'],
-    ['no_service', 'no local terminal service on that machine']
+    ['no_service', 'no local terminal service on that machine'],
+    ['service_replaced', 'the terminal service that hit the problem was already replaced']
   ] as const)('explains a skipped heal (%s) plainly', async (reason, sentence) => {
     const { printed } = await runHeal({ status: 'skipped', reason })
 

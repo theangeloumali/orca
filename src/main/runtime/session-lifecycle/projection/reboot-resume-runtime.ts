@@ -34,16 +34,16 @@ export abstract class OrcaRuntimeWithRebootResume extends OrcaRuntimeWithRestore
   // Restored terminals are placed once this report's synchronous part has run: the sweep starts after it.
   override reportWorkerStopsAcrossRestartOnce(): Promise<void> {
     const report = super.reportWorkerStopsAcrossRestartOnce()
-    void this.resumeCutOffAgentPanes()
-    // A window opened from here on (a heal) sweeps at once; one already open was swept just above.
+    // A window opened from here on (a heal) sweeps at once; the one already open is swept below.
     this.stopWatchingWindows ??= onAgentResumeWindowOpened((window) => {
       void this.sweepWindow(window)
     })
-    // Every platform: other heals wait for this first check, and it opens a heal window only after the sweep above.
+    // Every platform, before the sweep can throw: other heals wait up to 30 s for this check.
     void healStaleTerminalServiceAfterStartup().then(
       (result) => console.info('[terminal-heal] startup check', result),
       (error: unknown) => console.warn('[terminal-heal] the startup check failed', error)
     )
+    void this.resumeCutOffAgentPanes()
     return report
   }
 

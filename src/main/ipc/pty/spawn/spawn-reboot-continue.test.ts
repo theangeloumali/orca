@@ -2,15 +2,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { continueAfterRebootResume } from './spawn-reboot-continue'
 
+type TestWindow = { id: string; reason: 'reboot' | 'heal'; startedAtMs: number; endedAtMs: number }
 const daemon = vi.hoisted(() => {
-  const state: {
-    window: { id: string; startedAtMs: number; endedAtMs: number } | null
-  } = { window: null }
+  const state: { window: TestWindow | null; earlier: TestWindow[] } = { window: null, earlier: [] }
   return state
 })
-vi.mock('../../../runtime/agent-resume/agent-resume-window', () => ({
-  getAgentResumeWindow: () => daemon.window
-}))
+vi.mock('../../../runtime/agent-resume/agent-resume-window', async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import('../../../runtime/agent-resume/agent-resume-window')>()
+  return {
+    findAgentResumeWindowFor: (updatedAtMs: number, endedSinceMs: number) =>
+      real.pickAgentResumeWindow(
+        [...daemon.earlier, ...(daemon.window ? [daemon.window] : [])],
+        updatedAtMs,
+        endedSinceMs
+      )
+  }
+})
 
 // Each case gets its own pane: the once-per-pane memory outlives a test.
 let PANE = 'tab-0:leaf-1'
@@ -81,12 +89,13 @@ const TEN_MINUTES_MS = 10 * 60_000
 
 let windowCount = 0
 
-function launchedAgo(ms: number, startedAtMs = 0) {
+function launchedAgo(ms: number, startedAtMs = 0): TestWindow {
   windowCount += 1
-  return { id: `window-${windowCount}`, startedAtMs, endedAtMs: Date.now() - ms }
+  return { id: `window-${windowCount}`, reason: 'reboot', startedAtMs, endedAtMs: Date.now() - ms }
 }
 
 beforeEach(() => {
+  daemon.earlier = []
   daemon.window = launchedAgo(1_000)
   paneCount += 1
   PANE = `tab-${paneCount}:leaf-1`
@@ -187,9 +196,24 @@ describe('a saved resume after a reboot', () => {
     expect(later.continueRebootResumedAgent).not.toHaveBeenCalled()
   })
 
+  it('keeps the reboot continue when a heal window opens before the pane resumes', () => {
+    const now = Date.now()
+    daemon.earlier = [launchedAgo(1_000)]
+    daemon.window = {
+      id: 'heal-later',
+      reason: 'heal',
+      startedAtMs: now - 900,
+      endedAtMs: now - 100
+    }
+    const { ctx, continueRebootResumedAgent } = spawnCtx()
+    continueAfterRebootResume(ctx, PANE)
+    expect(continueRebootResumedAgent).toHaveBeenCalledTimes(1)
+  })
+
   it('asks again for the same pane once a later window opens', () => {
     const first = spawnCtx()
     continueAfterRebootResume(first.ctx, PANE)
+    daemon.earlier = [daemon.window!]
     daemon.window = launchedAgo(500)
     const second = spawnCtx()
     continueAfterRebootResume(second.ctx, PANE)

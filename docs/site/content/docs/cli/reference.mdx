@@ -246,6 +246,8 @@ orca terminal heal --environment "M1 MAX" --json
 
 Omit `--terminal` to target the active terminal in the current worktree. Read before sending when you are not sure what the terminal is waiting for.
 
+Heal restarts a machine's terminal service when macOS stopped letting it read your folders, then resumes its agents. It ends every terminal on that machine, including one running the command, and a second heal within a minute is refused.
+
 Close stops the process as part of removing the terminal. Use `--terminal <handle>` for one
 terminal, or `--worktree <selector> --all` to durably close every terminal in exactly that
 workspace, including its saved layouts and agent-resume records. Use workspace Sleep when those

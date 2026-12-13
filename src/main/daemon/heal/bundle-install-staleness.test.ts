@@ -12,7 +12,7 @@ function packagedDeps(
   return {
     isPackaged: () => true,
     resourcesPath: () => '/Applications/Orca.app/Contents/Resources',
-    statCtimeMs: vi.fn(async () => INSTALLED_AT_MS),
+    statBirthtimeMs: vi.fn(async () => INSTALLED_AT_MS),
     ...overrides
   }
 }
@@ -22,10 +22,10 @@ describe('isDaemonOlderThanBundleInstall', () => {
     vi.unstubAllEnvs()
   })
 
-  it('is stale when the daemon started more than 5 s before app.asar was replaced', async () => {
+  it('is stale when the daemon started more than 5 s before app.asar was created', async () => {
     const deps = packagedDeps()
     await expect(isDaemonOlderThanBundleInstall(INSTALLED_AT_MS - 5_001, deps)).resolves.toBe(true)
-    expect(deps.statCtimeMs).toHaveBeenCalledWith(
+    expect(deps.statBirthtimeMs).toHaveBeenCalledWith(
       '/Applications/Orca.app/Contents/Resources/app.asar'
     )
   })
@@ -44,12 +44,12 @@ describe('isDaemonOlderThanBundleInstall', () => {
   it('is never stale in an unpackaged build', async () => {
     const deps = packagedDeps({ isPackaged: () => false })
     await expect(isDaemonOlderThanBundleInstall(0, deps)).resolves.toBe(false)
-    expect(deps.statCtimeMs).not.toHaveBeenCalled()
+    expect(deps.statBirthtimeMs).not.toHaveBeenCalled()
   })
 
   it('is not stale when app.asar cannot be stat-ed', async () => {
     const deps = packagedDeps({
-      statCtimeMs: async () => {
+      statBirthtimeMs: async () => {
         throw new Error('ENOENT')
       }
     })
@@ -67,7 +67,7 @@ describe('isDaemonOlderThanBundleInstall', () => {
     const deps = packagedDeps({ isPackaged: () => false })
     await expect(isDaemonOlderThanBundleInstall(INSTALLED_AT_MS - 6_000, deps)).resolves.toBe(true)
     await expect(isDaemonOlderThanBundleInstall(INSTALLED_AT_MS - 4_000, deps)).resolves.toBe(false)
-    expect(deps.statCtimeMs).not.toHaveBeenCalled()
+    expect(deps.statBirthtimeMs).not.toHaveBeenCalled()
   })
 
   it('ignores ORCA_E2E_BUNDLE_INSTALLED_AT_MS outside e2e mode', async () => {
@@ -76,7 +76,7 @@ describe('isDaemonOlderThanBundleInstall', () => {
     const unpackaged = packagedDeps({ isPackaged: () => false })
     await expect(isDaemonOlderThanBundleInstall(0, unpackaged)).resolves.toBe(false)
 
-    const packaged = packagedDeps({ statCtimeMs: async () => 10_000 })
+    const packaged = packagedDeps({ statBirthtimeMs: async () => 10_000 })
     await expect(isDaemonOlderThanBundleInstall(INSTALLED_AT_MS - 6_000, packaged)).resolves.toBe(
       false
     )

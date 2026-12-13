@@ -48,7 +48,17 @@ describe('reportDaemonPtyCwdVerdict folder-denial heal', () => {
       daemonIdentity: null
     })
     expect(recordDaemonFolderAccessMismatch).toHaveBeenCalledWith(null, DENIED_CWD)
-    expect(healTerminalServiceOnFolderDenial).toHaveBeenCalledWith(DENIED_CWD)
+    expect(healTerminalServiceOnFolderDenial).toHaveBeenCalledWith(DENIED_CWD, undefined)
+  })
+
+  it('names the denying daemon so a heal never replaces a newer one', async () => {
+    await reportDaemonPtyCwdVerdict({
+      cwd: DENIED_CWD,
+      cwdReadableByDaemon: false,
+      pidPath: null,
+      daemonIdentity: { pid: 4242, startedAtMs: 1, launchNonce: 'nonce' }
+    })
+    expect(healTerminalServiceOnFolderDenial).toHaveBeenCalledWith(DENIED_CWD, 4242)
   })
 
   it('does not heal when the daemon could read the folder', async () => {

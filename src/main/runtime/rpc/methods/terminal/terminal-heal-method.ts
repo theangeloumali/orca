@@ -5,7 +5,8 @@ import { healTerminalService } from '../../../../daemon/heal/terminal-service-he
 export const TERMINAL_HEAL_METHODS = [
   defineMethod({
     name: 'terminal.healService',
-    permission: 'workspace',
+    // It ends every terminal on the host, as terminalDaemon.restartSevered does.
+    permission: 'host-admin',
     share: 'not-shared',
     params: null,
     handler: async () => await healTerminalService('remote_request')

@@ -11,14 +11,12 @@ export type AgentResumeWindow = {
 
 type WindowListener = (window: AgentResumeWindow) => void
 
-let currentWindow: AgentResumeWindow | null = null
-let windowCount = 0
+const openedWindows: AgentResumeWindow[] = []
 const listeners = new Set<WindowListener>()
 
 export function openAgentResumeWindow(window: Omit<AgentResumeWindow, 'id'>): AgentResumeWindow {
-  windowCount += 1
-  const opened = { ...window, id: `${window.reason}-${windowCount}` }
-  currentWindow = opened
+  const opened = { ...window, id: `${window.reason}-${openedWindows.length + 1}` }
+  openedWindows.push(opened)
   for (const listener of listeners) {
     try {
       listener(opened)
@@ -30,7 +28,34 @@ export function openAgentResumeWindow(window: Omit<AgentResumeWindow, 'id'>): Ag
 }
 
 export function getAgentResumeWindow(): AgentResumeWindow | null {
-  return currentWindow
+  return openedWindows.at(-1) ?? null
+}
+
+/** The newest window that cut off a record written at updatedAtMs, if it ended at or after endedSinceMs. */
+export function pickAgentResumeWindow(
+  windows: readonly AgentResumeWindow[],
+  updatedAtMs: number,
+  endedSinceMs: number
+): AgentResumeWindow | null {
+  for (let index = windows.length - 1; index >= 0; index -= 1) {
+    const window = windows[index]!
+    if (
+      window.endedAtMs >= endedSinceMs &&
+      updatedAtMs >= window.startedAtMs &&
+      updatedAtMs < window.endedAtMs
+    ) {
+      return window
+    }
+  }
+  return null
+}
+
+// A heal can open while a reboot's panes still resume: each record answers to the window that cut it off.
+export function findAgentResumeWindowFor(
+  updatedAtMs: number,
+  endedSinceMs: number
+): AgentResumeWindow | null {
+  return pickAgentResumeWindow(openedWindows, updatedAtMs, endedSinceMs)
 }
 
 export function onAgentResumeWindowOpened(listener: WindowListener): () => void {

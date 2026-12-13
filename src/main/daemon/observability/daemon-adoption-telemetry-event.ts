@@ -195,9 +195,11 @@ export async function reportDaemonPtyCwdVerdict(args: {
     }
     // Show the notice before waiting for the codesign probe.
     recordDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
-    void healTerminalServiceOnFolderDenial(cwd).catch((error: unknown) => {
-      console.warn('[daemon] terminal service heal after folder denial failed', error)
-    })
+    void healTerminalServiceOnFolderDenial(cwd, args.daemonIdentity?.pid).catch(
+      (error: unknown) => {
+        console.warn('[daemon] terminal service heal after folder denial failed', error)
+      }
+    )
     if (capture) {
       void runTccDenialCapture(capture)
     }

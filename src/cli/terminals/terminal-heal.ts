@@ -13,6 +13,7 @@ export type TerminalHealResult =
         | 'rate_limited'
         | 'in_flight'
         | 'no_service'
+        | 'service_replaced'
     }
 
 type SkippedReason = Extract<TerminalHealResult, { status: 'skipped' }>['reason']
@@ -24,7 +25,8 @@ const SKIPPED_REASON_TEXT: Record<SkippedReason, string> = {
     'a fresh service would be denied too; grant Orca folder access in System Settings',
   rate_limited: 'it was restarted moments ago',
   in_flight: 'a restart is already running',
-  no_service: 'no local terminal service on that machine'
+  no_service: 'no local terminal service on that machine',
+  service_replaced: 'the terminal service that hit the problem was already replaced'
 }
 
 function formatTerminalHeal(result: TerminalHealResult): string {
