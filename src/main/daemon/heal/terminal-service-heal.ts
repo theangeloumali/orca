@@ -74,10 +74,14 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
   let lastAttemptAtMs: number | null = null
   let healInFlight = false
   let startupCheck: Promise<TerminalServiceHealResult> | null = null
+  let startupGateOpen = false
   let openStartupGate = (): void => {}
   // Later heals wait for the startup check so one stale service is not restarted twice.
   const startupGate = new Promise<void>((resolve) => {
-    openStartupGate = resolve
+    openStartupGate = () => {
+      startupGateOpen = true
+      resolve()
+    }
   })
 
   /** Why a heal for this reason could not run now, judged without reading the pid record. */
@@ -108,7 +112,7 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
     if (deps.platform !== 'darwin') {
       return skipped('not_macos')
     }
-    if (reason !== 'stale_after_update') {
+    if (reason !== 'stale_after_update' && !startupGateOpen) {
       await Promise.race([startupGate, deps.sleep(STARTUP_GATE_TIMEOUT_MS)])
     }
     const blocked = healBlockedReason(reason)

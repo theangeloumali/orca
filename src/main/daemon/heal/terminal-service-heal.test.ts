@@ -272,6 +272,13 @@ describe('healStaleTerminalServiceAfterStartup', () => {
     expect(deps.restart).toHaveBeenCalledTimes(1)
   })
 
+  it('starts no gate timer once the startup check has run', async () => {
+    const { deps } = fakeDeps()
+    const healer = await startedHealer(deps)
+    await healer.healTerminalService('remote_request')
+    expect(deps.sleep).not.toHaveBeenCalled()
+  })
+
   it('stops holding other heals 30 s after start when the startup check never runs', async () => {
     const { deps } = fakeDeps()
     deps.sleep.mockResolvedValue(undefined)

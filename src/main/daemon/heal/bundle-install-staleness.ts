@@ -2,19 +2,19 @@ import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 
-// An in-place update creates a new app.asar; birthtime, unlike ctime, ignores later chmod and xattr edits.
+// ctime is the install time: extraction backdates mtime and birthtime, and nothing in user space sets ctime.
 const INSTALL_MARGIN_MS = 5_000
 
 export type BundleInstallStalenessDeps = {
   isPackaged: () => boolean
   resourcesPath: () => string | undefined
-  statBirthtimeMs: (path: string) => Promise<number>
+  statCtimeMs: (path: string) => Promise<number>
 }
 
 const REAL_DEPS: BundleInstallStalenessDeps = {
   isPackaged: () => getAppEnvironment().isPackaged(),
   resourcesPath: () => process.resourcesPath,
-  statBirthtimeMs: async (path) => (await stat(path)).birthtimeMs
+  statCtimeMs: async (path) => (await stat(path)).ctimeMs
 }
 
 async function readBundleInstalledAtMs(deps: BundleInstallStalenessDeps): Promise<number | null> {
@@ -29,7 +29,7 @@ async function readBundleInstalledAtMs(deps: BundleInstallStalenessDeps): Promis
     return null
   }
   try {
-    return await deps.statBirthtimeMs(join(resourcesPath, 'app.asar'))
+    return await deps.statCtimeMs(join(resourcesPath, 'app.asar'))
   } catch {
     return null
   }
