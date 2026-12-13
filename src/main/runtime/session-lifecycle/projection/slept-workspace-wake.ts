@@ -11,6 +11,7 @@ import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/l
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { isWorkspaceSleepRecord } from '../../../../shared/workspace/lifecycle/workspace-sleep'
 import { worktreeIdsEqual } from '../../../../shared/worktree/id'
+import type { AgentResumeWindow } from '../../agent-resume/agent-resume-window'
 import { mainOwnsTabLayout } from '../../terminal/launch/main-owned-tab-layout'
 import type { RestoredPane } from '../../terminal/recovery/restored-pane-start'
 import { isUnclaimedRunningSleepRecord } from './sleep-record-pane-claim'
@@ -67,20 +68,22 @@ export const REBOOT_RESUME_PANE_CAP = 20
 export type RebootResumePane = { pane: RestoredPane; paneKey: string; heldByMain: boolean }
 
 /**
- * Local live/quit agents the boot that just ended left running, across every workspace: working first, then
- * newest, capped. A record written before that boot began belongs to an earlier one.
+ * Local live/quit agents a resume window's restart cut off, across every workspace: working first, then
+ * newest, capped. A record written before the window began belongs to an earlier boot, one written since it
+ * ended is the resume itself.
  */
 export function rebootResumePanes(
   records: Readonly<Record<string, SleepingAgentSessionRecord>> | undefined,
   mainHolds: (paneKey: string, worktreeId: string) => boolean,
   now: number,
-  previousBootStartedAtMs: number
+  cutOffWindow: Pick<AgentResumeWindow, 'startedAtMs' | 'endedAtMs'>
 ): RebootResumePane[] {
   const candidates = Object.values(records ?? {})
     .filter(
       (record) =>
         isSavedAgentOrigin(record.origin) &&
-        record.updatedAt >= previousBootStartedAtMs &&
+        record.updatedAt >= cutOffWindow.startedAtMs &&
+        record.updatedAt < cutOffWindow.endedAtMs &&
         isResumableTuiAgent(record.agent) &&
         now - record.updatedAt <= AGENT_STATUS_HYDRATE_MAX_AGE_MS &&
         !record.connectionId &&

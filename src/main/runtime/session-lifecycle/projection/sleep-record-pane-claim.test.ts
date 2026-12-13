@@ -50,7 +50,10 @@ describe('markResumedRecordLive', () => {
     const marked = await markedRecord(saved, saved)
     expect(marked).toMatchObject({ origin: 'live', updatedAt: RESUMED_AT })
     expect(
-      rebootResumePanes({ [PANE]: marked! }, () => false, RESUMED_AT + 1_000, NEXT_BOOT_START)
+      rebootResumePanes({ [PANE]: marked! }, () => false, RESUMED_AT + 1_000, {
+        startedAtMs: NEXT_BOOT_START,
+        endedAtMs: RESUMED_AT + 1_000
+      })
     ).toHaveLength(1)
   })
 

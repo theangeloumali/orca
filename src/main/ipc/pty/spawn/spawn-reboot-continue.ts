@@ -1,8 +1,8 @@
-// A reboot kills the PTY daemon with its agents: a saved resume on that reboot launch owes the mid-turn
-// agent one continue, soon after the launch.
+// A reboot or heal replaces the PTY daemon and cuts its agents: a saved resume inside that window owes the
+// mid-turn agent one continue, soon after the window.
 
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
-import { getRebootLaunch } from '../../../daemon/providers/lifecycle/fresh-daemon-launch'
+import { getAgentResumeWindow } from '../../../runtime/agent-resume/agent-resume-window'
 import { wantsRebootContinue } from '../../../runtime/agent-resume/continue-resumed-agent'
 import type { ResumeSpawnAdmission } from '../host-env/saved-resume-admission'
 import type { RebootContinueRequest } from '../../../runtime/agent-resume/reboot-continue-request'
@@ -25,10 +25,10 @@ type RebootContinueSpawn = {
   }
 }
 
-/** A pane viewed hours after the launch is a manual resume, not the reboot's: it gets no continue. */
+/** A pane viewed hours after the window is a manual resume, not the window's: it gets no continue. */
 const REBOOT_CONTINUE_WINDOW_MS = 10 * 60_000
 
-// One continue per pane and conversation: the synchronous add keeps two racing resumes from both continuing.
+// One continue per window, pane and conversation: the synchronous add keeps two racing resumes from both continuing.
 const askedPaneSessions = new Set<string>()
 
 /** Runs once the saved resume's spawn committed; the agent is asked to go on after its composer is up. */
@@ -57,12 +57,12 @@ export function continueAfterRebootResume(
         console.warn('[pty] marking a resumed pane live failed', { paneKey, error })
       )
   }
-  const launch = getRebootLaunch()
-  if (!launch || Date.now() - launch.launchedAtMs > REBOOT_CONTINUE_WINDOW_MS) {
+  const window = getAgentResumeWindow()
+  if (!window || Date.now() - window.endedAtMs > REBOOT_CONTINUE_WINDOW_MS) {
     return
   }
   const sessionId = resumeAdmission.refused.providerSession.id
-  const asked = `${paneKey}:${sessionId}`
+  const asked = `${window.id}:${paneKey}:${sessionId}`
   if (askedPaneSessions.has(asked)) {
     return
   }
@@ -74,8 +74,8 @@ export function continueAfterRebootResume(
       record,
       resumeWorkOnRestart: deps.store?.getSettings?.()?.nativeChatResumeWorkOnRestart === true,
       heldByWorkerResume: runtime?.isWorkerRestartResumePane?.(paneKey) === true,
-      previousBootStartedAtMs: launch.previousBootStartedAtMs,
-      rebootLaunchedAtMs: launch.launchedAtMs
+      windowStartedAtMs: window.startedAtMs,
+      windowEndedAtMs: window.endedAtMs
     })
   ) {
     return

@@ -1,13 +1,7 @@
+import { openAgentResumeWindow } from '../../../runtime/agent-resume/agent-resume-window'
 import type { DaemonProcessHandle } from '../../launch/daemon-spawner'
 
-export type RebootLaunch = {
-  /** When the boot that just ended began: records older than it belong to an earlier boot. */
-  previousBootStartedAtMs: number
-  launchedAtMs: number
-}
-
 let launchNoted: Promise<void> | null = null
-let rebootLaunch: RebootLaunch | null = null
 
 async function recordLaunch(
   handle: Pick<DaemonProcessHandle, 'adopted' | 'mode'> | null | undefined,
@@ -21,12 +15,18 @@ async function recordLaunch(
     return null
   })
   if (freshDaemon && previousBootStartedAtMs !== null) {
-    rebootLaunch = { previousBootStartedAtMs, launchedAtMs: now() }
+    // Records older than the boot that ended belong to an earlier one.
+    openAgentResumeWindow({
+      reason: 'reboot',
+      startedAtMs: previousBootStartedAtMs,
+      endedAtMs: now()
+    })
   }
 }
 
 /**
  * Records how this launch got its daemon; only the first launch counts, so a later replacement is not a reboot.
+ * A reboot (the machine booted again and this launch started a fresh daemon) opens a resume window.
  * `detectSystemRestart` runs on that first launch only: when the previous boot began if the OS booted again since, else null.
  */
 export function noteDaemonLaunch(
@@ -36,9 +36,4 @@ export function noteDaemonLaunch(
 ): Promise<void> {
   launchNoted ??= recordLaunch(handle, detectSystemRestart, now)
   return launchNoted
-}
-
-/** The reboot this launch follows, or null: the machine booted again and this launch started a fresh daemon. */
-export function getRebootLaunch(): RebootLaunch | null {
-  return rebootLaunch
 }
