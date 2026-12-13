@@ -19,6 +19,7 @@ import {
   MAC_DAEMON_COPY_PREFIX
 } from '../executable-host/macos/macos-daemon-bundle'
 import { enumerateDirectoryOnce } from '../permissions/directory-enumeration-probe'
+import { healTerminalServiceOnFolderDenial } from '../heal/heal-on-folder-denial'
 import type { ParsedDaemonPid } from '../endpoint/identity/daemon-pid-file-parse'
 import type { MacDaemonTccAttributionHealth } from '../permissions/daemon-tcc-attribution'
 import type { DaemonEndpointIdentity } from '../protocol/daemon-hello-protocol'
@@ -194,6 +195,9 @@ export async function reportDaemonPtyCwdVerdict(args: {
     }
     // Show the notice before waiting for the codesign probe.
     recordDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
+    void healTerminalServiceOnFolderDenial(cwd).catch((error: unknown) => {
+      console.warn('[daemon] terminal service heal after folder denial failed', error)
+    })
     if (capture) {
       void runTccDenialCapture(capture)
     }
