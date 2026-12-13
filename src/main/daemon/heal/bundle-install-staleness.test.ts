@@ -48,7 +48,11 @@ describe('isDaemonOlderThanBundleInstall', () => {
   })
 
   it('is not stale when app.asar cannot be stat-ed', async () => {
-    const deps = packagedDeps({ statCtimeMs: async () => Promise.reject(new Error('ENOENT')) })
+    const deps = packagedDeps({
+      statCtimeMs: async () => {
+        throw new Error('ENOENT')
+      }
+    })
     await expect(isDaemonOlderThanBundleInstall(0, deps)).resolves.toBe(false)
   })
 

@@ -46,7 +46,9 @@ describe('healTerminalServiceOnFolderDenial', () => {
   )
 
   it('treats a probe that throws as also denied', async () => {
-    const deps = fakeDeps(async () => Promise.reject(new Error('helper spawn failed')))
+    const deps = fakeDeps(async () => {
+      throw new Error('helper spawn failed')
+    })
     await expect(healTerminalServiceOnFolderDenial(CWD, deps)).resolves.toEqual({
       status: 'skipped',
       reason: 'fresh_service_also_denied'
