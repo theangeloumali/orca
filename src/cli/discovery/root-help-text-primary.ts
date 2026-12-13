@@ -181,6 +181,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  terminal switch           Ask Orca to show a terminal tab',
   '  terminal focus            Alias for terminal switch',
   '  terminal close            Close one terminal, its whole tab with --tab, or all in a worktree',
+  '  terminal heal             Restart a stale or folder-denied terminal service on a host',
   '',
   'Orchestration:',
   '  orchestration run-create  Create and bind a lightweight orchestration Run',

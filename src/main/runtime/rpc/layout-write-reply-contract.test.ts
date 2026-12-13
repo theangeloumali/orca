@@ -392,6 +392,7 @@ const NOT_LAYOUT_WRITES = new Set([
   'terminal.resolveIdentity',
   'terminal.resolvePane',
   'terminal.inspectProcess',
+  'terminal.healService',
   'terminal.isRunningAgent',
   'terminal.agentStatus',
   'terminal.agentId',
