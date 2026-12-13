@@ -2,15 +2,20 @@ const CHAT_RETRY_MS = 30_000
 // A service already denied its folders fails those chats anyway, so a stuck one cannot hold the heal.
 const CHAT_WAIT_LIMIT_MS = 10 * 60_000
 
-/** A relay this app has not reattached (one kept from the last run) may be mid-reply too. */
+/** The restarted service's own relays: one this app has not attached (kept from the last run) may
+ *  be mid-reply too, and an unanswered listing is unknown. */
 export function chatsMayBeWorking(
-  liveRelays: number,
-  attached: { attached: number; working: boolean } | null
+  relays: readonly { exit: unknown; attachedByCaller?: true }[] | null,
+  attachedChatWorking: boolean
 ): boolean {
-  if (liveRelays === 0) {
-    return false
+  if (relays === null) {
+    return true
   }
-  return !attached || attached.working || liveRelays > attached.attached
+  const live = relays.filter((relay) => relay.exit === null)
+  return (
+    live.length > 0 &&
+    (attachedChatWorking || live.some((relay) => relay.attachedByCaller !== true))
+  )
 }
 
 export type HealChatWaitDeps = {

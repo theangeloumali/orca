@@ -34,7 +34,7 @@ import {
   quitKeepsStructuredAgent
 } from '../termination/structured-agent-session-quit-keeps-agent'
 import { agentSessionRecordShownName } from '../../../runtime/agent-session/records/agent-session-record-shown-name'
-import { hostRelayedAgentWork } from '../termination/structured-agent-session-relayed-work'
+import { hostRelayedAgentWorking } from '../termination/structured-agent-session-relayed-work'
 import type { RemoteServerUpdateStoppedChat } from '../../../../shared/remote-runtime/host-catalog/remote-server-update'
 
 type ReadContext = {
@@ -287,7 +287,7 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
         }
       })
     },
-    relayedAgentWork: () => hostRelayedAgentWork(context().deps.store, context().sessions),
+    relayedAgentWorking: () => hostRelayedAgentWorking(context().deps.store, context().sessions),
     /** A decided start's acquire is still out, and no later start's child is attached. */
     startWindingDown: (id: string): boolean => {
       const { runtimeState, sessions } = context()

@@ -3,13 +3,14 @@ import type { ParsedDaemonPid } from '../endpoint/identity/daemon-pid-file-parse
 import { restartDaemon } from '../providers/lifecycle/daemon-provider-restart'
 import {
   getDaemonEndpointFacts,
-  getDaemonProvider
+  getDaemonProvider,
+  getProviderRelayHostClient
 } from '../providers/lifecycle/daemon-provider-state'
 import { openAgentResumeWindow } from '../../runtime/agent-resume/agent-resume-window'
 import { isDaemonOlderThanBundleInstall } from './bundle-install-staleness'
 import { runHealRestart } from './heal-restart-in-flight'
 import { chatsMayBeWorking, createHealChatWait, type HealChatWaitDeps } from './heal-chat-wait'
-import { getCurrentDaemonAdapter } from '../providers/lifecycle/daemon-provider-routing'
+import { listProviderRelayInstance } from '../../provider-relay/provider-relay-instance-listing'
 
 export type TerminalServiceHealReason =
   | 'stale_after_update'
@@ -66,16 +67,21 @@ const REAL_DEPS: TerminalServiceHealDeps = {
       setTimeout(resolve, ms).unref()
     }),
   chatsWorking: async () => {
-    const provider = getDaemonProvider()
-    if (!provider) {
+    const client = getProviderRelayHostClient()
+    const instance = client?.getDaemonIdentity()?.launchNonce
+    if (!client || !instance) {
       return false
     }
-    const [{ liveRelays }, registry] = await Promise.all([
-      getCurrentDaemonAdapter(provider).listSessionsAndRelays(),
+    const [relays, registry] = await Promise.all([
+      // Read only: a heal's look must not end relays this build cannot reattach.
+      listProviderRelayInstance(client, instance, true, true),
       import('../../native-chat/agent-session-wire/host/structured-agent-session-registry')
     ])
     const reads = registry.getStructuredAgentSessionHost()?.reads
-    return chatsMayBeWorking(liveRelays, reads ? await reads.relayedAgentWork() : null)
+    return chatsMayBeWorking(
+      relays ? [...relays.values()] : null,
+      (await reads?.relayedAgentWorking()) === true
+    )
   }
 }
 

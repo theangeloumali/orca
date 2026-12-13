@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { relayedAgentWork } from './structured-agent-session-relayed-work'
+import { someRelayedAgentWorking } from './structured-agent-session-relayed-work'
 
 const child = { phase: 'ready' as const }
 const sessions = new Map([
@@ -9,32 +9,29 @@ const sessions = new Map([
 ])
 const runsUnderDaemon = (sessionId: string) => sessionId.startsWith('relayed')
 
-describe('relayedAgentWork', () => {
-  it('counts attached relayed agents and finds one mid-reply', async () => {
+describe('someRelayedAgentWorking', () => {
+  it('is true when a chat whose agent the terminal daemon runs is mid-reply', async () => {
     const isWorking = vi.fn(async (sessionId: string) => sessionId === 'relayed-busy')
 
-    await expect(relayedAgentWork(sessions, isWorking, runsUnderDaemon)).resolves.toEqual({
-      attached: 2,
-      working: true
-    })
+    await expect(someRelayedAgentWorking(sessions, isWorking, runsUnderDaemon)).resolves.toBe(true)
     expect(isWorking).not.toHaveBeenCalledWith('local')
   })
 
   it('ignores working chats whose agent runs in the app', async () => {
     await expect(
-      relayedAgentWork(sessions, async (sessionId) => sessionId === 'local', runsUnderDaemon)
-    ).resolves.toEqual({ attached: 2, working: false })
+      someRelayedAgentWorking(sessions, async (sessionId) => sessionId === 'local', runsUnderDaemon)
+    ).resolves.toBe(false)
   })
 
   it('reads an unreadable chat as not working', async () => {
     await expect(
-      relayedAgentWork(
+      someRelayedAgentWorking(
         sessions,
         async () => {
           throw new Error('journal closed')
         },
         runsUnderDaemon
       )
-    ).resolves.toEqual({ attached: 2, working: false })
+    ).resolves.toBe(false)
   })
 })
