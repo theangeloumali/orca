@@ -14,6 +14,7 @@ export type TerminalHealResult =
         | 'in_flight'
         | 'no_service'
         | 'service_replaced'
+        | 'chats_working'
     }
 
 type SkippedReason = Extract<TerminalHealResult, { status: 'skipped' }>['reason']
@@ -26,7 +27,8 @@ const SKIPPED_REASON_TEXT: Record<SkippedReason, string> = {
   rate_limited: 'it was restarted moments ago',
   in_flight: 'a restart is already running',
   no_service: 'no local terminal service on that machine',
-  service_replaced: 'the terminal service that hit the problem was already replaced'
+  service_replaced: 'the terminal service that hit the problem was already replaced',
+  chats_working: 'a chat was mid-reply; the heal retries once it is idle'
 }
 
 function formatTerminalHeal(result: TerminalHealResult): string {

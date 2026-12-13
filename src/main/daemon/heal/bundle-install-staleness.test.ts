@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   isDaemonOlderThanBundleInstall,
@@ -5,13 +6,14 @@ import {
 } from './bundle-install-staleness'
 
 const INSTALLED_AT_MS = 1_700_000_000_000
+const RESOURCES_PATH = '/Applications/Orca.app/Contents/Resources'
 
 function packagedDeps(
   overrides: Partial<BundleInstallStalenessDeps> = {}
 ): BundleInstallStalenessDeps {
   return {
     isPackaged: () => true,
-    resourcesPath: () => '/Applications/Orca.app/Contents/Resources',
+    resourcesPath: () => RESOURCES_PATH,
     statCtimeMs: vi.fn(async () => INSTALLED_AT_MS),
     ...overrides
   }
@@ -25,9 +27,7 @@ describe('isDaemonOlderThanBundleInstall', () => {
   it('is stale when the daemon started more than 5 s before app.asar was installed', async () => {
     const deps = packagedDeps()
     await expect(isDaemonOlderThanBundleInstall(INSTALLED_AT_MS - 5_001, deps)).resolves.toBe(true)
-    expect(deps.statCtimeMs).toHaveBeenCalledWith(
-      '/Applications/Orca.app/Contents/Resources/app.asar'
-    )
+    expect(deps.statCtimeMs).toHaveBeenCalledWith(join(RESOURCES_PATH, 'app.asar'))
   })
 
   it('is not stale inside the 5 s margin or after the install', async () => {

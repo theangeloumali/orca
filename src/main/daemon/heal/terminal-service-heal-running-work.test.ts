@@ -1,0 +1,79 @@
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('../providers/lifecycle/daemon-provider-restart', () => ({ restartDaemon: vi.fn() }))
+
+import { restartExitRespawnsPane } from './heal-restart-in-flight'
+import { OLD_DAEMON, fakeDeps, startedHealer } from './terminal-service-heal.test-fixture'
+
+describe('healTerminalService around running work', () => {
+  it('marks restart exits as panes respawning in place only while the heal restarts', async () => {
+    const { deps } = fakeDeps()
+    let duringRestart: boolean | null = null
+    deps.restart.mockImplementation(async () => {
+      duringRestart = restartExitRespawnsPane(true)
+      return { killedCount: 1 }
+    })
+    const healer = await startedHealer(deps)
+
+    await healer.healTerminalService('remote_request')
+
+    expect(duringRestart).toBe(true)
+    expect(restartExitRespawnsPane(true)).toBe(false)
+  })
+
+  it('waits while a chat under the service is mid-reply, then heals once it is idle', async () => {
+    const { deps, advance } = fakeDeps()
+    deps.chatsWorking.mockResolvedValueOnce(true).mockResolvedValue(false)
+    deps.sleep.mockImplementation(async (ms) => advance(ms))
+    const healer = await startedHealer(deps)
+
+    await expect(healer.healTerminalService('folder_access_denied')).resolves.toEqual({
+      status: 'skipped',
+      reason: 'chats_working'
+    })
+    await vi.waitFor(() => expect(deps.restart).toHaveBeenCalledWith(OLD_DAEMON.pid))
+  })
+
+  it('a remote heal does not wait for chats', async () => {
+    const { deps } = fakeDeps()
+    deps.chatsWorking.mockResolvedValue(true)
+    const healer = await startedHealer(deps)
+
+    await expect(healer.healTerminalService('remote_request')).resolves.toMatchObject({
+      status: 'healed'
+    })
+  })
+
+  it('stops waiting for a chat that stays mid-reply past ten minutes', async () => {
+    const { deps, advance } = fakeDeps()
+    deps.chatsWorking.mockResolvedValue(true)
+    deps.sleep.mockImplementation(async (ms) => advance(ms))
+    const healer = await startedHealer(deps)
+
+    await healer.healTerminalService('folder_access_denied')
+
+    await vi.waitFor(() => expect(deps.restart).toHaveBeenCalledTimes(1))
+    expect(deps.chatsWorking.mock.calls.length).toBeGreaterThan(10)
+  })
+
+  it('a retry skips a service that was replaced while it waited', async () => {
+    const { deps, advance } = fakeDeps()
+    deps.chatsWorking.mockResolvedValueOnce(true).mockResolvedValue(false)
+    let retried: (() => void) | null = null
+    deps.sleep.mockImplementation(async (ms) => {
+      advance(ms)
+      deps.readDaemonRecord.mockResolvedValue({ pid: 9999, startedAtMs: 60_000 })
+      retried?.()
+    })
+    const healer = await startedHealer(deps)
+    const done = new Promise<void>((resolve) => {
+      retried = resolve
+    })
+
+    await healer.healTerminalService('folder_access_denied', { expectedDaemonPid: OLD_DAEMON.pid })
+    await done
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(deps.restart).not.toHaveBeenCalled()
+  })
+})

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
@@ -68,7 +68,8 @@ it.each(['original writer is unproven', 'destination lock folder is a file'])(
 )
 
 it('restarts the old session in its original home when the post-stop lock wait fails', async () => {
-  const dataDir = await mkdtemp(join(tmpdir(), 'orca-codex-post-stop-wait-'))
+  // macOS tmpdir is a symlink; the shared sessions junction resolves to its real path.
+  const dataDir = await realpath(await mkdtemp(join(tmpdir(), 'orca-codex-post-stop-wait-')))
   vi.stubEnv('ORCA_USER_DATA_PATH', dataDir)
   const probe = vi
     .spyOn(writerLocks, 'startCodexThreadLockProbe')

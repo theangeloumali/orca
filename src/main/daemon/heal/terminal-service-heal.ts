@@ -7,6 +7,8 @@ import {
 } from '../providers/lifecycle/daemon-provider-state'
 import { openAgentResumeWindow } from '../../runtime/agent-resume/agent-resume-window'
 import { isDaemonOlderThanBundleInstall } from './bundle-install-staleness'
+import { runHealRestart } from './heal-restart-in-flight'
+import { createHealChatWait, type HealChatWaitDeps } from './heal-chat-wait'
 
 export type TerminalServiceHealReason =
   | 'stale_after_update'
@@ -21,6 +23,7 @@ export type TerminalServiceHealSkipReason =
   | 'in_flight'
   | 'no_service'
   | 'service_replaced'
+  | 'chats_working'
 
 export type TerminalServiceHealResult =
   | { status: 'healed'; restartedTerminals: number }
@@ -39,8 +42,7 @@ export type TerminalServiceHealDeps = {
   isOlderThanBundleInstall: (daemonStartedAtMs: number | null) => Promise<boolean>
   restart: (expectedDaemonPid: number) => Promise<{ killedCount: number }>
   openResumeWindow: typeof openAgentResumeWindow
-  sleep: (ms: number) => Promise<void>
-}
+} & HealChatWaitDeps
 
 const AUTOMATIC_HEAL_INTERVAL_MS = 10 * 60_000
 // A retried or looping remote call must not also wipe the replacement service's terminals.
@@ -61,7 +63,12 @@ const REAL_DEPS: TerminalServiceHealDeps = {
   sleep: (ms) =>
     new Promise((resolve) => {
       setTimeout(resolve, ms).unref()
-    })
+    }),
+  chatsWorking: async () => {
+    const { getStructuredAgentSessionHost } =
+      await import('../../native-chat/agent-session-wire/host/structured-agent-session-registry')
+    return (await getStructuredAgentSessionHost()?.reads.relayedAgentWorking()) === true
+  }
 }
 
 function skipped(reason: TerminalServiceHealSkipReason): TerminalServiceHealResult {
@@ -75,6 +82,7 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
   let healInFlight = false
   let startupCheck: Promise<TerminalServiceHealResult> | null = null
   let startupGateOpen = false
+  const chatWait = createHealChatWait(deps)
   let openStartupGate = (): void => {}
   // Later heals wait for the startup check so one stale service is not restarted twice.
   const startupGate = new Promise<void>((resolve) => {
@@ -122,6 +130,14 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
     const automatic = reason !== 'remote_request'
     healInFlight = true
     try {
+      if (automatic && (await chatWait.stillWorking())) {
+        // The retry rereads the pid record, so a service replaced meanwhile is skipped.
+        const expectedDaemonPid = request.record?.pid ?? request.expectedDaemonPid
+        chatWait.retryLater(() =>
+          heal(reason, expectedDaemonPid === undefined ? {} : { expectedDaemonPid })
+        )
+        return skipped('chats_working')
+      }
       const record = request.record ?? (await deps.readDaemonRecord())
       if (record?.startedAtMs == null) {
         return skipped('not_stale')
@@ -136,7 +152,7 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       if (automatic) {
         lastAutomaticAttemptAtMs = lastAttemptAtMs
       }
-      const { killedCount } = await deps.restart(record.pid)
+      const { killedCount } = await runHealRestart(() => deps.restart(record.pid))
       healedDaemonPids.add(record.pid)
       deps.openResumeWindow({
         reason: 'heal',

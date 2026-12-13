@@ -2,40 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../providers/lifecycle/daemon-provider-restart', () => ({ restartDaemon: vi.fn() }))
 
-import { createTerminalServiceHealer, type TerminalServiceHealDeps } from './terminal-service-heal'
-
-const TEN_MINUTES_MS = 10 * 60_000
-const OLD_DAEMON = { pid: 4242, startedAtMs: 1_000 }
-
-function fakeDeps(
-  overrides: Partial<Pick<TerminalServiceHealDeps, 'platform' | 'hasLocalDaemon'>> = {}
-) {
-  let nowMs = 50_000
-  const deps = {
-    platform: overrides.platform ?? 'darwin',
-    now: () => nowMs,
-    hasLocalDaemon: overrides.hasLocalDaemon ?? (() => true),
-    readDaemonRecord: vi.fn<TerminalServiceHealDeps['readDaemonRecord']>(async () => OLD_DAEMON),
-    isOlderThanBundleInstall: vi.fn<TerminalServiceHealDeps['isOlderThanBundleInstall']>(
-      async () => true
-    ),
-    restart: vi.fn<TerminalServiceHealDeps['restart']>(async () => ({ killedCount: 3 })),
-    openResumeWindow: vi.fn<TerminalServiceHealDeps['openResumeWindow']>(),
-    sleep: vi.fn<TerminalServiceHealDeps['sleep']>(() => new Promise<void>(() => {}))
-  } satisfies TerminalServiceHealDeps
-  const advance = (ms: number) => {
-    nowMs += ms
-  }
-  return { deps, advance }
-}
-
-/** The startup heal opens the gate other heals wait behind; most tests start past it. */
-async function startedHealer(deps: TerminalServiceHealDeps) {
-  const healer = createTerminalServiceHealer(deps)
-  vi.mocked(deps.isOlderThanBundleInstall).mockResolvedValueOnce(false)
-  await healer.healStaleTerminalServiceAfterStartup()
-  return healer
-}
+import {
+  TEN_MINUTES_MS,
+  OLD_DAEMON,
+  fakeDeps,
+  startedHealer
+} from './terminal-service-heal.test-fixture'
+import { createTerminalServiceHealer } from './terminal-service-heal'
 
 describe('healTerminalService', () => {
   it('replaces the inspected daemon and opens a heal window from its start time', async () => {
