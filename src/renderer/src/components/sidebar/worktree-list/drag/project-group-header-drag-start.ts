@@ -68,6 +68,9 @@ export function createProjectGroupHeaderDragSession(args: {
     bucketKey,
     sidebarProjectGroupHeaderIds,
     pointerId: args.event.pointerId,
+    pointerType: args.event.pointerType,
+    aliasedPointerId: null,
+    ignoredPenPointerIds: new Set(),
     rootProjectHeaderKeys,
     rootProjectHeaderHostId,
     headerRects: rootProjectHeaderKeys

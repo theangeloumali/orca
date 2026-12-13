@@ -2,24 +2,40 @@ import { describe, expect, it } from 'vitest'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { searchCmdJProjectResults } from './palette-project-results'
 
+function searchRepoNames(displayNames: readonly string[], query: string) {
+  return searchCmdJProjectResults({
+    query,
+    projectGroups: [],
+    repos: displayNames.map((displayName, index) => ({
+      id: `repo-${index}`,
+      path: `/repos/${index}`,
+      displayName,
+      badgeColor: '',
+      addedAt: 0
+    })),
+    projects: [],
+    projectHostSetups: [],
+    showMachineSections: false,
+    defaultHostId: LOCAL_EXECUTION_HOST_ID
+  })
+}
+
 describe('Cmd+J project results', () => {
   it('lists a single Han character only at the start of a name, and no single Latin letter', () => {
     const search = (query: string) =>
-      searchCmdJProjectResults({
-        query,
-        projectGroups: [],
-        repos: [
-          { id: 'repo-1', path: '/repos/web', displayName: '前端项目', badgeColor: '', addedAt: 0 },
-          { id: 'repo-2', path: '/repos/app', displayName: '大前端', badgeColor: '', addedAt: 0 }
-        ],
-        projects: [],
-        projectHostSetups: [],
-        showMachineSections: false,
-        defaultHostId: LOCAL_EXECUTION_HOST_ID
-      }).map((result) => [result.title, result.qualityClass])
+      searchRepoNames(['前端项目', '大前端'], query).map((result) => [
+        result.title,
+        result.qualityClass
+      ])
 
     expect(search('前')).toEqual([['前端项目', 'partial-evidence']])
     expect(search('前端项目')).toEqual([['前端项目', 'exact-intent']])
     expect(search('f')).toEqual([])
+  })
+
+  it('keeps Devanagari vowel signs inside words so a different word does not match', () => {
+    const titles = searchRepoNames(['किताब', 'कितना'], 'किताब').map((result) => result.title)
+
+    expect(titles).toEqual(['किताब'])
   })
 })

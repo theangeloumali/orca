@@ -120,7 +120,7 @@ export function loadStoredGiteaSecret(
       return null
     }
     try {
-      const envelope = readStoredCredentialToken('Gitea', await readFile(path))
+      const envelope = await readStoredCredentialToken('Gitea', await readFile(path))
       const parsed = storedSecretSchema.safeParse(envelope ? JSON.parse(envelope) : null)
       cachedSecret = parsed.success ? parsed.data : null
       credentialError = null

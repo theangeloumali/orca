@@ -26,12 +26,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import { TAB_LABEL_WIDTH_CLASSES } from '../strip/tab-width-rules'
 import { useTabStripSlotProps } from '../strip/use-tab-strip-slot-props'
 import { EditorFileTabStatusSlot } from './EditorFileTabCloseButton'
-import { useTabStripPointerActivation } from '../strip/tab-strip-pointer-activation'
+import { useTabStripActivation } from '../strip/tab-strip-activation'
 import { useTabContextMenuOpening } from '../strip/tab-context-menu-opening'
 import { editorTabDocumentFolderAccess } from '@/lib/files/access/local-file-access'
 import { useTabCustomEditor } from '@/store/plugins/file-editors/plugin-custom-editors'
 import { EditorFileTabIcon, TabLeadingIcon, type TabLeadingIconSpec } from '../strip/TabLeadingIcon'
 import type { EditorFileTabProps } from './editor-file-tab-props'
+import { appStoreActions } from '@/store/actions'
 
 export default function EditorFileTab({
   file,
@@ -90,7 +91,7 @@ export default function EditorFileTab({
     mode: file.mode,
     diffSource: file.diffSource
   })
-  const openMarkdownPreview = useAppStore((s) => s.openMarkdownPreview)
+  const openMarkdownPreview = appStoreActions.openMarkdownPreview
   // Why: the stored flag outlives the setting (sessions persist it, other windows change it), so preview-ness is derived, never reconciled.
   const isPreviewTab = useAppStore(
     (s) => file.isPreview === true && s.settings?.editorPreviewTabsEnabled !== false
@@ -201,7 +202,10 @@ export default function EditorFileTab({
 
   // Why: while renaming, drop the keyboard drag listener so typing can't start a drag; pointer drag stays.
   const dragListeners = isRenaming ? undefined : listeners
-  const { onPointerDown, retirePendingActivation } = useTabStripPointerActivation({ onActivate })
+  const { onPointerDown, retirePendingActivation, onKeyDown } = useTabStripActivation({
+    onActivate,
+    disabled: isRenaming
+  })
   const handleMenuOpenChange = useTabContextMenuOpening(setMenuOpen, retirePendingActivation)
   const slotProps = useTabStripSlotProps(file.tabId ?? file.id, isActive)
 
@@ -215,6 +219,7 @@ export default function EditorFileTab({
       {...dragListeners}
       className={`w-full group relative flex items-center h-pill px-2 text-xs cursor-pointer select-none ${getDropIndicatorClasses(dropIndicator ?? null)} ${getTabRootStateClasses(isActive)}`}
       style={tabStatusVariables}
+      onKeyDown={onKeyDown}
       onPointerDown={(e) => {
         // A press outside the open rename commits it, then drags or activates like any press.
         if (isRenaming) {

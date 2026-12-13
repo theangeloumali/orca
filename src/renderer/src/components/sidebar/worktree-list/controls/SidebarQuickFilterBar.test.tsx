@@ -122,7 +122,9 @@ describe('SidebarQuickFilterBar', () => {
     render(<SidebarQuickFilterBar />)
     // A second follower would be masked: zustand hands it the state the first one already rewrote.
     expect(subscribe).toHaveBeenCalledTimes(1)
-    const setFilterRepoIds = vi.spyOn(useAppStore.getState(), 'setFilterRepoIds')
+    // Store state is a proxy that refuses vi.spyOn, so swap in a counting wrapper.
+    const setFilterRepoIds = vi.fn(useAppStore.getState().setFilterRepoIds)
+    useAppStore.setState({ setFilterRepoIds })
     const joined = { ...remoteRepo, id: 'r-new', projectGroupId: 'acme' }
     useAppStore.setState({ repos: [inAcme, remoteRepo, joined] })
     expect(setFilterRepoIds).toHaveBeenCalledTimes(1)

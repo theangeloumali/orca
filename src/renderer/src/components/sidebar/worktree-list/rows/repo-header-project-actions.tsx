@@ -37,8 +37,8 @@ export type RepoHeaderProjectActions = {
   onMoveProjectToGroup: (repo: Repo, groupId: string) => void
   onRemoveProjectFromGroup: (repo: Repo) => void
   onRemoveProject: (repo: Repo) => void
-  /** `pinHost`: the header's rows all sit on its repo's host, so that registration names the host. */
-  onCreateForRepo: (repo: Repo, options: { pinHost: boolean }) => void
+  /** `pinHost`: the header's rows all sit on its repo's host; `hostLocalized`: header is scoped under a host section. */
+  onCreateForRepo: (repo: Repo, options: { pinHost: boolean; hostLocalized?: boolean }) => void
 }
 
 // Memoized: the sidebar re-renders every header row when the active workspace changes.
@@ -119,11 +119,13 @@ export const RepoHeaderCreateWorkspaceButton = React.memo(function RepoHeaderCre
   repo,
   label,
   pinHost = false,
+  hostLocalized = false,
   onCreateForRepo
 }: {
   repo: Repo
   label: string
   pinHost?: boolean
+  hostLocalized?: boolean
   onCreateForRepo: RepoHeaderProjectActions['onCreateForRepo']
 }): React.JSX.Element {
   const t = useTranslate()
@@ -173,7 +175,7 @@ export const RepoHeaderCreateWorkspaceButton = React.memo(function RepoHeaderCre
             onClick={(event) => {
               event.preventDefault()
               event.stopPropagation()
-              onCreateForRepo(repo, { pinHost })
+              onCreateForRepo(repo, { pinHost, hostLocalized })
             }}
           >
             <Plus className="size-3" />

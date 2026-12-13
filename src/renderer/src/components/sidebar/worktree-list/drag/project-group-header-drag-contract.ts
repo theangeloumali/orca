@@ -1,3 +1,4 @@
+import type { DragPointerSession } from './drag-pointer-match'
 import type { RootProjectHeaderDrag } from './root-project-header-drop'
 import type { PointerEvent } from 'react'
 
@@ -67,13 +68,12 @@ export type ProjectGroupHeaderDragController = {
   onHandlePointerDown: (event: PointerEvent<HTMLElement>, groupId: string) => void
 }
 
-export type ProjectGroupHeaderDragSession = {
+export type ProjectGroupHeaderDragSession = DragPointerSession & {
   groupId: string
   bucketKey: ProjectGroupHeaderDragBucketKey
   sidebarProjectGroupHeaderIds: readonly string[]
   rootProjectHeaderKeys?: readonly string[]
   rootProjectHeaderHostId?: string
-  pointerId: number
   headerRects: ProjectGroupHeaderDragRect[]
   /** Every group header on screen, across buckets: nesting can target any same-machine group. */
   nestRects?: ProjectGroupHeaderDragRect[]

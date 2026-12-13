@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'

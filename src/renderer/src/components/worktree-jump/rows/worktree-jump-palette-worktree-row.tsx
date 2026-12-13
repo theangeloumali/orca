@@ -10,10 +10,8 @@ import {
   resolveWorktreeDisplayName
 } from '@/lib/workspace/display/worktree-default-display-name'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  getRepoExecutionHostId,
-  isRuntimeOwnedSshTargetId
-} from '../../../../../shared/execution-host/execution-host'
+import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { useWorktreeHostConnection } from '@/lib/workspace/ownership/worktree-host-connection-phase'
 import {
   isPaletteCurrentWorktree,
   getPaletteWorktreeExecutionHostId,
@@ -37,11 +35,21 @@ export function WorktreeJumpPaletteWorktreeRow({
 }: {
   entry: WorktreePaletteItem
   renderKey: string
-  controller: WorktreeJumpPaletteController
+  controller: Pick<
+    WorktreeJumpPaletteController,
+    | 'repoMap'
+    | 'repoByHostIdentity'
+    | 'activeWorktreeId'
+    | 'activeWorkspaceExecutionHostId'
+    | 'hostBadgeContext'
+    | 'hasQuery'
+    | 'lastVisitedAtByWorktreeId'
+    | 'paletteNowMs'
+    | 'handleSelectItem'
+  >
 }): React.JSX.Element {
   const t = useTranslate()
-  const { repoMap, activeWorktreeId, sshConnectionStates, hostBadgeContext, handleSelectItem } =
-    controller
+  const { repoMap, activeWorktreeId, hostBadgeContext, handleSelectItem } = controller
   const worktree = entry.worktree
   const repo = resolvePaletteRepoForWorktree(worktree, repoMap, controller.repoByHostIdentity)
   const repoName = repo?.displayName ?? ''
@@ -62,16 +70,11 @@ export function WorktreeJumpPaletteWorktreeRow({
     controller.paletteNowMs,
     t
   )
-  const sshConnectionId =
-    repo?.connectionId && !isRuntimeOwnedSshTargetId(repo.connectionId) ? repo.connectionId : null
-  const sshStatus = sshConnectionId
-    ? (sshConnectionStates.get(sshConnectionId)?.status ?? 'disconnected')
-    : null
-  const isSshDisconnected = sshStatus != null && sshStatus !== 'connected'
-  const hostBadge = getPaletteHostBadge(
-    getPaletteWorktreeExecutionHostId(worktree) ?? (repo && getRepoExecutionHostId(repo)),
-    hostBadgeContext
-  )
+  const executionHostId =
+    getPaletteWorktreeExecutionHostId(worktree) ?? (repo ? getRepoExecutionHostId(repo) : null)
+  const hostConnection = useWorktreeHostConnection(worktree.id, { executionHostId })
+  const isSshDisconnected = hostConnection.phase === 'unavailable'
+  const hostBadge = getPaletteHostBadge(executionHostId, hostBadgeContext)
 
   return (
     <CommandItem
@@ -87,7 +90,7 @@ export function WorktreeJumpPaletteWorktreeRow({
         <div className="flex items-center justify-between gap-2.5">
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
-              {sshConnectionId && (
+              {hostConnection.targetId && (
                 <span
                   aria-label={
                     isSshDisconnected
@@ -97,7 +100,7 @@ export function WorktreeJumpPaletteWorktreeRow({
                   className="shrink-0 inline-flex items-center"
                 >
                   {isSshDisconnected ? (
-                    <ServerOff className="size-3.5 text-red-400" aria-hidden="true" />
+                    <ServerOff className="size-3.5 text-destructive" aria-hidden="true" />
                   ) : (
                     <Server className="size-3.5 text-muted-foreground" aria-hidden="true" />
                   )}

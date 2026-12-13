@@ -5,7 +5,6 @@ import {
 import { canDragProjectGroupHeader, canDragProjectHeader } from '../drag/project-header-drag-start'
 import React from 'react'
 import {
-  getFolderBackedProjectGroup,
   getProjectGroupHeaderDragLookup,
   getRootProjectHeaderCount
 } from './section-header-derivations'
@@ -42,6 +41,11 @@ import {
 import { isFolderWorkspaceCreateDisabled } from './FolderPathStatusIndicator'
 import { ProjectGroupTitleExtras } from './ProjectGroupTitleExtras'
 import { RepoHeaderTitleExtras } from './RepoHeaderTitleExtras'
+import { FolderGroupWslBridgeOfflineIndicator } from './FolderGroupWslBridgeOfflineIndicator'
+import {
+  folderBackedProjectGroupOf,
+  folderBackedProjectGroupPathStatus
+} from './section-header-folder-group'
 import {
   ProjectGroupCreateWorkspaceButton,
   ProjectGroupHeaderMenu
@@ -141,13 +145,8 @@ export function renderWorktreeSectionHeaderRow(
     headerKey: row.key,
     badgeColor: row.repo?.badgeColor
   })
-  const folderBackedProjectGroup = getFolderBackedProjectGroup(row, isProjectGroupHeader)
-  const projectGroupPathStatus = folderBackedProjectGroup
-    ? ctx.getCachedFolderWorkspacePathStatus({
-        scope: 'project-group',
-        projectGroupId: folderBackedProjectGroup.id
-      })
-    : null
+  const folderBackedProjectGroup = folderBackedProjectGroupOf(row, isProjectGroupHeader)
+  const projectGroupPathStatus = folderBackedProjectGroupPathStatus(ctx, folderBackedProjectGroup)
   const shownGroupColor = getShownColor(groupAppearance, projectGroupIdForHeader)
   const collapseKey = row.collapseKey ?? row.key
   const isHeaderCollapsed = ctx.collapsedGroups.has(collapseKey)
@@ -232,6 +231,7 @@ export function renderWorktreeSectionHeaderRow(
           className={cn(
             'group relative flex h-7 w-full items-center gap-1.5 pr-2 text-left transition-all',
             projectGroupIdForHeader && 'group/sidebar-header',
+            (isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'select-none',
             canToggle &&
               !(isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
               'cursor-pointer',
@@ -350,6 +350,12 @@ export function renderWorktreeSectionHeaderRow(
                   groupId={projectGroupIdForHeader}
                   collapsed={isHeaderCollapsed}
                 />
+                <FolderGroupWslBridgeOfflineIndicator
+                  group={folderBackedProjectGroup}
+                  label={label}
+                  hostId={projectGroupHostIdForHeader}
+                  onDelete={ctx.onDeleteProjectGroup}
+                />
                 {isRepoHeader ? <RepoHeaderTitleExtras row={row} /> : null}
               </div>
             </div>
@@ -403,6 +409,7 @@ export function renderWorktreeSectionHeaderRow(
                   repo={row.repo}
                   label={label}
                   pinHost={isSingleHostProjectHeader(row)}
+                  hostLocalized={row.hostId !== undefined}
                   onCreateForRepo={ctx.projectActions.onCreateForRepo}
                 />
               ) : null}
