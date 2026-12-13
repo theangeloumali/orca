@@ -214,9 +214,9 @@ async function wakeSleepingPaneInBackground(
   if (
     !record ||
     !worktreeIdsEqual(record.worktreeId, worktreeId) ||
-    // Why: a reboot also revives panes whose agent was live or saved at quit, not only slept ones.
+    // Why: a reboot or heal also revives panes whose agent was live or saved at quit, not only slept ones.
     (record.origin !== 'worktree-sleep' &&
-      !(wakeOptions?.reason === 'reboot' && isSavedAgentOrigin(record.origin))) ||
+      !(wakeOptions?.reason !== undefined && isSavedAgentOrigin(record.origin))) ||
     isWorkspaceSleepRecord(record)
   ) {
     return false

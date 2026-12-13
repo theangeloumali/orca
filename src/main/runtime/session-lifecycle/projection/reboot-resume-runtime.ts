@@ -1,4 +1,5 @@
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
+import { healStaleTerminalServiceAfterStartup } from '../../../daemon/heal/terminal-service-heal'
 import {
   getAgentResumeWindow,
   onAgentResumeWindowOpened,
@@ -38,6 +39,10 @@ export abstract class OrcaRuntimeWithRebootResume extends OrcaRuntimeWithRestore
     this.stopWatchingWindows ??= onAgentResumeWindowOpened((window) => {
       void this.sweepWindow(window)
     })
+    // Every platform: other heals wait for this first check, and it opens a heal window only after the sweep above.
+    void healStaleTerminalServiceAfterStartup().catch((error: unknown) => {
+      console.warn('[terminal-heal] the startup check failed', error)
+    })
     return report
   }
 
@@ -59,7 +64,7 @@ export abstract class OrcaRuntimeWithRebootResume extends OrcaRuntimeWithRestore
         startInMain: (pane) => this.ensureRestoredPaneStarted(pane, { automatic: true }),
         wakeInWindow: async (worktreeId, paneKey) =>
           (await this.notifier?.resumeSleepingAgents?.(worktreeId, paneKey, {
-            reason: 'reboot'
+            reason: window.reason
           })) === true,
         whenWindowReady: () =>
           waitUntilWindowReady(

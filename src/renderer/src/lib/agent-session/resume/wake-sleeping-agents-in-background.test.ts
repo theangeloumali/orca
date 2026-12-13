@@ -265,6 +265,16 @@ describe('wakeSleepingAgentsForWorktreeInBackground (#55562)', () => {
       dispatcher.dispose()
     })
 
+    it('wakes a saved live record after a terminal-service heal too', async () => {
+      const saved = hibernatedRecord(1, { origin: 'live', state: 'working' })
+      storeState.sleepingAgentSessionsByPaneKey = { [saved.paneKey]: saved }
+      registerPreservedTab(saved)
+      const dispatcher = createBackgroundSleepingAgentWakeDispatcher()
+
+      expect(await dispatcher.request(WORKTREE, saved.paneKey, { reason: 'heal' })).toBe(true)
+      dispatcher.dispose()
+    })
+
     it('still declines a workspace-sleep record', async () => {
       const slept = hibernatedRecord(2, { state: 'working' })
       storeState.sleepingAgentSessionsByPaneKey = { [slept.paneKey]: slept }
