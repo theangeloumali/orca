@@ -57,10 +57,11 @@ export function continueAfterRebootResume(
         console.warn('[pty] marking a resumed pane live failed', { paneKey, error })
       )
   }
-  const window = record
-    ? findAgentResumeWindowFor(record.updatedAt, Date.now() - REBOOT_CONTINUE_WINDOW_MS)
-    : null
-  if (!record || !window) {
+  if (!record) {
+    return
+  }
+  const window = findAgentResumeWindowFor(record.updatedAt, Date.now() - REBOOT_CONTINUE_WINDOW_MS)
+  if (!window) {
     return
   }
   const sessionId = resumeAdmission.refused.providerSession.id

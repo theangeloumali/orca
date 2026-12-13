@@ -119,11 +119,7 @@ for (const update of ['installed after the service started', 'no update'] as con
             diagnostics: await paneDiagnostics(
               second.page,
               scenarios.map(({ pane }) => pane.paneKey)
-            ),
-            mainLog: mainLog
-              .join('')
-              .split('\n')
-              .filter((line) => /heal|resume|agent/i.test(line))
+            )
           },
           null,
           2

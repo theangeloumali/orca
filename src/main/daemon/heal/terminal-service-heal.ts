@@ -151,11 +151,9 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
 
   async function checkStaleAfterStartup(): Promise<TerminalServiceHealResult> {
     try {
-      if (deps.platform !== 'darwin') {
-        return skipped('not_macos')
-      }
-      if (!deps.hasLocalDaemon()) {
-        return skipped('no_service')
+      const blocked = healBlockedReason('stale_after_update')
+      if (blocked) {
+        return skipped(blocked)
       }
       const record = await deps.readDaemonRecord()
       if (!record || !(await deps.isOlderThanBundleInstall(record.startedAtMs))) {
