@@ -76,4 +76,20 @@ describe('healTerminalService around running work', () => {
 
     expect(deps.restart).not.toHaveBeenCalled()
   })
+
+  it('waits again for chats in a later heal after an earlier wait ran out', async () => {
+    const { deps, advance } = fakeDeps()
+    deps.chatsWorking.mockResolvedValue(true)
+    deps.sleep.mockImplementation(async (ms) => advance(ms))
+    const healer = await startedHealer(deps)
+    await healer.healTerminalService('folder_access_denied')
+    await vi.waitFor(() => expect(deps.restart).toHaveBeenCalledTimes(1))
+    deps.readDaemonRecord.mockResolvedValue({ pid: 9999, startedAtMs: 60_000 })
+    advance(11 * 60_000)
+
+    await expect(healer.healTerminalService('folder_access_denied')).resolves.toEqual({
+      status: 'skipped',
+      reason: 'chats_working'
+    })
+  })
 })

@@ -8,7 +8,8 @@ import {
 import { openAgentResumeWindow } from '../../runtime/agent-resume/agent-resume-window'
 import { isDaemonOlderThanBundleInstall } from './bundle-install-staleness'
 import { runHealRestart } from './heal-restart-in-flight'
-import { createHealChatWait, type HealChatWaitDeps } from './heal-chat-wait'
+import { chatsMayBeWorking, createHealChatWait, type HealChatWaitDeps } from './heal-chat-wait'
+import { getCurrentDaemonAdapter } from '../providers/lifecycle/daemon-provider-routing'
 
 export type TerminalServiceHealReason =
   | 'stale_after_update'
@@ -65,9 +66,16 @@ const REAL_DEPS: TerminalServiceHealDeps = {
       setTimeout(resolve, ms).unref()
     }),
   chatsWorking: async () => {
-    const { getStructuredAgentSessionHost } =
-      await import('../../native-chat/agent-session-wire/host/structured-agent-session-registry')
-    return (await getStructuredAgentSessionHost()?.reads.relayedAgentWorking()) === true
+    const provider = getDaemonProvider()
+    if (!provider) {
+      return false
+    }
+    const [{ liveRelays }, registry] = await Promise.all([
+      getCurrentDaemonAdapter(provider).listSessionsAndRelays(),
+      import('../../native-chat/agent-session-wire/host/structured-agent-session-registry')
+    ])
+    const reads = registry.getStructuredAgentSessionHost()?.reads
+    return chatsMayBeWorking(liveRelays, reads ? await reads.relayedAgentWork() : null)
   }
 }
 
