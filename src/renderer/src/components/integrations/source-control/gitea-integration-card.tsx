@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ExternalLink, GitPullRequestArrow, LoaderCircle, Unlink } from 'lucide-react'
+import { ExternalLink, LoaderCircle, Unlink } from 'lucide-react'
+import { GiteaIcon } from '../../icons/GiteaIcon'
 import type { GiteaConnectionStatus } from '../../../../../shared/gitea/gitea-credentials'
 import { UnsealedCredentialNotice } from '../../provider-accounts/UnsealedCredentialNotice'
 import { Button } from '@/components/ui/button'
@@ -131,7 +132,7 @@ export function GiteaIntegrationCard(): React.JSX.Element {
 
   return (
     <IntegrationCardShell
-      icon={<GitPullRequestArrow className="size-5" />}
+      icon={<GiteaIcon className="size-5" />}
       name="Gitea / Forgejo"
       description={
         configured

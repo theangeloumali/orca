@@ -15,7 +15,7 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { useTranslate } from '@/i18n/use-translate'
-import { translateSearchKeyword } from '../../search/settings-search-keywords'
+import { getBrowserPaneSettingKeywords } from '../browser-pane-search'
 import { useIsCookieRefreshActive } from '../../../browser-pane/assemble-chrome/profile-routing/use-browser-cookie-refresh'
 
 type BrowserSessionCookiesSectionProps = {
@@ -83,7 +83,8 @@ export function BrowserSessionCookiesSection({
     activeProfileId,
     translateBrowserSessionProfileLabel(
       activeProfile?.label || (activeProfileId === 'default' ? 'Default' : 'Browser profile'),
-      activeProfileId
+      activeProfileId,
+      t
     )
   )
   const activeProfileRefreshing = useIsCookieRefreshActive({
@@ -98,35 +99,7 @@ export function BrowserSessionCookiesSection({
         'auto.components.settings.BrowserPane.aa1074bfe9',
         'Manage browser profiles and import cookies from Chrome, Edge, Comet, or other browsers.'
       )}
-      keywords={[
-        ...translateSearchKeyword(
-          'auto.components.settings.browser.search.8a489aab8d',
-          'google',
-          undefined,
-          t
-        ),
-        ...translateSearchKeyword(
-          'browser.googleCookieClear.signInKeyword',
-          'sign-in',
-          undefined,
-          t
-        ),
-        ...translateSearchKeyword(
-          'browser.signInImport.settingLabel',
-          'Suggest importing logins on sign-in pages',
-          undefined,
-          t
-        ),
-        'cookies',
-        'session',
-        'import',
-        'auth',
-        'login',
-        'chrome',
-        'edge',
-        'arc',
-        'profile'
-      ]}
+      keywords={getBrowserPaneSettingKeywords('sessionCookies')}
       className="space-y-3 py-3"
     >
       <div className="flex items-center justify-between gap-3">
@@ -237,8 +210,8 @@ export function BrowserSessionCookiesSection({
           onCheckedChange={onToggleSuggestSignInImport}
         />
       </div>
-      <div className="flex items-center justify-between gap-3 pt-3">
-        <div className="min-w-0 space-y-0.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3">
+        <div className="min-w-0 grow basis-48 space-y-0.5">
           <Label>{t('browser.profileCookieClear.label', 'Cookies')}</Label>
           <p className="text-xs text-muted-foreground">{profileCookieClear.rowText}</p>
           {profileCookieClear.available ? null : (
@@ -262,8 +235,8 @@ export function BrowserSessionCookiesSection({
           {t('browser.profileCookieClear.action', 'Clear cookies…')}
         </Button>
       </div>
-      <div className="flex items-center justify-between gap-3 pt-3">
-        <div className="min-w-0 space-y-0.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3">
+        <div className="min-w-0 grow basis-48 space-y-0.5">
           <Label>{t('browser.googleCookieClear.fe3f6e1721', 'Google cookies')}</Label>
           <p className="text-xs text-muted-foreground">
             {t(

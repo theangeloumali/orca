@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { appStoreActions } from '@/store/actions'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { projectRemovalTargets } from '../../workspace-actions/deletion/removal-unsaved-files'
@@ -68,9 +69,8 @@ export function useProjectGroupDeleteDialog(args: {
   projectGroups: readonly ProjectGroup[]
 }) {
   const { repos, repoMap, projectGroups } = args
-  const deleteProjectGroupWithContainedProjects = useAppStore(
-    (s) => s.deleteProjectGroupWithContainedProjects
-  )
+  const deleteProjectGroupWithContainedProjects =
+    appStoreActions.deleteProjectGroupWithContainedProjects
   const [deleteDialog, setDeleteDialog] = useState<ProjectGroupDeleteDialogState | null>(null)
 
   const deleteTargets = useMemo(() => {

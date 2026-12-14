@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store'
 import { toggleCollapsedGroupSet } from '@/store/slices/ui/collapsed-group-toggle'
 import { isProjectSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
@@ -14,8 +15,8 @@ const NOTHING_FOLDED: ReadonlySet<string> = new Set()
 /** Live, Needs you and find open every project; folds made meanwhile last only that filter session. */
 export function useFilterScopedCollapse() {
   const saved = useAppStore((state) => state.collapsedGroups)
-  const toggleSaved = useAppStore((state) => state.toggleCollapsedGroup)
-  const setSaved = useAppStore((state) => state.setCollapsedGroups)
+  const toggleSaved = appStoreActions.toggleCollapsedGroup
+  const setSaved = appStoreActions.setCollapsedGroups
   const filtering = useAppStore(selectHidesEmptyProjectGroups)
   const [session, setSession] = useState<FilterSession>({ filtering, folded: NOTHING_FOLDED })
   // Why: a new filter session starts with every project open again.

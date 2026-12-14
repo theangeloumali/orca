@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
@@ -36,7 +37,7 @@ const parseTint = (value: string): HostSectionTint | undefined =>
   HOST_SECTION_TINTS.find((known) => known === value)
 
 export function useHostAppearanceControls(hostId: ExecutionHostId): AppearanceControls {
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const storedColor = useAppStore((s) => s.settings?.hostSettingOverrides?.[hostId]?.color)
   const tint = useAppStore((s) => resolveHostSectionTint(s.settings, hostId))
   const { selected, custom } = getHostColorMenuValue(storedColor)
@@ -96,7 +97,7 @@ export function useProjectGroupAppearanceControls(
   groupId: string,
   shown: ShownGroupColor
 ): AppearanceControls {
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const tint = useAppStore((s) =>
     resolveProjectGroupRowTint(s.settings?.projectGroupTints, groupId, shown.ownerGroupId)
   )

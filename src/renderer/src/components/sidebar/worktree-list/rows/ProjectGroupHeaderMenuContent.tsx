@@ -7,6 +7,7 @@ import {
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu'
 import { applyMultiRepoProjectUpgradeResult } from '@/lib/workspace/project-group-upgrade'
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import {
@@ -95,7 +96,7 @@ export function ProjectGroupHeaderMenuContent({
         }
       })
       .catch((error: unknown) => {
-        toast.error(error instanceof Error ? error.message : String(error))
+        toast.error(readIpcErrorDetail(error) ?? String(error))
       })
   }
   return (

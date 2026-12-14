@@ -214,3 +214,27 @@ describe('paired-client updates on a fork build', () => {
     expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
   })
 })
+
+// The official updater never downloads on a fork build, so readiness reads the fork's published status.
+describe('install readiness on a fork build', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    updaterService.setupAutoUpdater(new BrowserWindow(), { getLastUpdateCheckAt: Date.now })
+  })
+
+  it('is ready once the fork updater has downloaded the expected version', () => {
+    forkPublish.current({ state: 'downloaded', version: '1.1.0' })
+    expect(updaterService.getInstallReadiness('1.1.0')).toEqual({ ok: true })
+    expect(updaterService.getInstallReadiness()).toEqual({ ok: true })
+  })
+
+  it('refuses another version, or nothing downloaded yet', () => {
+    forkPublish.current({ state: 'downloaded', version: '1.1.0' })
+    expect(updaterService.getInstallReadiness('1.2.0')).toEqual({
+      ok: false,
+      reason: 'version-mismatch'
+    })
+    forkPublish.current({ state: 'available', version: '1.1.0', changelog: null })
+    expect(updaterService.getInstallReadiness()).toEqual({ ok: false, reason: 'version-mismatch' })
+  })
+})

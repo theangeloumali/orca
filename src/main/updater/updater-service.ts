@@ -1,6 +1,8 @@
 import type { BrowserWindow } from 'electron'
 import type {
+  InstallReadiness,
   LinuxPackageInstallInstructions,
+  QuitAndInstallAdmission,
   UpdateCheckOptions,
   UpdateStatus
 } from '../../shared/updater/update-status-types'
@@ -118,21 +120,35 @@ export function downloadUpdate(): void {
   updater.downloadUpdate()
 }
 
-export function quitAndInstall(): void {
+export function quitAndInstall(): QuitAndInstallAdmission {
   if (forkUpdater) {
     if (!forkUpdaterActive) {
-      updater.notifyQuitAndInstallAborted()
-      return
+      return { accepted: false, reason: 'unsupported-install' }
     }
-    // The window is waiting to restart; tell it when nothing started so it can recover.
+    // The fork install is asynchronous; a start failure reaches the waiting window as an abort event.
     void forkUpdater.install().then((started) => {
       if (!started) {
         updater.notifyQuitAndInstallAborted()
       }
     })
-    return
+    return { accepted: true }
   }
-  updater.quitAndInstall('manual')
+  return updater.quitAndInstall('manual')
+}
+
+export function getInstallReadiness(expectedVersion?: string): InstallReadiness {
+  if (forkUpdater) {
+    if (!forkUpdaterActive) {
+      return { ok: false, reason: 'unsupported-install' }
+    }
+    // The native updater never downloads here; the fork publishes its own downloaded status.
+    const status = updater.getUpdateStatus()
+    return status.state === 'downloaded' &&
+      (expectedVersion === undefined || status.version === expectedVersion)
+      ? { ok: true }
+      : { ok: false, reason: 'version-mismatch' }
+  }
+  return updater.getInstallReadiness(expectedVersion)
 }
 
 export function snoozeRequiredUpdate(): Promise<void> {

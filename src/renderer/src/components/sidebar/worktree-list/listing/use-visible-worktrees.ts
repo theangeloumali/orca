@@ -1,5 +1,8 @@
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import {
+  indexHiddenProjects,
+  NO_HIDDEN_PROJECTS
+} from '../../../../../../shared/project/catalog/hidden-projects'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { shallow } from '@/store/shallow'
 import type { AppState } from '@/store/types'
@@ -32,6 +35,11 @@ import { useSleepingSweepRetention } from './use-sleeping-sweep-retention'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useTerminalHostState } from './use-terminal-host-state'
 import { useBotListedWorktreeIdentities } from '@/components/bots/use-bot-listed-worktree-identities'
+import {
+  canHidePoppedOut,
+  currentWindowKey
+} from '@/lib/workspace/ownership/window-ownership-client'
+import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import {
   readHiddenVmCheckouts,
   subscribeHiddenVmCheckouts
@@ -71,8 +79,19 @@ export function useVisibleSidebarWorktrees(args: {
   defaultHostId: ExecutionHostId
   agentSendTargetWorktreeId: string | null
   projectGrouping?: ProjectGroupingModel
+  ignoreBotListed?: boolean
+  ignoreHiddenProjects?: boolean
 }) {
-  const { filterState, sortBy, sortedIds, repoMap, worktreeLineageById, defaultHostId } = args
+  const {
+    filterState,
+    sortBy,
+    sortedIds,
+    repoMap,
+    worktreeLineageById,
+    defaultHostId,
+    ignoreBotListed = false,
+    ignoreHiddenProjects = false
+  } = args
   const {
     showSleepingWorkspaces,
     filterRepoIds,
@@ -81,6 +100,7 @@ export function useVisibleSidebarWorktrees(args: {
     hideCliCreatedWorkspaces,
     hideDetachedHeadWorkspaces,
     hideWorkspacesFromOtherDevices,
+    hidePoppedOutWorkspaces: rawHidePoppedOutWorkspaces,
     alwaysShowDefaultBranchWorkspace,
     showOnlyRunningTerminals,
     showOnlyNeedsYou,
@@ -89,6 +109,7 @@ export function useVisibleSidebarWorktrees(args: {
   } = filterState
   const findQuery = useAppStore((s) => s.sidebarFindQuery)
   const worktreeNeedsYou = useWorktreeNeedsYouReader(showOnlyNeedsYou)
+  const hidePoppedOutWorkspaces = rawHidePoppedOutWorkspaces === true && canHidePoppedOut()
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const botListedWorktreeIdentities = useBotListedWorktreeIdentities()
   const repos = useAppStore((s) => s.repos)
@@ -104,10 +125,17 @@ export function useVisibleSidebarWorktrees(args: {
 
   // Sleeping-shown visibility never reads activity maps; Active still reads live PTYs per tab.
   const needsActivityMaps = !showSleepingWorkspaces || showOnlyRunningTerminals
+  const ownershipIndex = useWindowOwnershipIndex()
+  const thisWindowKey = currentWindowKey()
+  const needsWindowOwnership = needsActivityMaps || hidePoppedOutWorkspaces
+  const windowOwnershipForList = needsWindowOwnership ? ownershipIndex : undefined
+  const thisWindowKeyForList = needsWindowOwnership ? thisWindowKey : undefined
   const tabsByWorktree = useAppStore((s) =>
     needsActivityMaps ? getVisibleWorktreeTerminalActivityTabs(s.tabsByWorktree) : null
   )
-  const ptyIdsByTabId = useAppStore((s) => (needsActivityMaps ? s.ptyIdsByTabId : null))
+  // Active only reads which host owns each tab's PTY; everyone else keeps the memoized live-PTY set.
+  // oxlint-disable-next-line app-store-performance/no-whole-hot-map-selector -- Active only needs every tab's PTY host
+  const ptyIdsByTabId = useAppStore((s) => (showOnlyRunningTerminals ? s.ptyIdsByTabId : null))
   const terminalHostState = useTerminalHostState()
   const worktreeIdsWithLivePty = useAppStore((s) =>
     needsActivityMaps
@@ -150,8 +178,8 @@ export function useVisibleSidebarWorktrees(args: {
   })
 
   const hiddenProjects = useMemo(
-    () => indexHiddenProjects(repos, defaultHostId),
-    [repos, defaultHostId]
+    () => (ignoreHiddenProjects ? NO_HIDDEN_PROJECTS : indexHiddenProjects(repos, defaultHostId)),
+    [ignoreHiddenProjects, repos, defaultHostId]
   )
   const preserveLineageParentOrder = sortBy === 'manual'
   const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
@@ -171,8 +199,11 @@ export function useVisibleSidebarWorktrees(args: {
           worktreeIdsWithStructuredChat,
           worktreeIdsWithLiveAgent,
           sleepingSweepExemptWorktreeIds,
-          botListedWorktreeIdentities,
+          botListedWorktreeIdentities: ignoreBotListed ? undefined : botListedWorktreeIdentities,
           terminalHostState,
+          windowOwnership: windowOwnershipForList,
+          thisWindowKey: thisWindowKeyForList,
+          hidePoppedOutWorkspaces,
           hideDefaultBranchWorkspace,
           hideAutomationGeneratedWorkspaces,
           hideCliCreatedWorkspaces,
@@ -207,6 +238,10 @@ export function useVisibleSidebarWorktrees(args: {
       args.agentSendTargetWorktreeId,
       worktreeIdsWithLiveAgent,
       sleepingSweepExemptWorktreeIds,
+      windowOwnershipForList,
+      thisWindowKeyForList,
+      hidePoppedOutWorkspaces,
+      ignoreBotListed,
       botListedWorktreeIdentities,
       terminalHostState,
       filterRepoIds,

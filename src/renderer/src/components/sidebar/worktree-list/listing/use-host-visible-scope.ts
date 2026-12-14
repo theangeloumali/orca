@@ -14,6 +14,15 @@ import {
 import type { SidebarWorktreeFilters } from './use-filters'
 import type { filterFolderWorkspacesFromOtherDevices } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import {
+  canHidePoppedOut,
+  currentWindowKey
+} from '@/lib/workspace/ownership/window-ownership-client'
+import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
+import {
+  withoutPoppedOutFolderWorkspaces,
+  withoutPoppedOutRepos
+} from '../../../../../../shared/sidebar-list/windows/popped-out-workspace-filter'
+import {
   filterProjectGroupsForVisibleHosts,
   getVisibleSidebarHostIdSet
 } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
@@ -43,8 +52,12 @@ export function useSidebarHostVisibleScope(args: {
     workspaceHostScope,
     hideWorkspacesFromOtherDevices,
     showOnlyRunningTerminals,
-    showOnlyNeedsYou
+    showOnlyNeedsYou,
+    hidePoppedOutWorkspaces: rawHidePoppedOutWorkspaces
   } = filterState
+  const hidePoppedOutWorkspaces = rawHidePoppedOutWorkspaces === true && canHidePoppedOut()
+  const ownershipIndex = useWindowOwnershipIndex()
+  const thisWindowKey = currentWindowKey()
   const findQuery = useAppStore((s) => s.sidebarFindQuery)
   const { workspaceNeedsYou } = args
   // A joined string keeps the selection stable.
@@ -67,15 +80,28 @@ export function useSidebarHostVisibleScope(args: {
     [visibleWorkspaceHostIds, workspaceHostScope]
   )
   const visibleReposForRows = useMemo(() => {
-    if (!visibleHostIdSet) {
-      return repos
-    }
-    return repos.filter((repo) => {
-      const hostId =
-        repo.connectionId || repo.executionHostId ? getRepoExecutionHostId(repo) : defaultHostId
-      return visibleHostIdSet.has(hostId)
-    })
-  }, [defaultHostId, repos, visibleHostIdSet])
+    const hostVisibleRepos = !visibleHostIdSet
+      ? repos
+      : repos.filter((repo) => {
+          const hostId =
+            repo.connectionId || repo.executionHostId ? getRepoExecutionHostId(repo) : defaultHostId
+          return visibleHostIdSet.has(hostId)
+        })
+    return withoutPoppedOutRepos(
+      hostVisibleRepos,
+      hidePoppedOutWorkspaces,
+      ownershipIndex,
+      defaultHostId,
+      thisWindowKey
+    )
+  }, [
+    defaultHostId,
+    hidePoppedOutWorkspaces,
+    ownershipIndex,
+    repos,
+    thisWindowKey,
+    visibleHostIdSet
+  ])
   const visibleProjectGroupsForRows = useMemo(
     () => filterProjectGroupsForVisibleHosts(projectGroups, visibleHostIdSet, defaultHostId),
     [defaultHostId, projectGroups, visibleHostIdSet]
@@ -90,7 +116,7 @@ export function useSidebarHostVisibleScope(args: {
     : null
   const visibleFolderWorkspacesForRows = useMemo(() => {
     const runningFolderIds = new Set(runningFolderIdList.split('\n'))
-    return selectVisibleFolderWorkspaces({
+    const visibleWorkspaces = selectVisibleFolderWorkspaces({
       folderWorkspaces,
       projectGroups,
       filters: { hideWorkspacesFromOtherDevices, showOnlyRunningTerminals, showOnlyNeedsYou },
@@ -106,6 +132,12 @@ export function useSidebarHostVisibleScope(args: {
       listedWorktrees: listedWorktrees ?? [],
       lineageParentIdentities: args.lineageParentIdentities
     })
+    return withoutPoppedOutFolderWorkspaces(
+      visibleWorkspaces,
+      hidePoppedOutWorkspaces,
+      ownershipIndex,
+      thisWindowKey
+    )
   }, [
     args.botListedWorktreeIdentities,
     args.lineageParentIdentities,
@@ -113,12 +145,15 @@ export function useSidebarHostVisibleScope(args: {
     defaultHostId,
     findQuery,
     folderWorkspaces,
+    hidePoppedOutWorkspaces,
     hideWorkspacesFromOtherDevices,
     listedWorktrees,
+    ownershipIndex,
     projectGroups,
     runningFolderIdList,
     showOnlyNeedsYou,
     showOnlyRunningTerminals,
+    thisWindowKey,
     visibleHostIdSet,
     workspaceNeedsYou
   ])

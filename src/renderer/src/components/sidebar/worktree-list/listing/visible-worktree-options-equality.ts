@@ -48,6 +48,9 @@ export function haveSameVisibleOptions(
     a.worktreeNeedsYou === b.worktreeNeedsYou &&
     a.findQuery === b.findQuery &&
     a.projectGrouping === b.projectGrouping &&
+    a.windowOwnership === b.windowOwnership &&
+    a.thisWindowKey === b.thisWindowKey &&
+    a.hidePoppedOutWorkspaces === b.hidePoppedOutWorkspaces &&
     sameOptionalStringList(a.forcedVisibleWorktreeIds, b.forcedVisibleWorktreeIds)
   )
 }

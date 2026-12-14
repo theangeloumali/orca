@@ -34,7 +34,12 @@ type GroupLinkedRow =
   | { type: 'header'; projectGroup?: { id: string | null }; repo?: RepoGroupLink }
   | { type: 'folder-workspace'; projectGroup: { id: string } }
   | {
-      type: 'item' | 'pending-creation' | 'new-external-worktrees-inbox' | 'imported-worktrees-card'
+      type:
+        | 'item'
+        | 'pending-creation'
+        | 'new-external-worktrees-inbox'
+        | 'imported-worktrees-card'
+        | 'project-window-marker'
       repo?: RepoGroupLink
     }
   | { type: 'host-header' | 'client-grouping-hint' }

@@ -17,6 +17,12 @@ import { formatPaletteSessionAge } from '@/components/cmd-j/palette-session-age'
 import { resolvePaletteRepoForWorktree } from '@/lib/workspace/search/palette-repo-resolution'
 import { isEditorTabContentType } from '@/store/slices/editor/tabs/editor-tab-content-type'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
+import { currentWindowKey } from '@/lib/workspace/ownership/window-ownership-client'
+import {
+  getWorkspaceMarkerWindowKey,
+  useWindowOwnershipIndex
+} from '@/lib/workspace/ownership/window-ownership-index'
 
 export function WorktreeJumpPaletteWorkspaceTabRow({
   entry,
@@ -38,10 +44,14 @@ export function WorktreeJumpPaletteWorkspaceTabRow({
       )
     : undefined
   const workspaceTabRepoName = workspaceTabRepo?.displayName ?? result.repoName
-  const workspaceTabHostBadge = getPaletteHostBadge(
-    result.executionHostId ?? (workspaceTabRepo && getRepoExecutionHostId(workspaceTabRepo)),
-    controller.hostBadgeContext
-  )
+  const tabExecutionHostId =
+    result.executionHostId ?? (workspaceTabRepo && getRepoExecutionHostId(workspaceTabRepo))
+  const workspaceTabHostBadge = getPaletteHostBadge(tabExecutionHostId, controller.hostBadgeContext)
+  const ownershipIndex = useWindowOwnershipIndex()
+  const markerWindowKey =
+    (result.ownerWindowKey && result.ownerWindowKey !== currentWindowKey()
+      ? result.ownerWindowKey
+      : null) ?? getWorkspaceMarkerWindowKey(result.worktreeId, tabExecutionHostId, ownershipIndex)
   const recentRow = controller.recentTabRowByItem.get(entry) ?? null
   const fallback = result.occupantAgent ? (
     <span className="inline-flex" data-agent-icon={result.occupantAgent} aria-hidden="true">
@@ -102,6 +112,7 @@ export function WorktreeJumpPaletteWorkspaceTabRow({
             ) : null}
           </div>
           <div className="flex min-w-0 max-w-[40%] items-center justify-end gap-1.5">
+            {markerWindowKey ? <WindowMarkerBadge windowKey={markerWindowKey} /> : null}
             <PaletteHostBadgeChip badge={workspaceTabHostBadge} />
             <PaletteLocationChip
               repoName={workspaceTabRepoName}

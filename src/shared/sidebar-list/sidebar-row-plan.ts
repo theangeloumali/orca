@@ -130,7 +130,6 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
   )
   const { importedWorktreesByRepo, newExternalWorktreesInboxByRepo } =
     getListedNoticeCandidates(inputs)
-  const hideEmptyGroups = shouldHideEmptyProjectGroups(inputs)
   const projectIndex = buildProjectGroupingIndex(projectGrouping)
   const repoOf = repoOfWorktree ?? ((worktree: Worktree) => repoMap.get(worktree.repoId))
   // Resolve folder membership before groupBy; every mode renders the same set (#15362).
@@ -312,7 +311,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
       orderedGroups,
       projectGroups,
       folderWorkspaces: renderableFolderWorkspaces,
-      hideEmptyGroups,
+      hideEmptyGroups: shouldHideEmptyProjectGroups(inputs),
       projectOrderBy,
       repoOrder
     })

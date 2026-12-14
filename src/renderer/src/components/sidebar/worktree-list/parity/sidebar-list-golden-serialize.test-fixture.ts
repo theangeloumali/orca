@@ -141,6 +141,13 @@ export function serializeSidebarRow(
       ])
     case 'client-grouping-hint':
       return line('CLIENT_HINT', [field('key', row.key), field('projects', row.projectCount)])
+    case 'project-window-marker':
+      return line('PROJECT_WINDOW', [
+        field('key', row.key),
+        field('windowKey', row.windowKey),
+        field('repo', row.repoId),
+        field('hostId', row.hostId)
+      ])
   }
 }
 

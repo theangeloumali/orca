@@ -10,7 +10,6 @@ import { folderIdOfSelector } from '../../../../../../shared/workspace/identity/
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { sidebarFindIsActive } from '../controls/sidebar-filter-actions'
-import './visible-worktrees'
 import { computeVisibleWorktrees, worktreeMatchesSidebarFind } from './compute-visible-worktrees'
 import { selectListedFolderWorkspaces } from './listed-folder-workspaces'
 import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options-from-state'

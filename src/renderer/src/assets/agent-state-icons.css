@@ -115,7 +115,9 @@
 
 /* Pause and hold the frame: unfocused window, still icon, or a row scrolled off screen. */
 .agent-state-icon:not(.agent-state-icon--moving) *,
-.agent-state-icon[data-animation-offscreen] *,
+.agent-state-icon[data-animation-offscreen] .agent-state-icon__trace svg,
+.agent-state-icon[data-animation-offscreen] .agent-state-icon__flip,
+.agent-state-icon[data-animation-offscreen] .agent-state-icon__halo,
 [data-row-offscreen] .agent-state-icon * {
   animation-play-state: paused !important;
 }

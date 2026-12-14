@@ -5,6 +5,7 @@ import { RepoMark } from '@/components/repo/RepoMark'
 import { getPaletteHostBadge } from '@/components/cmd-j/palette-host-badge'
 import { getProjectTargetHostId } from '@/components/cmd-j/palette-project-results'
 import { useTranslate } from '@/i18n/use-translate'
+import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type {
   ProjectTargetPaletteItem,
   QuickActionPaletteItem,
@@ -13,6 +14,11 @@ import type {
 import type { WorktreeJumpPaletteController } from '../use-worktree-jump-palette-controller'
 import { PaletteHostBadgeChip } from './worktree-jump-palette-row-content'
 import { BROWSER_NAVIGATION_ACTION_ID } from '../../cmd-j/browser-navigation-action'
+import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
+import {
+  getProjectMarkerWindowKey,
+  useWindowOwnershipIndex
+} from '@/lib/workspace/ownership/window-ownership-index'
 
 export function WorktreeJumpPaletteProjectRow({
   entry,
@@ -26,6 +32,12 @@ export function WorktreeJumpPaletteProjectRow({
   const t = useTranslate()
   const result = entry.result
   const isProject = result.kind === 'project'
+  const ownershipIndex = useWindowOwnershipIndex()
+  const projectHostId = isProject ? getRepoExecutionHostId(result.repo) : null
+  const markerWindowKey =
+    isProject && projectHostId
+      ? getProjectMarkerWindowKey(projectHostId, result.repo.id, ownershipIndex)
+      : null
   const hostBadge = getPaletteHostBadge(getProjectTargetHostId(result), controller.hostBadgeContext)
   const badgeLabel = isProject
     ? t('auto.components.WorktreeJumpPalette.projectBadge', 'Project')
@@ -53,6 +65,7 @@ export function WorktreeJumpPaletteProjectRow({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            {markerWindowKey ? <WindowMarkerBadge windowKey={markerWindowKey} /> : null}
             <PaletteHostBadgeChip badge={hostBadge} />
             {isProject ? (
               <span className="inline-flex max-w-[180px] items-center gap-1.5 rounded-md border border-border bg-muted px-2 py-1 text-[11px] font-semibold leading-none text-foreground">
