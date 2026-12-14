@@ -49,6 +49,20 @@ describe('startup heal of a fresh service that adopted an old terminal host', ()
     )
   })
 
+  it('a deferred startup heal skips once its shells moved to a fresh terminal host', async () => {
+    const deps = depsWithStarts(20_000, 1_000)
+    deps.chatsWorking.mockResolvedValueOnce(true).mockResolvedValue(false)
+    deps.sleep.mockImplementation(async () => {
+      deps.readTerminalHostStartedAtMs.mockResolvedValue(30_000)
+    })
+
+    await createTerminalServiceHealer(deps).healStaleTerminalServiceAfterStartup()
+
+    await vi.waitFor(() => expect(deps.readTerminalHostStartedAtMs).toHaveBeenCalledTimes(2))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(deps.restart).not.toHaveBeenCalled()
+  })
+
   it('keeps the service when its terminal host also started after the install', async () => {
     const deps = depsWithStarts(20_000, 30_000)
     await expect(

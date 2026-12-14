@@ -170,14 +170,18 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       if (automatic && healedDaemonPids.has(record.pid)) {
         return skipped('rate_limited')
       }
-      lastAttemptAtMs = deps.now()
-      if (automatic) {
-        lastAutomaticAttemptAtMs = lastAttemptAtMs
-      }
       // Agents active since the oldest shell resume, including ones in an adopted terminal host.
       const startedAtMs =
         oldestServiceStart(record.startedAtMs, await deps.readTerminalHostStartedAtMs(record)) ??
         record.startedAtMs
+      // A deferred startup heal rechecks: its shells may have moved to a fresh host meanwhile.
+      if (reason === 'stale_after_update' && !(await deps.isOlderThanBundleInstall(startedAtMs))) {
+        return skipped('not_stale')
+      }
+      lastAttemptAtMs = deps.now()
+      if (automatic) {
+        lastAutomaticAttemptAtMs = lastAttemptAtMs
+      }
       const { killedCount } = await runHealRestart(() => deps.restart(record.pid))
       healedDaemonPids.add(record.pid)
       deps.openResumeWindow({
@@ -209,7 +213,7 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       if (!(await deps.isOlderThanBundleInstall(startedAtMs))) {
         return skipped('not_stale')
       }
-      return await heal('stale_after_update', { record: { ...record, startedAtMs } })
+      return await heal('stale_after_update', { record })
     } finally {
       openStartupGate()
     }
