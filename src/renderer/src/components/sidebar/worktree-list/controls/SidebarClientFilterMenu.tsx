@@ -1,6 +1,6 @@
 import { useEffect, type JSX } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'

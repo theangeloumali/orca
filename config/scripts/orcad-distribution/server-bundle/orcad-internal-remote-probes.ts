@@ -55,11 +55,10 @@ export function runOrcadInternalReadReadinessPid(readinessPath: string | undefin
     process.exit(1)
   }
   try {
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: every field is unknown and narrowed before use.
-    const parsed = JSON.parse(readFileSync(readinessPath, 'utf8')) as {
+    const parsed: {
       type?: unknown
       health?: { pid?: unknown; stopRequests?: unknown }
-    }
+    } = JSON.parse(readFileSync(readinessPath, 'utf8'))
     const pid = parsed?.type === 'orca_server_ready' ? parsed.health?.pid : null
     if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 1) {
       process.exit(1)
@@ -134,14 +133,13 @@ export function runOrcadInternalOwnerAdmission(ownersJson: string | undefined): 
       ) {
         return invalid(owner)
       }
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: every field is unknown and narrowed before use.
-      const record = JSON.parse(buffer.subarray(0, bytes).toString('utf8')) as {
+      const record: {
         pid?: unknown
         machineIdentity?: unknown
         bootId?: unknown
         acquiredAt?: unknown
         startedAt?: unknown
-      }
+      } = JSON.parse(buffer.subarray(0, bytes).toString('utf8'))
       const pid = record?.pid
       if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) {
         return invalid(owner)

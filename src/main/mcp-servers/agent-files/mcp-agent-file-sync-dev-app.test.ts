@@ -39,7 +39,7 @@ async function startSync(devApp: boolean): Promise<() => void> {
     paths.folder
   )
   await setMcpAgentFileAllowed('cursor', true, paths.folder)
-  const { startMcpAgentFileSync } = await import('./mcp-agent-file-sync')
+  const { startMcpAgentFileSync } = await import('./start-mcp-agent-file-sync')
   return startMcpAgentFileSync()
 }
 

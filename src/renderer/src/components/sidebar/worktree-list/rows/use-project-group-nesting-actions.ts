@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { moveProjectGroupToParent } from '@/store/project-groups/move-project-group'
 import type { ProjectGroupNameDialogState } from './use-project-group-dialogs'
@@ -8,7 +8,7 @@ import type { ProjectGroupNameDialogState } from './use-project-group-dialogs'
 export function useProjectGroupNestingActions(
   setNameDialog: (state: ProjectGroupNameDialogState | null) => void
 ) {
-  const updateProjectGroup = useAppStore((s) => s.updateProjectGroup)
+  const updateProjectGroup = appStoreActions.updateProjectGroup
 
   const handleCreateProjectSubgroup = useCallback(
     (parentGroupId: string, parentName: string, hostId?: ExecutionHostId) => {

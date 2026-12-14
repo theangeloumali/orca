@@ -6,7 +6,6 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { IS_ORCA_DEV_APP } from '../../../shared/fork/orca-dev-app-flag'
 import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
 import {
   isBlankFileContent,
@@ -302,14 +301,11 @@ async function publish(
     : await writeAgentConfigIfUnchanged(path, next, current)
 }
 
-// The agents' files under the home folder are prod's; Orca Dev's list stays in its own userData.
-export const startMcpAgentFileSync = IS_ORCA_DEV_APP ? () => () => {} : startHostListSync
-
 /**
  * Syncs now and after every change to this host's list, one run at a time; a change during a run
  * runs it once more. Returns the stop.
  */
-function startHostListSync(): () => void {
+export function startMcpAgentFileSync(): () => void {
   const folder = mcpHostListFolder()
   const userDataPath = getAppEnvironment().getPath('userData')
   // Once: this run of Orca's launcher doesn't move.

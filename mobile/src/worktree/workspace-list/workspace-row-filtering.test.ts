@@ -81,6 +81,34 @@ describe('filterWorktrees under Needs you', () => {
     expect(shown.map((w) => w.worktreeId)).toEqual(['wt-waiting'])
   })
 
+  it('drops an idle folder workspace unless a waiting row nests under it, like desktop', () => {
+    const waiting = row('wt-waiting', { status: 'permission' })
+    const parent = row('folder-parent', { workspaceKind: 'folder-workspace' })
+    const idleFolder = row('folder-idle', { workspaceKind: 'folder-workspace' })
+    const nesting = new Map([[getWorktreeRowIdentity(parent), [waiting]]])
+    const shown = filterWorktrees(
+      [parent, waiting, idleFolder],
+      { ...NO_WORKSPACE_ROW_FILTERS, showOnlyNeedsYou: true },
+      '',
+      new Map(),
+      undefined,
+      nesting
+    )
+    expect(shown.map((w) => w.worktreeId)).toEqual(['folder-parent', 'wt-waiting'])
+  })
+
+  it("keeps an older desktop's rows beside a newer desktop's waiting row", () => {
+    const legacy = row('wt-legacy', { status: undefined, agents: undefined })
+    const waiting = row('wt-waiting', { status: 'permission' })
+    const working = row('wt-working', { status: 'working' })
+    const shown = filterWorktrees(
+      [legacy, waiting, working],
+      { ...NO_WORKSPACE_ROW_FILTERS, showOnlyNeedsYou: true },
+      ''
+    )
+    expect(shown.map((w) => w.worktreeId)).toEqual(['wt-legacy', 'wt-waiting'])
+  })
+
   it('keeps every row from a desktop that sends no agent state', () => {
     const legacy = row('wt-legacy', { status: undefined, agents: undefined })
     const shown = filterWorktrees(

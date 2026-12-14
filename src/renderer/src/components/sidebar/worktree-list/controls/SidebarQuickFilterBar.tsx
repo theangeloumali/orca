@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
+import { appStoreActions } from '@/store/actions'
 import { createPortal } from 'react-dom'
 import { Search } from 'lucide-react'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -54,7 +55,7 @@ export function SidebarQuickFilterBar({
   const machineCount = useAppStore((s) => countRepoMachines(s.repos))
   const filterState = useAppStore(useShallow(selectSidebarFilterState))
   const query = useAppStore((s) => s.sidebarFindQuery)
-  const setQuery = useAppStore((s) => s.setSidebarFindQuery)
+  const setQuery = appStoreActions.setSidebarFindQuery
   const [findOpen, setFindOpen] = useState(false)
   const [focusRequest, setFocusRequest] = useState(0)
   const focusBeforeFind = useRef<HTMLElement | null>(null)

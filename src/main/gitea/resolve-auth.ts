@@ -90,7 +90,12 @@ export async function resolveGiteaRequestForRepo(
     return envRequestTarget(repo)
   }
   const auth = await storedAuthForRepo(repo)
-  return { baseUrl: auth.apiBaseUrl ?? giteaApiBaseUrlForRepo(repo), auth }
+  // An explicit HTTP remote names its own API path; the saved server only lends its token.
+  const baseUrl =
+    repo.explicitHttpRemote || auth.apiBaseUrl === null
+      ? giteaApiBaseUrlForRepo(repo)
+      : auth.apiBaseUrl
+  return { baseUrl, auth }
 }
 
 // Same rule as resolveGiteaRequestForRepo, but reads metadata only so it never prompts the keychain.

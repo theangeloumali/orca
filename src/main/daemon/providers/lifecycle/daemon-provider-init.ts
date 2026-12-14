@@ -35,7 +35,11 @@ import {
 import type { DaemonProvider } from './daemon-provider-routing'
 import { installDaemonProvider } from './daemon-provider-state'
 import { DegradedDaemonPtyProvider } from '../routing/degraded-daemon-pty-provider'
-import { trackDaemonAdopted } from '../../observability/daemon-adoption-telemetry-event'
+import {
+  installFolderDenialHealer,
+  trackDaemonAdopted
+} from '../../observability/daemon-adoption-telemetry-event'
+import { healTerminalServiceOnFolderDenial } from '../../heal/heal-on-folder-denial'
 import { readDaemonPidRecord } from '../../endpoint/identity/daemon-endpoint-incarnation'
 import { trackDaemonRetired } from '../../observability/daemon-lifecycle-event'
 import { getMacDaemonTccAttributionHealth } from '../../permissions/daemon-tcc-attribution'
@@ -67,6 +71,7 @@ export async function initDaemonPtyProvider(
   options: DaemonLaunchPolicy = {}
 ): Promise<void> {
   logDaemonMilestone('daemon-init-start')
+  installFolderDenialHealer(healTerminalServiceOnFolderDenial)
   // Exercise startup-gate timeout by making daemon init deterministically outlast it.
   const e2eInitDelayMs = Number(process.env.ORCA_E2E_DAEMON_INIT_DELAY_MS)
   if (Number.isFinite(e2eInitDelayMs) && e2eInitDelayMs > 0) {

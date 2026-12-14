@@ -68,8 +68,7 @@ function phoneRowFacts(
   worktrees: readonly Worktree[],
   repoHostIdByRepoId: ReadonlyMap<string, ExecutionHostId>,
   hiddenProjects: HiddenProjects,
-  parentByChild: ReadonlyMap<string, string>,
-  hasAgentState: boolean
+  parentByChild: ReadonlyMap<string, string>
 ): WorkspaceRowFactReader<Worktree> {
   const { isHidden, isFolderProjectAnchor } = phoneHiddenRowChecks(
     repoHostIdByRepoId,
@@ -98,12 +97,13 @@ function phoneRowFacts(
     isSleeping: (w) => !isWorktreeActive(w),
     // Lost contact is unverifiable, never gone, as the feed reads it (activityHasRunningTerminal).
     hasRunningTerminal: (w) => w.liveTerminalCount > 0 || (w.unverifiableTerminalCount ?? 0) > 0,
-    // An older desktop sends no agent state; without the fact, Needs you keeps every row.
-    ...(hasAgentState ? { needsYou: rowNeedsYou } : {})
+    // An older desktop sends no agent state; without the fact, Needs you keeps its rows.
+    needsYou: (w) => !hasWorktreeAgentState(w) || rowNeedsYou(w)
   }
 }
 
-// The row pass drops idle folders under Active only; the shared rule keeps those a listed row nests under.
+// Folders skip the row pass's Needs you check; the shared rule applies Active only and Needs you to
+// them, keeping those a listed row nests under.
 function withListedFolderAncestors(
   worktrees: readonly Worktree[],
   filters: FilterState,
@@ -111,7 +111,7 @@ function withListedFolderAncestors(
   parentByChild: ReadonlyMap<string, string>
 ): Worktree[] {
   const listed = filterWorkspaceRows(worktrees, filters, read)
-  if (!filters.showOnlyRunningTerminals) {
+  if (!filters.showOnlyRunningTerminals && !filters.showOnlyNeedsYou) {
     return listed
   }
   const folders = filterWorkspaceRows(
@@ -119,12 +119,14 @@ function withListedFolderAncestors(
     { ...filters, showOnlyRunningTerminals: false },
     read
   ).filter(read.isFolderWorkspace)
+  const listedRows = listed.filter((w) => !read.isFolderWorkspace(w))
   const kept = new Set<Worktree>([
-    ...listed,
+    ...listedRows,
     ...filterFolderWorkspacesForListingRules(folders, filters, {
       hasRunningTerminal: read.hasRunningTerminal,
+      needsYou: read.needsYou,
       identityOf: getWorktreeRowIdentity,
-      listedRowIdentities: listed.map(getWorktreeRowIdentity),
+      listedRowIdentities: listedRows.map(getWorktreeRowIdentity),
       parentIdentityOf: (identity) => parentByChild.get(identity)
     })
   ])
@@ -155,13 +157,7 @@ export function filterWorktrees(
       children.map((child) => [getWorktreeRowIdentity(child), parent] as const)
     )
   )
-  const read = phoneRowFacts(
-    worktrees,
-    repoHostIdByRepoId,
-    hiddenProjects,
-    parentByChild,
-    worktrees.some(hasWorktreeAgentState)
-  )
+  const read = phoneRowFacts(worktrees, repoHostIdByRepoId, hiddenProjects, parentByChild)
   const result = withListedFolderAncestors(worktrees, filters, read, parentByChild)
   const query = normalizeFindQuery(search)
   if (!query) {

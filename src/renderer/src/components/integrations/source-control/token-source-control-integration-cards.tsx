@@ -1,4 +1,5 @@
-import { ExternalLink, GitPullRequestArrow } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
+import { AzureDevOpsIcon } from '../../icons/AzureDevOpsIcon'
 import { Button } from '@/components/ui/button'
 import {
   IntegrationCardDetails,
@@ -17,7 +18,7 @@ export function AzureDevOpsIntegrationCard(): React.JSX.Element {
 
   return (
     <IntegrationCardShell
-      icon={<GitPullRequestArrow className="size-5" />}
+      icon={<AzureDevOpsIcon className="size-5" />}
       name="Azure DevOps"
       description={
         configured

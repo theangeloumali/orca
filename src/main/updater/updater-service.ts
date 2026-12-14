@@ -1,6 +1,8 @@
 import type { BrowserWindow } from 'electron'
 import type {
+  InstallReadiness,
   LinuxPackageInstallInstructions,
+  QuitAndInstallAdmission,
   UpdateCheckOptions,
   UpdateStatus
 } from '../../shared/updater/update-status-types'
@@ -15,7 +17,8 @@ import type { ReleaseBuildListOptions } from './releases/updater-release-build-c
 import { UpdaterSetup, type UpdaterSetupOptions } from './lifecycle/updater-setup'
 import type { UpdateInstallMode } from './lifecycle/updater-state'
 import { OFFICIAL_UPDATES_DISABLED } from './fork-build-updates'
-import { createForkUpdater, startForkUpdateChecks } from './fork/create-fork-updater'
+import { createForkUpdater } from './fork/create-fork-updater'
+import { startForkUpdateChecks } from './fork/fork-update-checks'
 import { setDesktopReportUpdateStatus } from '../orca-profiles/cloud-auth/desktop-client-report'
 import { registerUpdaterService } from './updater-service-slot'
 
@@ -35,8 +38,12 @@ const forkUpdater = OFFICIAL_UPDATES_DISABLED
   : null
 
 if (forkUpdater) {
-  // Hoisted declarations; both already route to the fork updater.
-  updater.routeRemoteUpdatesToFork({ download: downloadUpdate, install: quitAndInstall })
+  // Hoisted declarations; each already routes to the fork updater.
+  updater.routeRemoteUpdatesToFork({
+    check: () => checkForUpdatesFromMenu(),
+    download: downloadUpdate,
+    install: quitAndInstall
+  })
 }
 
 registerUpdaterService({
@@ -103,6 +110,11 @@ export function checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
   updater.checkForUpdatesFromMenu(options)
 }
 
+/** Tells a pending fork swap that this build started cleanly; the main window's first load calls it. */
+export async function markForkBuildLaunched(): Promise<void> {
+  await forkUpdater?.markLaunched()
+}
+
 export function applyAutomaticUpdatesSetting(): void {
   updater.applyAutomaticUpdatesSetting()
 }
@@ -118,21 +130,35 @@ export function downloadUpdate(): void {
   updater.downloadUpdate()
 }
 
-export function quitAndInstall(): void {
+export function quitAndInstall(): QuitAndInstallAdmission {
   if (forkUpdater) {
     if (!forkUpdaterActive) {
-      updater.notifyQuitAndInstallAborted()
-      return
+      return { accepted: false, reason: 'unsupported-install' }
     }
-    // The window is waiting to restart; tell it when nothing started so it can recover.
+    // The fork install is asynchronous; a start failure reaches the waiting window as an abort event.
     void forkUpdater.install().then((started) => {
       if (!started) {
         updater.notifyQuitAndInstallAborted()
       }
     })
-    return
+    return { accepted: true }
   }
-  updater.quitAndInstall('manual')
+  return updater.quitAndInstall('manual')
+}
+
+export function getInstallReadiness(expectedVersion?: string): InstallReadiness {
+  if (forkUpdater) {
+    if (!forkUpdaterActive) {
+      return { ok: false, reason: 'unsupported-install' }
+    }
+    // The native updater never downloads here; the fork publishes its own downloaded status.
+    const status = updater.getUpdateStatus()
+    return status.state === 'downloaded' &&
+      (expectedVersion === undefined || status.version === expectedVersion)
+      ? { ok: true }
+      : { ok: false, reason: 'version-mismatch' }
+  }
+  return updater.getInstallReadiness(expectedVersion)
 }
 
 export function snoozeRequiredUpdate(): Promise<void> {
@@ -182,6 +208,6 @@ export function setupAutoUpdater(
   if (forkUpdater && mainWindow) {
     forkUpdaterActive = true
     automaticDownloads = opts?.getAutomaticUpdates ?? (() => true)
-    startForkUpdateChecks(forkUpdater)
+    startForkUpdateChecks(forkUpdater, () => opts?.getAutomaticUpdateMode?.() !== 'off')
   }
 }

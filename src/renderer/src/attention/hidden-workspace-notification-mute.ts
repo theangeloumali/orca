@@ -29,7 +29,7 @@ export function isWorkspaceNotificationMutedBySidebarFilters(
     state.settings?.notifications?.notifyHiddenWorkspaces !== false ||
     !state.persistedUIReady ||
     !state.workspaceSessionReady ||
-    !sidebarHasActiveFilters(state)
+    !sidebarHasActiveFilters(state, { ignorePoppedOut: true })
   ) {
     return false
   }
@@ -43,6 +43,8 @@ export function isWorkspaceNotificationMutedBySidebarFilters(
     // Typing a find is a lookup, not a mute; and an arriving event is what Needs you surfaces, even before its status lands.
     findQuery: '',
     showOnlyNeedsYou: false,
+    // A popped-out marker is a view choice, never a mute.
+    hidePoppedOutWorkspaces: false,
     worktreeNeedsYou: undefined
   }
   const scope = parseWorkspaceKey(workspaceId)

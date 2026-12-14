@@ -149,6 +149,7 @@ export function getDefaultUIState(): PersistedUIState {
     hideCliCreatedWorkspaces: false,
     hideDetachedHeadWorkspaces: false,
     hideWorkspacesFromOtherDevices: false,
+    hidePoppedOutWorkspaces: false,
     alwaysShowDefaultBranchWorkspace: true,
     showOnlyRunningTerminals: false,
     showOnlyNeedsYou: false,

@@ -22,6 +22,9 @@ export function getRenderRowKey(row: RenderRow): string {
   if (row.type === 'folder-workspace' || row.type === 'client-grouping-hint') {
     return row.key
   }
+  if (row.type === 'project-window-marker') {
+    return row.key
+  }
   return `wt:${row.rowKey}`
 }
 

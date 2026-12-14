@@ -1,4 +1,5 @@
 import React from 'react'
+import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -20,7 +21,7 @@ export function HostColorDialog({
   currentColor
 }: HostColorDialogProps): React.JSX.Element {
   const t = useTranslate()
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
 
   const save = (color: string): void => {
     const settings = useAppStore.getState().settings

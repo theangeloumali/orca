@@ -11,13 +11,28 @@ import {
 } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
 import { hasServeUpdateSupervisor } from '../serve-update-handoff'
 import { hasAppImagePathEnvironment } from '../linux-package/appimage-runtime-identity'
-import { getLinuxPackageType } from '../linux-package/linux-update-package-type'
+import {
+  getLinuxPackageType,
+  type LinuxPackageType
+} from '../linux-package/linux-update-package-type'
 import { UpdaterNudge } from '../nudges/updater-nudge'
 import type { UpdateInstallMode, UpdateInstallTrigger } from './updater-state'
 
 export abstract class UpdaterRemoteStatus extends UpdaterNudge {
   protected getUpdateStatus(): UpdateStatus {
     return this.currentStatus
+  }
+
+  /** The package marker, or null when this process can't install updates itself
+   * (distro package, unknown marker, or an unsupervised serve). */
+  protected selfInstallablePackageType(): LinuxPackageType | null {
+    const linuxPackageType = getLinuxPackageType()
+    return this.updateInstallMode === 'unsupported-headless-serve' ||
+      linuxPackageType === 'deb' ||
+      linuxPackageType === 'rpm' ||
+      linuxPackageType === 'unusable'
+      ? null
+      : linuxPackageType
   }
 
   protected getRemoteServerUpdateSupport(): RemoteServerUpdateSupport {
@@ -35,12 +50,9 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
         reason: 'updater-unavailable'
       }
     }
-    const linuxPackageType = getLinuxPackageType()
+    const linuxPackageType = this.selfInstallablePackageType()
     if (
-      this.updateInstallMode === 'unsupported-headless-serve' ||
-      linuxPackageType === 'deb' ||
-      linuxPackageType === 'rpm' ||
-      linuxPackageType === 'unusable' ||
+      linuxPackageType === null ||
       // Without $APPIMAGE (e.g. a distro package of the extracted tree) the native updater is
       // inactive: its checks resolve with no result, which clients would read as "up to date".
       (process.platform === 'linux' &&
@@ -78,7 +90,7 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
   ): RemoteServerUpdaterSnapshot {
     this.assertRemoteServerUpdateAvailable()
     this.assertRemoteUpdaterIdle()
-    this.checkForUpdatesFromMenu(options)
+    this.startRemoteCheck(options)
     const snapshot = this.getRemoteServerUpdaterSnapshot(runtimeId)
     const targetTag = options?.targetTag?.trim()
     return targetTag ? { ...snapshot, pinnedVersion: normalizeTagToVersion(targetTag) } : snapshot
@@ -118,6 +130,11 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
     // No local window asked, so main must back up editors and save state before the restart.
     this.startRemoteInstall()
     return result
+  }
+
+  /** Starts a paired client's check; fork builds route it to their own updater. */
+  protected startRemoteCheck(options?: UpdateCheckOptions): void {
+    this.checkForUpdatesFromMenu(options)
   }
 
   /** Starts a paired client's download; fork builds route it to their own updater. */

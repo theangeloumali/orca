@@ -83,9 +83,9 @@ vi.mock('../fork/create-fork-updater', () => ({
   createForkUpdater: (args: { publish: (status: UpdateStatus) => void }) => {
     forkPublish.current = args.publish
     return forkUpdater
-  },
-  startForkUpdateChecks: vi.fn()
+  }
 }))
+vi.mock('../fork/fork-update-checks', () => ({ startForkUpdateChecks: vi.fn() }))
 vi.mock('../../orca-profiles/cloud-auth/desktop-client-report', () => ({
   setDesktopReportUpdateStatus: vi.fn()
 }))
@@ -197,6 +197,24 @@ describe('paired-client updates on a fork build', () => {
     vi.useRealTimers()
   })
 
+  it("checks for a paired client's update through the fork updater", async () => {
+    forkPublish.current({ state: 'available', version: '1.1.0', changelog: null })
+    updaterService.checkForRemoteServerUpdate('runtime-1')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(forkUpdater.check).toHaveBeenCalledWith(true)
+    expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled()
+    expect(updaterService.getUpdateStatus()).toMatchObject({ state: 'available', version: '1.1.0' })
+  })
+
+  it("leaves a paired client's pinned-version check to the official path, which the fork cannot serve", async () => {
+    updaterService.checkForRemoteServerUpdate('runtime-1', {
+      targetTag: 'v1.0.5',
+      channel: 'stable'
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(forkUpdater.check).not.toHaveBeenCalled()
+  })
+
   it("downloads a paired client's update through the fork updater", async () => {
     forkPublish.current({ state: 'available', version: '1.1.0', changelog: null })
     updaterService.downloadRemoteServerUpdate('runtime-1')
@@ -212,5 +230,29 @@ describe('paired-client updates on a fork build', () => {
     expect(result).toMatchObject({ accepted: true, targetVersion: '1.1.0' })
     expect(forkUpdater.install).toHaveBeenCalledOnce()
     expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+  })
+})
+
+// The official updater never downloads on a fork build, so readiness reads the fork's published status.
+describe('install readiness on a fork build', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    updaterService.setupAutoUpdater(new BrowserWindow(), { getLastUpdateCheckAt: Date.now })
+  })
+
+  it('is ready once the fork updater has downloaded the expected version', () => {
+    forkPublish.current({ state: 'downloaded', version: '1.1.0' })
+    expect(updaterService.getInstallReadiness('1.1.0')).toEqual({ ok: true })
+    expect(updaterService.getInstallReadiness()).toEqual({ ok: true })
+  })
+
+  it('refuses another version, or nothing downloaded yet', () => {
+    forkPublish.current({ state: 'downloaded', version: '1.1.0' })
+    expect(updaterService.getInstallReadiness('1.2.0')).toEqual({
+      ok: false,
+      reason: 'version-mismatch'
+    })
+    forkPublish.current({ state: 'available', version: '1.1.0', changelog: null })
+    expect(updaterService.getInstallReadiness()).toEqual({ ok: false, reason: 'version-mismatch' })
   })
 })

@@ -19,7 +19,6 @@ import {
   MAC_DAEMON_COPY_PREFIX
 } from '../executable-host/macos/macos-daemon-bundle'
 import { enumerateDirectoryOnce } from '../permissions/directory-enumeration-probe'
-import { healTerminalServiceOnFolderDenial } from '../heal/heal-on-folder-denial'
 import type { ParsedDaemonPid } from '../endpoint/identity/daemon-pid-file-parse'
 import type { MacDaemonTccAttributionHealth } from '../permissions/daemon-tcc-attribution'
 import type { DaemonEndpointIdentity } from '../protocol/daemon-hello-protocol'
@@ -33,6 +32,14 @@ import {
   releaseTccDenialCapture,
   runTccDenialCapture
 } from '../permissions/tcc-denial-capture'
+
+type FolderDenialHealer = (cwd: string, denyingDaemonPid: number | undefined) => Promise<unknown>
+let folderDenialHealer: FolderDenialHealer | null = null
+
+/** Daemon init installs the heal; importing it here would cycle through the daemon restart path. */
+export function installFolderDenialHealer(next: FolderDenialHealer): void {
+  folderDenialHealer = next
+}
 
 export type DaemonAdoptionOrigin = Pick<
   EventProps<'daemon_pty_cwd_denied'>,
@@ -195,11 +202,9 @@ export async function reportDaemonPtyCwdVerdict(args: {
     }
     // Show the notice before waiting for the codesign probe.
     recordDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
-    void healTerminalServiceOnFolderDenial(cwd, args.daemonIdentity?.pid).catch(
-      (error: unknown) => {
-        console.warn('[daemon] terminal service heal after folder denial failed', error)
-      }
-    )
+    void folderDenialHealer?.(cwd, args.daemonIdentity?.pid).catch((error: unknown) => {
+      console.warn('[daemon] terminal service heal after folder denial failed', error)
+    })
     if (capture) {
       void runTccDenialCapture(capture)
     }

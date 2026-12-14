@@ -331,6 +331,16 @@ describe('stored Gitea auth resolution', () => {
     })
   })
 
+  it("keeps an explicit HTTP remote's own API path when the saved server matches", async () => {
+    await connectStored()
+    expect(
+      await resolveGiteaRequestForRepo(repoFor('https://git.example.test/git/angelo/orca.git'))
+    ).toEqual({
+      baseUrl: 'https://git.example.test/git/api/v1',
+      auth: { apiBaseUrl: API_BASE_URL, token: FAKE_TOKEN }
+    })
+  })
+
   it('sends no token to a repo on another host', async () => {
     await connectStored()
     expect(

@@ -1,5 +1,6 @@
 import type { RuntimeTerminalCreate } from '../../shared/terminal/runtime/runtime-terminal-create-contract'
 import { readReachableCliStatus } from '../runtime/status/reachable-cli-status'
+import { readCallerPaneKey } from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import type {
   RuntimeTerminalFocus,
   RuntimeTerminalListResult,
@@ -81,7 +82,7 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
         includeVisualLayouts: !json || flags.has('include-visual-layouts')
       }
     )
-    await annotateOmittedHostScope(result.result)
+    await annotateOmittedHostScope(result.result, client.environmentSelector)
     printResult(result, json, formatTerminalList)
   },
   'terminal show': async ({ flags, client, cwd, json }) => {
@@ -200,6 +201,8 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
         )
       }
     }
+    // The pane key, not ORCA_TAB_ID: a pane dragged to another tab keeps only its leaf id.
+    const callerPaneKey = readCallerPaneKey(process.env)
     const result = await client.call<{ terminal: RuntimeTerminalCreate }>(
       'terminal.create',
       {
@@ -209,6 +212,7 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
         title: getOptionalStringFlag(flags, 'title'),
         focus,
         ...(focus ? { presentation: 'focused' } : {}),
+        ...(callerPaneKey ? { callerPaneKey } : {}),
         ...(flags.has('keep-open') ? { keepOpen: true } : {}),
         // Compat: hosts before v1.4.211 (#22384) need renderer startup replies; remove once unsupported.
         ...(useRendererBackedInteractiveTerminal ? { rendererBacked: true, activate: focus } : {})

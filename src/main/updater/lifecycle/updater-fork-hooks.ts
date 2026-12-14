@@ -1,17 +1,28 @@
-import type { UpdateStatus } from '../../../shared/updater/update-status-types'
+import type { UpdateCheckOptions, UpdateStatus } from '../../../shared/updater/update-status-types'
 import { UpdaterDownloadInstall } from './updater-download-install'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
 
-type ForkRemoteUpdateRoutes = { download: () => void; install: () => void }
+type ForkRemoteUpdateRoutes = { check: () => void; download: () => void; install: () => void }
 
 // The seams the fork's own updater (../fork) drives; kept out of updater-setup.ts so upstream syncs merge cleanly.
 export abstract class UpdaterForkHooks extends UpdaterDownloadInstall {
   protected windowsInstallDirectory: string | undefined
   private forkRemoteUpdateRoutes: ForkRemoteUpdateRoutes | undefined
 
-  /** Sends paired clients' download and install requests to the fork updater. */
+  /** Sends paired clients' check, download and install requests to the fork updater. */
   routeRemoteUpdatesToFork(routes: ForkRemoteUpdateRoutes): void {
     this.forkRemoteUpdateRoutes = routes
+  }
+
+  protected override startRemoteCheck(options?: UpdateCheckOptions): void {
+    // The fork only offers its latest release; pinned and local-build checks keep the official answer.
+    const latestOnly =
+      !options?.targetTag && !options?.localBuild && !options?.includePerfPrerelease
+    if (this.forkRemoteUpdateRoutes && latestOnly) {
+      this.forkRemoteUpdateRoutes.check()
+      return
+    }
+    super.startRemoteCheck(options)
   }
 
   protected override startRemoteDownload(): void {

@@ -25,11 +25,14 @@ import { setTrayAttention } from '../../tray/system-tray'
 import { createSystemTrayDeferred } from './main-window-actions'
 import { showRendererRecoveryPrompt } from './main-window-renderer-recovery-prompt'
 import { attachMainWindowCoreServices } from './main-window-core-services'
-import {
-  clearMainWindowAgentStatusListeners,
-  installMainWindowAgentStatusListeners
-} from './main-window-agent-status'
+import { installMainWindowAgentStatusListeners } from './main-window-agent-status'
 import { mainProcessState as state } from '../main-process-state'
+import {
+  hasFullTrustWindow,
+  isFullTrustWindowSender,
+  mainWindow
+} from '../../window/app-window-registry'
+import { abortMainProcessQuit } from '../quit/main-process-quit'
 import {
   clearExpectedRendererReload,
   markExpectedRendererReload,
@@ -57,6 +60,7 @@ import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND } from '../../../shared/backend/desk
 import type { MainWindowOpenOptions } from '../../window/main-window/main-window-contracts'
 import { argvRequestsBackgroundOpen } from '../../../shared/app-lifecycle/launch/background-open-argv'
 import { markOrcaDevLaunchedOnWindowLoad } from '../dev-app/orca-dev-app-launch-marker'
+import { markForkLaunchedOnWindowLoad } from '../../updater/fork/fork-launch-marker'
 
 const TRAY_CREATE_FALLBACK_MS = 12_000
 const AGENT_STATE_CRASH_BREADCRUMB_MIN_INTERVAL_MS = 30_000
@@ -112,9 +116,10 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
   }
   const window = createMainWindow(state.nativeSettings, {
     getIsQuitting: () => state.isQuitting,
-    onQuitAborted: () => {
-      state.isQuitting = false
-      clearExpectedRendererReload()
+    onQuitAborted: abortMainProcessQuit,
+    onSessionEnd: () => {
+      state.core.runtime?.windowOwnership.freezeForQuit()
+      state.store?.markQuitPending()
     },
     onRendererProcessGone: (details, webContentsId, liveness) => {
       recordProcessGoneCrash(
@@ -167,7 +172,7 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
     getFloatingWorkspaceShortcutsActive: () =>
       keybindings?.committedFloatingWorkspaceShortcutsActive() ?? false,
     onBeforeReload: ({ ignoreCache, webContentsId }) => {
-      if (state.mainWindow?.webContents.id === webContentsId) {
+      if (isFullTrustWindowSender({ id: webContentsId, isDestroyed: () => false })) {
         markExpectedRendererReload(webContentsId)
       }
       recordCrashBreadcrumb('manual_reload_requested', { ignoreCache })
@@ -215,17 +220,19 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
   }
   window.webContents.on('did-finish-load', onFirstWindowLoad)
   markOrcaDevLaunchedOnWindowLoad(window.webContents)
-  state.mainWindow = window
+  markForkLaunchedOnWindowLoad(window.webContents)
   state.hasOpenedMainWindow = true
   window.on('closed', () => {
-    if (state.mainWindow === window) {
-      state.mainWindow = null
+    // The registry already dropped this window; a replacement may have registered since.
+    if (!mainWindow()) {
       if (state.isServeMode) {
         applyBackgroundActivationPolicy({ serveWithoutDesktopWindow: true, warn: console.warn })
       }
     }
     clearExpectedRendererReload(rendererWebContentsId)
-    clearMainWindowAgentStatusListeners()
+    if (!hasFullTrustWindow()) {
+      stopSyntheticTitleSpinnerTimer()
+    }
   })
   const hostInitialization = Promise.withResolvers<void>()
   if (!backendOwned) {
@@ -236,7 +243,7 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
         recordRendererReload: (ignoreCache) =>
           recordCrashBreadcrumb('renderer_reload_requested', { ignoreCache })
       })
-      if (window.isDestroyed() || state.mainWindow !== window || state.isQuitting) {
+      if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
         throw new Error('Main window closed while preparing services')
       }
     } catch (error) {
@@ -270,7 +277,6 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
   window.on('show', () => setTrayAttention(false))
   window.on('restore', () => setTrayAttention(false))
   installMainWindowAgentStatusListeners({
-    window,
     onRecordAgentState: (agentType, status) =>
       recordCoalescedCrashBreadcrumb({
         name: 'agent_state_changed',

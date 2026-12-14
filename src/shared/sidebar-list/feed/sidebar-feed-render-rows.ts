@@ -1,11 +1,18 @@
 import { mayDrawHostSections } from '../hosts/host-filtering'
 import { deferHostSectionCollapse, scopeHostSectionCollapse } from '../hosts/host-section-collapse'
 import { addHostSectionRows } from '../hosts/host-section-rows'
-import type { SidebarFeedPlan, SidebarFeedRows, SidebarFeedView } from './sidebar-feed-rows'
+import {
+  filterCollapsedGroupsForProjectWindow,
+  filterRowsForProjectWindow
+} from '../project-window-scope'
+import type { SidebarFeedPlan, SidebarFeedRows, SidebarFeedView } from './plan-sidebar-feed-rows'
 
 /** The planned rows under `collapsedGroups`, wrapped in host sections. */
 export function renderSidebarFeedRows(
-  planned: Pick<SidebarFeedPlan, 'plan' | 'orderedHostOptions' | 'hostScoped'>,
+  planned: Pick<
+    SidebarFeedPlan,
+    'plan' | 'orderedHostOptions' | 'hostScoped' | 'projectWindowScope'
+  >,
   view: Pick<
     SidebarFeedView,
     | 'workspaceHostScope'
@@ -17,6 +24,14 @@ export function renderSidebarFeedRows(
   collapsedGroups: ReadonlySet<string>,
   forceCollapseHosts = false
 ): Pick<SidebarFeedRows, 'rows' | 'sectionRows'> {
+  if (planned.projectWindowScope) {
+    const collapsed = filterCollapsedGroupsForProjectWindow(collapsedGroups)
+    const rows = filterRowsForProjectWindow(
+      planned.plan.render(collapsed),
+      planned.projectWindowScope
+    )
+    return { rows, sectionRows: rows }
+  }
   const collapsed = new Set(collapsedGroups)
   const sectionsMayDraw = mayDrawHostSections({ ...view, hostOptions: planned.orderedHostOptions })
   const rows = planned.plan.render(

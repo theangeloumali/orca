@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
+import { appStoreActions } from '@/store/actions'
 import { toast } from 'sonner'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -46,7 +47,7 @@ function buildPlans(
 export function ClientGroupingSheet(): React.JSX.Element {
   const t = useTranslate()
   const open = useAppStore((state) => state.clientGroupingSheetOpen)
-  const setOpen = useAppStore((state) => state.setClientGroupingSheetOpen)
+  const setOpen = appStoreActions.setClientGroupingSheetOpen
   const liveSections = useClientSuggestions()
   // Why a snapshot: each applied move regroups a project, which would drop it from live suggestions.
   const [sections, setSections] = useState(liveSections)

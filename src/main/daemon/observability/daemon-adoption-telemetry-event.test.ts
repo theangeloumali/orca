@@ -17,16 +17,14 @@ vi.mock('../permissions/tcc-denial-capture', () => ({
 vi.mock('../endpoint/identity/daemon-endpoint-incarnation', () => ({
   readDaemonPidRecordAsync: vi.fn(async () => null)
 }))
-vi.mock('../heal/heal-on-folder-denial', () => ({
-  healTerminalServiceOnFolderDenial: vi.fn(async () => ({
-    status: 'skipped',
-    reason: 'fresh_service_also_denied'
-  }))
-}))
 
 import { recordDaemonFolderAccessMismatch } from '../permissions/daemon-folder-access-mismatch'
-import { healTerminalServiceOnFolderDenial } from '../heal/heal-on-folder-denial'
-import { reportDaemonPtyCwdVerdict } from './daemon-adoption-telemetry-event'
+import {
+  installFolderDenialHealer,
+  reportDaemonPtyCwdVerdict
+} from './daemon-adoption-telemetry-event'
+
+const healTerminalServiceOnFolderDenial = vi.fn(async () => ({ status: 'skipped' }))
 
 const DENIED_CWD = '/tmp/orca-heal-denied'
 const realPlatform = process.platform
@@ -34,6 +32,7 @@ const realPlatform = process.platform
 describe('reportDaemonPtyCwdVerdict folder-denial heal', () => {
   beforeEach(() => {
     Object.defineProperty(process, 'platform', { value: 'darwin' })
+    installFolderDenialHealer(healTerminalServiceOnFolderDenial)
   })
   afterEach(() => {
     Object.defineProperty(process, 'platform', { value: realPlatform })
