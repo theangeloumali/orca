@@ -84,19 +84,19 @@ export type RebootContinueFacts = {
   resumeWorkOnRestart: boolean
   /** An orchestration worker's own restart resume already continues this pane. */
   heldByWorkerResume: boolean
-  /** When the boot that just ended began: an older record belongs to an earlier boot. */
-  previousBootStartedAtMs: number
-  /** A record written since this launch began is this launch's own resume, already continued once. */
-  rebootLaunchedAtMs: number
+  /** An older record belongs to an earlier boot or service run. */
+  windowStartedAtMs: number
+  /** A record written since the window ended is its own resume, already continued once. */
+  windowEndedAtMs: number
 }
 
-/** Only a local agent the boot that ended cut mid-turn, on a host that resumes work, and that nobody else continues. */
+/** Only a local agent the window's restart cut mid-turn, on a host that resumes work, and that nobody else continues. */
 export function wantsRebootContinue({
   record,
   resumeWorkOnRestart,
   heldByWorkerResume,
-  previousBootStartedAtMs,
-  rebootLaunchedAtMs
+  windowStartedAtMs,
+  windowEndedAtMs
 }: RebootContinueFacts): boolean {
   return (
     resumeWorkOnRestart &&
@@ -106,7 +106,7 @@ export function wantsRebootContinue({
     mainAgentState(record) === 'working' &&
     !record.connectionId &&
     isSavedAgentOrigin(record.origin) &&
-    record.updatedAt >= previousBootStartedAtMs &&
-    record.updatedAt < rebootLaunchedAtMs
+    record.updatedAt >= windowStartedAtMs &&
+    record.updatedAt < windowEndedAtMs
   )
 }

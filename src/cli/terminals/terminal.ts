@@ -52,6 +52,7 @@ import {
 import { getTerminalHandle } from './terminal-selector'
 import { revealPairedTerminalOnLocalDesktop } from './paired-terminal-desktop-reveal'
 import { terminalCloseHandler } from './terminal-close'
+import { terminalHealHandler } from './terminal-heal'
 import { terminalSendHandler } from './terminal-send'
 
 // Long terminal waits must outlive the ordinary transport timeout.
@@ -218,6 +219,7 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
   },
   'terminal switch': terminalFocusHandler,
   'terminal close': terminalCloseHandler,
+  'terminal heal': terminalHealHandler,
   'terminal split': async ({ flags, client, cwd, json }) => {
     const directionFlag = getOptionalStringFlag(flags, 'direction')
     if (

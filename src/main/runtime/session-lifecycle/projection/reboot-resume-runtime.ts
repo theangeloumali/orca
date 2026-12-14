@@ -1,12 +1,22 @@
-import { getRebootLaunch } from '../../../daemon/providers/lifecycle/fresh-daemon-launch'
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
+import { healStaleTerminalServiceAfterStartup } from '../../../daemon/heal/terminal-service-heal'
+import {
+  getAgentResumeWindow,
+  onAgentResumeWindowOpened,
+  type AgentResumeWindow
+} from '../../agent-resume/agent-resume-window'
 import { OrcaRuntimeWithRestoredPaneStart } from './restored-pane-materialize'
 import { markResumedRecordLive } from './sleep-record-pane-claim'
-import { runRebootResumeSweep, waitUntilWindowReady } from './reboot-resume-sweep'
+import {
+  createPerWindowSweeps,
+  runRebootResumeSweep,
+  waitUntilWindowReady
+} from './reboot-resume-sweep'
 import { rebootResumePanes } from './slept-workspace-wake'
 
 export abstract class OrcaRuntimeWithRebootResume extends OrcaRuntimeWithRestoredPaneStart {
-  private rebootResumeSweep: Promise<void> | null = null
+  private readonly sweepWindow = createPerWindowSweeps((window) => this.runWindowSweep(window))
+  private stopWatchingWindows: (() => void) | null = null
 
   /** A pane just resumed its saved record: stamp it as live in this boot, so a later reboot resumes it again. */
   markResumedPaneLive(record: SleepingAgentSessionRecord): Promise<void> {
@@ -24,27 +34,38 @@ export abstract class OrcaRuntimeWithRebootResume extends OrcaRuntimeWithRestore
   // Restored terminals are placed once this report's synchronous part has run: the sweep starts after it.
   override reportWorkerStopsAcrossRestartOnce(): Promise<void> {
     const report = super.reportWorkerStopsAcrossRestartOnce()
-    void this.resumeRebootedAgentPanes()
+    // A window opened from here on (a heal) sweeps at once; the one already open is swept below.
+    this.stopWatchingWindows ??= onAgentResumeWindowOpened((window) => {
+      void this.sweepWindow(window)
+    })
+    // Every platform, before the sweep can throw: other heals wait up to 30 s for this check.
+    void healStaleTerminalServiceAfterStartup().then(
+      (result) => console.info('[terminal-heal] startup check', result),
+      (error: unknown) => console.warn('[terminal-heal] the startup check failed', error)
+    )
+    void this.resumeCutOffAgentPanes()
     return report
   }
 
-  /** Once per launch: after a reboot, resumes the agents it ended in place, shown or not. Never rejects. */
-  resumeRebootedAgentPanes(): Promise<void> {
-    const rebootLaunch = getRebootLaunch()
-    this.rebootResumeSweep ??= runRebootResumeSweep(
-      rebootLaunch
-        ? rebootResumePanes(
-            this.readLocalSleepingAgentSessions(),
-            (paneKey, worktreeId) => this.mainHoldsSleptPane(worktreeId, paneKey),
-            Date.now(),
-            rebootLaunch.previousBootStartedAtMs
-          )
-        : [],
+  /** Once per window: resumes the agents its restart cut off, in place, shown or not. Never rejects. */
+  resumeCutOffAgentPanes(): Promise<void> {
+    const window = getAgentResumeWindow()
+    return window ? this.sweepWindow(window) : Promise.resolve()
+  }
+
+  private runWindowSweep(window: AgentResumeWindow): Promise<void> {
+    return runRebootResumeSweep(
+      rebootResumePanes(
+        this.readLocalSleepingAgentSessions(),
+        (paneKey, worktreeId) => this.mainHoldsSleptPane(worktreeId, paneKey),
+        Date.now(),
+        window
+      ),
       {
         startInMain: (pane) => this.ensureRestoredPaneStarted(pane, { automatic: true }),
         wakeInWindow: async (worktreeId, paneKey) =>
           (await this.notifier?.resumeSleepingAgents?.(worktreeId, paneKey, {
-            reason: 'reboot'
+            reason: window.reason
           })) === true,
         whenWindowReady: () =>
           waitUntilWindowReady(
@@ -61,8 +82,7 @@ export abstract class OrcaRuntimeWithRebootResume extends OrcaRuntimeWithRestore
           )
       }
     ).catch((error: unknown) => {
-      console.warn('[reboot-resume] resuming rebooted agents failed', error)
+      console.warn('[reboot-resume] resuming cut-off agents failed', error)
     })
-    return this.rebootResumeSweep
   }
 }

@@ -3,6 +3,7 @@ import net from 'node:net'
 import os from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ensureDaemonSocketDir } from '../endpoint/publication/daemon-socket-endpoint-path'
 import { getDaemonSocketPath, getDaemonTokenPath } from '../launch/daemon-spawner'
 import {
   PREVIOUS_DAEMON_PROTOCOL_VERSIONS,
@@ -127,6 +128,8 @@ async function startFakeRelayServer(
       }
     })
   })
+  // A long macOS temp path moves the socket under /tmp, which the real daemon creates first.
+  ensureDaemonSocketDir(socketPath)
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
     server.listen(socketPath, () => resolve())

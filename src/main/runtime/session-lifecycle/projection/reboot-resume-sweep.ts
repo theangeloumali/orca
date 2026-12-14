@@ -1,6 +1,7 @@
-// Wakes the agents a reboot ended, a few at a time: main starts the panes it holds, the window the rest
-// (main too, when no window takes them).
+// Wakes the agents a resume window cut off, a few at a time: main starts the panes it holds, the window
+// the rest (main too, when no window takes them).
 import { forEachWithConcurrency } from '../../../../shared/concurrency/map-with-concurrency'
+import type { AgentResumeWindow } from '../../agent-resume/agent-resume-window'
 import type { RestoredPane } from '../../terminal/recovery/restored-pane-start'
 import type { RebootResumePane } from './slept-workspace-wake'
 
@@ -13,6 +14,21 @@ export type RebootResumeSweepDeps = {
   wakeInWindow: (worktreeId: string, paneKey: string) => Promise<boolean>
   /** Resolves once the window can take a wake; rejects if it never will, and main starts those panes. */
   whenWindowReady: () => Promise<void>
+}
+
+/** Runs `sweep` once per window; a repeat call for the same window gets the sweep already running. */
+export function createPerWindowSweeps(
+  sweep: (window: AgentResumeWindow) => Promise<void>
+): (window: AgentResumeWindow) => Promise<void> {
+  const sweepsByWindowId = new Map<string, Promise<void>>()
+  return (window) => {
+    let running = sweepsByWindowId.get(window.id)
+    if (!running) {
+      running = sweep(window)
+      sweepsByWindowId.set(window.id, running)
+    }
+    return running
+  }
 }
 
 /** Resolves when `isReady` holds after a graph sync; rejects after a minute. */

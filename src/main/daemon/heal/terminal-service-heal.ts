@@ -1,0 +1,227 @@
+import { readDaemonPidRecordAsync } from '../endpoint/identity/daemon-endpoint-incarnation'
+import type { ParsedDaemonPid } from '../endpoint/identity/daemon-pid-file-parse'
+import { restartDaemon } from '../providers/lifecycle/daemon-provider-restart'
+import {
+  getDaemonEndpointFacts,
+  getDaemonProvider,
+  getProviderRelayHostClient
+} from '../providers/lifecycle/daemon-provider-state'
+import { openAgentResumeWindow } from '../../runtime/agent-resume/agent-resume-window'
+import { isDaemonOlderThanBundleInstall } from './bundle-install-staleness'
+import { runHealRestart } from './heal-restart-in-flight'
+import { chatsMayBeWorking, createHealChatWait, type HealChatWaitDeps } from './heal-chat-wait'
+import { listProviderRelayInstance } from '../../provider-relay/provider-relay-instance-listing'
+
+export type TerminalServiceHealReason =
+  | 'stale_after_update'
+  | 'folder_access_denied'
+  | 'remote_request'
+
+export type TerminalServiceHealSkipReason =
+  | 'not_macos'
+  | 'not_stale'
+  | 'fresh_service_also_denied'
+  | 'rate_limited'
+  | 'in_flight'
+  | 'no_service'
+  | 'service_replaced'
+  | 'chats_working'
+
+export type TerminalServiceHealResult =
+  | { status: 'healed'; restartedTerminals: number }
+  | { status: 'skipped'; reason: TerminalServiceHealSkipReason }
+
+/** expectedDaemonPid: heal only if that daemon is still the current one. */
+export type TerminalServiceHealRequest = { expectedDaemonPid?: number }
+
+type DaemonRecord = Pick<ParsedDaemonPid, 'pid' | 'startedAtMs'>
+
+export type TerminalServiceHealDeps = {
+  platform: NodeJS.Platform
+  now: () => number
+  hasLocalDaemon: () => boolean
+  readDaemonRecord: () => Promise<DaemonRecord | null>
+  isOlderThanBundleInstall: (daemonStartedAtMs: number | null) => Promise<boolean>
+  restart: (expectedDaemonPid: number) => Promise<{ killedCount: number }>
+  openResumeWindow: typeof openAgentResumeWindow
+} & HealChatWaitDeps
+
+const AUTOMATIC_HEAL_INTERVAL_MS = 10 * 60_000
+// A retried or looping remote call must not also wipe the replacement service's terminals.
+const REMOTE_HEAL_COOLDOWN_MS = 60_000
+// A startup that never reaches its check must not hang remote and folder heals forever.
+const STARTUP_GATE_TIMEOUT_MS = 30_000
+
+const REAL_DEPS: TerminalServiceHealDeps = {
+  platform: process.platform,
+  now: Date.now,
+  hasLocalDaemon: () => getDaemonProvider() !== null,
+  readDaemonRecord: () => readDaemonPidRecordAsync(getDaemonEndpointFacts()?.pidPath ?? null),
+  isOlderThanBundleInstall: (daemonStartedAtMs) =>
+    isDaemonOlderThanBundleInstall(daemonStartedAtMs),
+  // The expected pid makes restartDaemon refuse to replace a daemon this heal did not inspect.
+  restart: (expectedDaemonPid) => restartDaemon({ expectedDaemonPid }),
+  openResumeWindow: openAgentResumeWindow,
+  sleep: (ms) =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms).unref()
+    }),
+  chatsWorking: async () => {
+    const client = getProviderRelayHostClient()
+    const instance = client?.getDaemonIdentity()?.launchNonce
+    if (!client || !instance) {
+      return false
+    }
+    const [relays, registry] = await Promise.all([
+      // Read only: a heal's look must not end relays this build cannot reattach.
+      listProviderRelayInstance(client, instance, true, true),
+      import('../../native-chat/agent-session-wire/host/structured-agent-session-registry')
+    ])
+    const reads = registry.getStructuredAgentSessionHost()?.reads
+    return chatsMayBeWorking(
+      relays ? [...relays.values()] : null,
+      (await reads?.relayedAgentWorking()) === true
+    )
+  }
+}
+
+function skipped(reason: TerminalServiceHealSkipReason): TerminalServiceHealResult {
+  return { status: 'skipped', reason }
+}
+
+export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL_DEPS) {
+  const healedDaemonPids = new Set<number>()
+  let lastAutomaticAttemptAtMs: number | null = null
+  let lastAttemptAtMs: number | null = null
+  let healInFlight = false
+  let startupCheck: Promise<TerminalServiceHealResult> | null = null
+  let startupGateOpen = false
+  const chatWait = createHealChatWait(deps)
+  let openStartupGate = (): void => {}
+  // Later heals wait for the startup check so one stale service is not restarted twice.
+  const startupGate = new Promise<void>((resolve) => {
+    openStartupGate = () => {
+      startupGateOpen = true
+      resolve()
+    }
+  })
+
+  /** Why a heal for this reason could not run now, judged without reading the pid record. */
+  function healBlockedReason(
+    reason: TerminalServiceHealReason
+  ): TerminalServiceHealSkipReason | null {
+    const sinceLast = (at: number | null) => (at === null ? Infinity : deps.now() - at)
+    if (deps.platform !== 'darwin') {
+      return 'not_macos'
+    }
+    if (healInFlight) {
+      return 'in_flight'
+    }
+    if (!deps.hasLocalDaemon()) {
+      return 'no_service'
+    }
+    const limited =
+      reason === 'remote_request'
+        ? sinceLast(lastAttemptAtMs) < REMOTE_HEAL_COOLDOWN_MS
+        : sinceLast(lastAutomaticAttemptAtMs) < AUTOMATIC_HEAL_INTERVAL_MS
+    return limited ? 'rate_limited' : null
+  }
+
+  async function heal(
+    reason: TerminalServiceHealReason,
+    request: TerminalServiceHealRequest & { record?: DaemonRecord } = {}
+  ): Promise<TerminalServiceHealResult> {
+    if (deps.platform !== 'darwin') {
+      return skipped('not_macos')
+    }
+    if (reason !== 'stale_after_update' && !startupGateOpen) {
+      await Promise.race([startupGate, deps.sleep(STARTUP_GATE_TIMEOUT_MS)])
+    }
+    const blocked = healBlockedReason(reason)
+    if (blocked) {
+      return skipped(blocked)
+    }
+    const automatic = reason !== 'remote_request'
+    healInFlight = true
+    try {
+      if (automatic && (await chatWait.stillWorking())) {
+        // The retry rereads the pid record, so a service replaced meanwhile is skipped.
+        const expectedDaemonPid = request.record?.pid ?? request.expectedDaemonPid
+        chatWait.retryLater(() =>
+          heal(reason, expectedDaemonPid === undefined ? {} : { expectedDaemonPid })
+        )
+        return skipped('chats_working')
+      }
+      const record = request.record ?? (await deps.readDaemonRecord())
+      if (record?.startedAtMs == null) {
+        return skipped('not_stale')
+      }
+      if (request.expectedDaemonPid !== undefined && record.pid !== request.expectedDaemonPid) {
+        return skipped('service_replaced')
+      }
+      if (automatic && healedDaemonPids.has(record.pid)) {
+        return skipped('rate_limited')
+      }
+      lastAttemptAtMs = deps.now()
+      if (automatic) {
+        lastAutomaticAttemptAtMs = lastAttemptAtMs
+      }
+      const { killedCount } = await runHealRestart(() => deps.restart(record.pid))
+      healedDaemonPids.add(record.pid)
+      deps.openResumeWindow({
+        reason: 'heal',
+        startedAtMs: record.startedAtMs,
+        endedAtMs: deps.now()
+      })
+      return { status: 'healed', restartedTerminals: killedCount }
+    } finally {
+      healInFlight = false
+    }
+  }
+
+  async function checkStaleAfterStartup(): Promise<TerminalServiceHealResult> {
+    try {
+      const blocked = healBlockedReason('stale_after_update')
+      if (blocked) {
+        return skipped(blocked)
+      }
+      const record = await deps.readDaemonRecord()
+      if (!record || !(await deps.isOlderThanBundleInstall(record.startedAtMs))) {
+        return skipped('not_stale')
+      }
+      return await heal('stale_after_update', { record })
+    } finally {
+      openStartupGate()
+    }
+  }
+
+  return {
+    healTerminalService: (
+      reason: TerminalServiceHealReason,
+      request?: TerminalServiceHealRequest
+    ) => heal(reason, request),
+    healBlockedReason,
+    // Startup reports again on every renderer reload; only the first may restart the service.
+    healStaleTerminalServiceAfterStartup: () => (startupCheck ??= checkStaleAfterStartup())
+  }
+}
+
+const defaultHealer = createTerminalServiceHealer()
+
+export function healTerminalService(
+  reason: TerminalServiceHealReason,
+  request?: TerminalServiceHealRequest
+): Promise<TerminalServiceHealResult> {
+  return defaultHealer.healTerminalService(reason, request)
+}
+
+export function terminalServiceHealBlockedReason(
+  reason: TerminalServiceHealReason
+): TerminalServiceHealSkipReason | null {
+  return defaultHealer.healBlockedReason(reason)
+}
+
+/** Call once restored terminals are placed, on every platform: other heals wait up to 30 s for it. */
+export function healStaleTerminalServiceAfterStartup(): Promise<TerminalServiceHealResult> {
+  return defaultHealer.healStaleTerminalServiceAfterStartup()
+}

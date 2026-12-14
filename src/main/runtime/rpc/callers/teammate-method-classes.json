@@ -1294,6 +1294,7 @@
     "ssh.updateTarget",
     "stats.summary",
     "terminal.getAutoRestoreFit",
+    "terminal.healService",
     "terminal.setAutoRestoreFit",
     "terminal.subscribeClaudeAgentViews",
     "terminalDaemon.limit",

@@ -1,0 +1,86 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../telemetry/client', () => ({ track: vi.fn() }))
+vi.mock('../permissions/directory-enumeration-probe', () => ({
+  enumerateDirectoryOnce: vi.fn(async () => 'ok')
+}))
+vi.mock('../permissions/daemon-folder-access-mismatch', () => ({
+  clearDaemonFolderAccessMismatch: vi.fn(),
+  recordDaemonFolderAccessMismatch: vi.fn()
+}))
+vi.mock('../permissions/tcc-denial-capture', () => ({
+  noteHelperFolderReadable: vi.fn(),
+  prepareTccDenialCapture: vi.fn(async () => null),
+  releaseTccDenialCapture: vi.fn(),
+  runTccDenialCapture: vi.fn(async () => undefined)
+}))
+vi.mock('../endpoint/identity/daemon-endpoint-incarnation', () => ({
+  readDaemonPidRecordAsync: vi.fn(async () => null)
+}))
+vi.mock('../heal/heal-on-folder-denial', () => ({
+  healTerminalServiceOnFolderDenial: vi.fn(async () => ({
+    status: 'skipped',
+    reason: 'fresh_service_also_denied'
+  }))
+}))
+
+import { recordDaemonFolderAccessMismatch } from '../permissions/daemon-folder-access-mismatch'
+import { healTerminalServiceOnFolderDenial } from '../heal/heal-on-folder-denial'
+import { reportDaemonPtyCwdVerdict } from './daemon-adoption-telemetry-event'
+
+const DENIED_CWD = '/tmp/orca-heal-denied'
+const realPlatform = process.platform
+
+describe('reportDaemonPtyCwdVerdict folder-denial heal', () => {
+  beforeEach(() => {
+    Object.defineProperty(process, 'platform', { value: 'darwin' })
+  })
+  afterEach(() => {
+    Object.defineProperty(process, 'platform', { value: realPlatform })
+    vi.clearAllMocks()
+  })
+
+  it('starts a heal right after recording a diverged denial', async () => {
+    await reportDaemonPtyCwdVerdict({
+      cwd: DENIED_CWD,
+      cwdReadableByDaemon: false,
+      pidPath: null,
+      daemonIdentity: null
+    })
+    expect(recordDaemonFolderAccessMismatch).toHaveBeenCalledWith(null, DENIED_CWD)
+    expect(healTerminalServiceOnFolderDenial).toHaveBeenCalledWith(DENIED_CWD, undefined)
+  })
+
+  it('names the denying daemon so a heal never replaces a newer one', async () => {
+    await reportDaemonPtyCwdVerdict({
+      cwd: DENIED_CWD,
+      cwdReadableByDaemon: false,
+      pidPath: null,
+      daemonIdentity: { pid: 4242, startedAtMs: 1, launchNonce: 'nonce' }
+    })
+    expect(healTerminalServiceOnFolderDenial).toHaveBeenCalledWith(DENIED_CWD, 4242)
+  })
+
+  it('does not heal when the daemon could read the folder', async () => {
+    await reportDaemonPtyCwdVerdict({
+      cwd: DENIED_CWD,
+      cwdReadableByDaemon: true,
+      pidPath: null,
+      daemonIdentity: null
+    })
+    expect(healTerminalServiceOnFolderDenial).not.toHaveBeenCalled()
+  })
+
+  it('logs instead of failing the verdict when the heal rejects', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(healTerminalServiceOnFolderDenial).mockRejectedValueOnce(new Error('restart failed'))
+    await reportDaemonPtyCwdVerdict({
+      cwd: DENIED_CWD,
+      cwdReadableByDaemon: false,
+      pidPath: null,
+      daemonIdentity: null
+    })
+    await vi.waitFor(() => expect(warn).toHaveBeenCalled())
+    warn.mockRestore()
+  })
+})

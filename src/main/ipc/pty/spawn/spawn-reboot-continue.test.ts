@@ -2,15 +2,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { continueAfterRebootResume } from './spawn-reboot-continue'
 
+type TestWindow = { id: string; reason: 'reboot' | 'heal'; startedAtMs: number; endedAtMs: number }
 const daemon = vi.hoisted(() => {
-  const state: { launch: { previousBootStartedAtMs: number; launchedAtMs: number } | null } = {
-    launch: null
-  }
+  const state: { window: TestWindow | null; earlier: TestWindow[] } = { window: null, earlier: [] }
   return state
 })
-vi.mock('../../../daemon/providers/lifecycle/fresh-daemon-launch', () => ({
-  getRebootLaunch: () => daemon.launch
-}))
+vi.mock('../../../runtime/agent-resume/agent-resume-window', async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import('../../../runtime/agent-resume/agent-resume-window')>()
+  return {
+    findAgentResumeWindowFor: (updatedAtMs: number, endedSinceMs: number) =>
+      real.pickAgentResumeWindow(
+        [...daemon.earlier, ...(daemon.window ? [daemon.window] : [])],
+        updatedAtMs,
+        endedSinceMs
+      )
+  }
+})
 
 // Each case gets its own pane: the once-per-pane memory outlives a test.
 let PANE = 'tab-0:leaf-1'
@@ -79,12 +87,16 @@ function spawnCtx(overrides: Overrides = {}) {
 
 const TEN_MINUTES_MS = 10 * 60_000
 
-function launchedAgo(ms: number, previousBootStartedAtMs = 0) {
-  return { previousBootStartedAtMs, launchedAtMs: Date.now() - ms }
+let windowCount = 0
+
+function launchedAgo(ms: number, startedAtMs = 0): TestWindow {
+  windowCount += 1
+  return { id: `window-${windowCount}`, reason: 'reboot', startedAtMs, endedAtMs: Date.now() - ms }
 }
 
 beforeEach(() => {
-  daemon.launch = launchedAgo(1_000)
+  daemon.earlier = []
+  daemon.window = launchedAgo(1_000)
   paneCount += 1
   PANE = `tab-${paneCount}:leaf-1`
 })
@@ -125,7 +137,7 @@ describe('a saved resume after a reboot', () => {
   })
 
   it('stamps the saved record live in this boot, reboot or not', () => {
-    daemon.launch = null
+    daemon.window = null
     const { ctx, markResumedPaneLive } = spawnCtx({ record: savedRecord({ state: 'done' }) })
     continueAfterRebootResume(ctx, PANE)
     expect(markResumedPaneLive).toHaveBeenCalledExactlyOnceWith(savedRecord({ state: 'done' }))
@@ -143,21 +155,21 @@ describe('a saved resume after a reboot', () => {
   })
 
   it('sends nothing for a record written before the boot that ended', () => {
-    daemon.launch = launchedAgo(1_000, 100)
+    daemon.window = launchedAgo(1_000, 100)
     const { ctx, continueRebootResumedAgent } = spawnCtx({ record: savedRecord({ updatedAt: 99 }) })
     continueAfterRebootResume(ctx, PANE)
     expect(continueRebootResumedAgent).not.toHaveBeenCalled()
   })
 
   it('keeps a record written exactly when the boot that ended began', () => {
-    daemon.launch = launchedAgo(1_000, 5)
+    daemon.window = launchedAgo(1_000, 5)
     const { ctx, continueRebootResumedAgent } = spawnCtx({ record: savedRecord({ updatedAt: 5 }) })
     continueAfterRebootResume(ctx, PANE)
     expect(continueRebootResumedAgent).toHaveBeenCalledTimes(1)
   })
 
-  it('sends nothing after a daemon crash: a cold restore without a reboot', () => {
-    daemon.launch = null
+  it('sends nothing when no window is open: a cold restore without a reboot', () => {
+    daemon.window = null
     const { ctx, continueRebootResumedAgent } = spawnCtx()
     continueAfterRebootResume(ctx, PANE)
     expect(continueRebootResumedAgent).not.toHaveBeenCalled()
@@ -165,12 +177,12 @@ describe('a saved resume after a reboot', () => {
 
   it('continues up to ten minutes after launch and not a moment later', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: 1_800_000_000_000 })
-    daemon.launch = launchedAgo(TEN_MINUTES_MS)
+    daemon.window = launchedAgo(TEN_MINUTES_MS)
     const inside = spawnCtx()
     continueAfterRebootResume(inside.ctx, PANE)
     expect(inside.continueRebootResumedAgent).toHaveBeenCalledTimes(1)
 
-    daemon.launch = launchedAgo(TEN_MINUTES_MS + 1_000)
+    daemon.window = launchedAgo(TEN_MINUTES_MS + 1_000)
     const outside = spawnCtx()
     continueAfterRebootResume(outside.ctx, PANE)
     expect(outside.continueRebootResumedAgent).not.toHaveBeenCalled()
@@ -182,6 +194,32 @@ describe('a saved resume after a reboot', () => {
     const later = spawnCtx()
     continueAfterRebootResume(later.ctx, PANE)
     expect(later.continueRebootResumedAgent).not.toHaveBeenCalled()
+  })
+
+  it('keeps the reboot continue when a heal window opens before the pane resumes', () => {
+    const now = Date.now()
+    daemon.earlier = [launchedAgo(1_000)]
+    daemon.window = {
+      id: 'heal-later',
+      reason: 'heal',
+      startedAtMs: now - 900,
+      endedAtMs: now - 100
+    }
+    const { ctx, continueRebootResumedAgent } = spawnCtx()
+    continueAfterRebootResume(ctx, PANE)
+    expect(continueRebootResumedAgent).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again for the same pane once a later window opens', () => {
+    const first = spawnCtx()
+    continueAfterRebootResume(first.ctx, PANE)
+    daemon.earlier = [daemon.window!]
+    daemon.window = launchedAgo(500)
+    const second = spawnCtx()
+    continueAfterRebootResume(second.ctx, PANE)
+    continueAfterRebootResume(second.ctx, PANE)
+    expect(first.continueRebootResumedAgent).toHaveBeenCalledTimes(1)
+    expect(second.continueRebootResumedAgent).toHaveBeenCalledTimes(1)
   })
 
   it('asks again for another conversation in the same pane', () => {
@@ -216,7 +254,7 @@ describe('a saved resume after a reboot', () => {
       { resumeProviderSession: { key: 'session_id', id: 'other' } }
     ]
   ])('sends nothing when %s', (_name, overrides) => {
-    daemon.launch = launchedAgo(0)
+    daemon.window = launchedAgo(0)
     const { ctx, continueRebootResumedAgent } = spawnCtx(overrides)
     continueAfterRebootResume(ctx, PANE)
     expect(continueRebootResumedAgent).not.toHaveBeenCalled()

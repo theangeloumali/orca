@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   REBOOT_RESUME_START_CONCURRENCY,
+  createPerWindowSweeps,
   waitUntilWindowReady,
   runRebootResumeSweep,
   type RebootResumeSweepDeps
 } from './reboot-resume-sweep'
+import type { AgentResumeWindow } from '../../agent-resume/agent-resume-window'
 import type { RebootResumePane } from './slept-workspace-wake'
 
 function pane(tabId: string, heldByMain: boolean): RebootResumePane {
@@ -193,5 +195,26 @@ describe('runRebootResumeSweep', () => {
     expect(deps.startInMain).toHaveBeenCalledTimes(2)
     expect(deps.wakeInWindow).toHaveBeenCalledTimes(1)
     warn.mockRestore()
+  })
+})
+
+describe('createPerWindowSweeps', () => {
+  const window = (id: string) => ({ id, reason: 'heal' as const, startedAtMs: 1, endedAtMs: 2 })
+
+  it('runs one sweep per window and shares it with repeat callers', async () => {
+    const sweep = vi.fn(async () => {})
+    const sweepWindow = createPerWindowSweeps(sweep)
+    const first = sweepWindow(window('heal-1'))
+    expect(sweepWindow(window('heal-1'))).toBe(first)
+    await first
+    expect(sweep).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts a fresh sweep for each later window', async () => {
+    const sweep = vi.fn(async (_opened: AgentResumeWindow) => {})
+    const sweepWindow = createPerWindowSweeps(sweep)
+    await sweepWindow(window('reboot-1'))
+    await sweepWindow(window('heal-2'))
+    expect(sweep.mock.calls.map(([opened]) => opened.id)).toEqual(['reboot-1', 'heal-2'])
   })
 })

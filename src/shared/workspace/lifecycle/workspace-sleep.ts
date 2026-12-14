@@ -1,8 +1,8 @@
 import type { SleepingAgentSessionRecord } from '../../agent-session/lifecycle/agent-session-resume'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
 
-/** Why main asks: after a reboot, saved live/quit agents resume in place without being shown. */
-export type SleepingAgentWakeReason = 'reboot'
+/** Why main asks: after a reboot or a terminal-service heal, saved live/quit agents resume in place unshown. */
+export type SleepingAgentWakeReason = 'reboot' | 'heal'
 
 export type SleepingAgentWakeRequest = {
   worktreeId: string

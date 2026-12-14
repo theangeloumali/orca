@@ -98,8 +98,8 @@ describe('wantsRebootContinue', () => {
     record: working,
     resumeWorkOnRestart: true,
     heldByWorkerResume: false,
-    previousBootStartedAtMs: 1_000,
-    rebootLaunchedAtMs: 5_000
+    windowStartedAtMs: 1_000,
+    windowEndedAtMs: 5_000
   }
 
   it('wants a local pane that was mid-turn when the setting is on', () => {

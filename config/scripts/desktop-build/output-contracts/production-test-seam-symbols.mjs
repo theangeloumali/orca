@@ -87,6 +87,8 @@ export const PRODUCTION_TEST_SEAM_SYMBOLS = [
 
   // E2E boot identity override (boot-identity-record.ts)
   'ORCA_E2E_BOOT_IDENTITY',
+  // E2E bundle install time override (bundle-install-staleness.ts)
+  'ORCA_E2E_BUNDLE_INSTALLED_AT_MS',
 
   // E2E harness helpers (tests/layout-owner-e2e/helpers/window-tab-main-start-harness.ts)
   'delayWindowTabTerminalCreate',

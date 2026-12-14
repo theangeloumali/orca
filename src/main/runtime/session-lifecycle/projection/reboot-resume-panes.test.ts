@@ -30,13 +30,14 @@ function record(
 function panesFor(
   records: SleepingAgentSessionRecord[],
   mainHolds: (paneKey: string) => boolean = () => false,
-  previousBootStartedAtMs = PREVIOUS_BOOT_START
+  startedAtMs = PREVIOUS_BOOT_START,
+  endedAtMs = NOW
 ) {
   return rebootResumePanes(
     Object.fromEntries(records.map((entry) => [entry.paneKey, entry])),
     mainHolds,
     NOW,
-    previousBootStartedAtMs
+    { startedAtMs, endedAtMs }
   )
 }
 
@@ -170,7 +171,22 @@ describe('rebootResumePanes', () => {
     expect(panes).toHaveLength(REBOOT_RESUME_PANE_CAP)
   })
 
+  it("skips a record the window's own resume rewrote", () => {
+    const cutOff = record('cut', { updatedAt: NOW - 2_000 })
+    const rewritten = record('rewritten', { updatedAt: NOW - 500 })
+    expect(
+      panesFor([cutOff, rewritten], () => false, PREVIOUS_BOOT_START, NOW - 1_000).map(
+        ({ paneKey }) => paneKey
+      )
+    ).toEqual([key('cut')])
+  })
+
   it('returns nothing without records', () => {
-    expect(rebootResumePanes(undefined, () => false, NOW, PREVIOUS_BOOT_START)).toEqual([])
+    expect(
+      rebootResumePanes(undefined, () => false, NOW, {
+        startedAtMs: PREVIOUS_BOOT_START,
+        endedAtMs: NOW
+      })
+    ).toEqual([])
   })
 })

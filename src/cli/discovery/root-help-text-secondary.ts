@@ -73,6 +73,7 @@ export const ROOT_HELP_TEXT_SECONDARY = [
   '  orca terminal split [--terminal <handle>] [--direction horizontal|vertical] [--command <text>] [--retry-split <leafId>] [--json]',
   '  orca terminal switch [--terminal <handle>] [--json]',
   '  orca terminal close ([--terminal <handle>] [--tab] | --worktree <selector> --all) [--json]',
+  '  orca terminal heal [--environment <name>] [--json]',
   '  orca project list [--json]',
   '  orca project setups [--project <id>] [--host <host>] [--json]',
   '  orca project setup-existing-folder --project <id> --host <host> --path <path> [--kind git|folder] [--display-name <name>] [--json]',

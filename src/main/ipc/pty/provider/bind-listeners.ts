@@ -21,6 +21,7 @@ import { releaseWithheldHiddenDropMarker } from '../delivery/pty-hidden-delivery
 import type { PtyIpcSession } from '../session'
 import { publishPtyEndpointLoss } from '../../../runtime/terminal/pty-endpoint-loss-signal'
 import { windowHearsPty } from '../../../runtime/client/events/window-relay-guard'
+import { restartExitRespawnsPane } from '../../../daemon/heal/heal-restart-in-flight'
 
 export function bindProviderListeners(session: PtyIpcSession): void {
   localDataUnsub?.()
@@ -125,7 +126,8 @@ export function bindProviderListeners(session: PtyIpcSession): void {
             providerExitObserved: true,
             ...(viewShown ? { viewShown } : {}),
             ...(payload.cause ? { cause: payload.cause } : {}),
-            ...(payload.hostLost ? { hostLost: true } : {})
+            ...(payload.hostLost ? { hostLost: true } : {}),
+            ...(restartExitRespawnsPane(payload.replacedByRestart) ? { paneRespawning: true } : {})
           })
         }
         // Control replies may overtake stream data; physical exit must still retire late output.
