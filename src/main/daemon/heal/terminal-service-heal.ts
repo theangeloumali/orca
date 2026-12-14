@@ -8,6 +8,7 @@ import {
 } from '../providers/lifecycle/daemon-provider-state'
 import { openAgentResumeWindow } from '../../runtime/agent-resume/agent-resume-window'
 import { isDaemonOlderThanBundleInstall } from './bundle-install-staleness'
+import { oldestServiceStart, readTerminalHostStartedAtMs } from './terminal-host-start'
 import { runHealRestart } from './heal-restart-in-flight'
 import { chatsMayBeWorking, createHealChatWait, type HealChatWaitDeps } from './heal-chat-wait'
 import { listProviderRelayInstance } from '../../provider-relay/provider-relay-instance-listing'
@@ -42,6 +43,7 @@ export type TerminalServiceHealDeps = {
   hasLocalDaemon: () => boolean
   readDaemonRecord: () => Promise<DaemonRecord | null>
   isOlderThanBundleInstall: (daemonStartedAtMs: number | null) => Promise<boolean>
+  readTerminalHostStartedAtMs: () => Promise<number | null>
   restart: (expectedDaemonPid: number) => Promise<{ killedCount: number }>
   openResumeWindow: typeof openAgentResumeWindow
 } & HealChatWaitDeps
@@ -59,6 +61,8 @@ const REAL_DEPS: TerminalServiceHealDeps = {
   readDaemonRecord: () => readDaemonPidRecordAsync(getDaemonEndpointFacts()?.pidPath ?? null),
   isOlderThanBundleInstall: (daemonStartedAtMs) =>
     isDaemonOlderThanBundleInstall(daemonStartedAtMs),
+  readTerminalHostStartedAtMs: () =>
+    readTerminalHostStartedAtMs(getDaemonEndpointFacts()?.runtimeDir ?? null),
   // The expected pid makes restartDaemon refuse to replace a daemon this heal did not inspect.
   restart: (expectedDaemonPid) => restartDaemon({ expectedDaemonPid }),
   openResumeWindow: openAgentResumeWindow,
@@ -186,10 +190,18 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
         return skipped(blocked)
       }
       const record = await deps.readDaemonRecord()
-      if (!record || !(await deps.isOlderThanBundleInstall(record.startedAtMs))) {
+      if (!record) {
         return skipped('not_stale')
       }
-      return await heal('stale_after_update', { record })
+      // A fresh service adopts the old terminal host on relaunch; its shells keep the old denial.
+      const startedAtMs = oldestServiceStart(
+        record.startedAtMs,
+        await deps.readTerminalHostStartedAtMs()
+      )
+      if (!(await deps.isOlderThanBundleInstall(startedAtMs))) {
+        return skipped('not_stale')
+      }
+      return await heal('stale_after_update', { record: { ...record, startedAtMs } })
     } finally {
       openStartupGate()
     }
