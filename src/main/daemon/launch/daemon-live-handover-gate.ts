@@ -9,7 +9,7 @@ import {
   readProcessCgroup
 } from '../process-scopes/terminal-host-scope'
 
-export async function readPidFromRecord(pidPath: string): Promise<number | null> {
+async function readPidFromRecord(pidPath: string): Promise<number | null> {
   try {
     const raw = await readFile(pidPath, 'utf8')
     const parsed: unknown = JSON.parse(raw)

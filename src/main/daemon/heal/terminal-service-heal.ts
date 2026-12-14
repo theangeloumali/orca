@@ -170,11 +170,15 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       if (automatic) {
         lastAutomaticAttemptAtMs = lastAttemptAtMs
       }
+      // Agents active since the oldest shell resume, including ones in an adopted terminal host.
+      const startedAtMs =
+        oldestServiceStart(record.startedAtMs, await deps.readTerminalHostStartedAtMs()) ??
+        record.startedAtMs
       const { killedCount } = await runHealRestart(() => deps.restart(record.pid))
       healedDaemonPids.add(record.pid)
       deps.openResumeWindow({
         reason: 'heal',
-        startedAtMs: record.startedAtMs,
+        startedAtMs,
         endedAtMs: deps.now()
       })
       return { status: 'healed', restartedTerminals: killedCount }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createTerminalServiceHealer } from './terminal-service-heal'
 import { fakeDeps, OLD_DAEMON } from './terminal-service-heal.test-fixture'
 
@@ -23,6 +23,22 @@ describe('startup heal of a fresh service that adopted an old terminal host', ()
     expect(deps.restart).toHaveBeenCalledWith(OLD_DAEMON.pid)
     expect(deps.openResumeWindow).toHaveBeenCalledWith(
       expect.objectContaining({ reason: 'heal', startedAtMs: 1_000 })
+    )
+  })
+
+  it('a heal retried after a mid-reply chat still resumes agents from the host start', async () => {
+    const deps = depsWithStarts(20_000, 1_000)
+    deps.chatsWorking.mockResolvedValueOnce(true).mockResolvedValue(false)
+    deps.sleep.mockImplementation(async () => {})
+
+    await expect(
+      createTerminalServiceHealer(deps).healStaleTerminalServiceAfterStartup()
+    ).resolves.toEqual({ status: 'skipped', reason: 'chats_working' })
+
+    await vi.waitFor(() =>
+      expect(deps.openResumeWindow).toHaveBeenCalledWith(
+        expect.objectContaining({ reason: 'heal', startedAtMs: 1_000 })
+      )
     )
   })
 

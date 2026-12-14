@@ -1,6 +1,10 @@
+import { readFile } from 'node:fs/promises'
 import { resolveDetachedRustPtyHostEndpoint } from '../../pty/rust-pty-host/rust-pty-host-endpoint'
+import { parseDaemonPidFile } from '../endpoint/identity/daemon-pid-file-parse'
 import { readMacosProcessStartedAtMs } from '../endpoint/identity/daemon-process-inspection'
-import { readPidFromRecord } from '../launch/daemon-live-handover-gate'
+
+// ps reports whole seconds, and the host writes its record only once it is listening.
+const HOST_RECORD_TOLERANCE_MS = 5_000
 
 export type TerminalHostStartDeps = {
   processStartedAtMs: (pid: number) => Promise<number | null>
@@ -27,6 +31,16 @@ export async function readTerminalHostStartedAtMs(
   if (!runtimeDir) {
     return null
   }
-  const pid = await readPidFromRecord(resolveDetachedRustPtyHostEndpoint(runtimeDir).pidPath)
-  return pid === null ? null : deps.processStartedAtMs(pid)
+  const pidPath = resolveDetachedRustPtyHostEndpoint(runtimeDir).pidPath
+  const raw = await readFile(pidPath, 'utf8').catch(() => null)
+  const record = raw === null ? null : parseDaemonPidFile(raw)
+  if (record?.startedAtMs == null) {
+    return null
+  }
+  const liveStartedAtMs = await deps.processStartedAtMs(record.pid)
+  // A reused pid names another process; only a start matching the host's own record counts.
+  return liveStartedAtMs !== null &&
+    Math.abs(liveStartedAtMs - record.startedAtMs) <= HOST_RECORD_TOLERANCE_MS
+    ? liveStartedAtMs
+    : null
 }
