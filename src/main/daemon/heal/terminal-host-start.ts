@@ -2,6 +2,11 @@ import { readFile } from 'node:fs/promises'
 import { resolveDetachedRustPtyHostEndpoint } from '../../pty/rust-pty-host/rust-pty-host-endpoint'
 import { parseDaemonPidFile } from '../endpoint/identity/daemon-pid-file-parse'
 import { readMacosProcessStartedAtMs } from '../endpoint/identity/daemon-process-inspection'
+import {
+  readTerminalHostOwnerFile,
+  terminalHostOwnerFilePath,
+  terminalHostOwnerKey
+} from '../process-scopes/terminal-host-scope'
 
 // ps reports whole seconds, and the host writes its record only once it is listening.
 const HOST_RECORD_TOLERANCE_MS = 5_000
@@ -26,15 +31,23 @@ export function oldestServiceStart(
 /** orca-terminal-host outlives service restarts, so its shells can predate a fresh service. */
 export async function readTerminalHostStartedAtMs(
   runtimeDir: string | null,
+  daemonLaunchNonce: string | null,
   deps: TerminalHostStartDeps = REAL_DEPS
 ): Promise<number | null> {
-  if (!runtimeDir) {
+  if (!runtimeDir || !daemonLaunchNonce) {
     return null
   }
-  const pidPath = resolveDetachedRustPtyHostEndpoint(runtimeDir).pidPath
-  const raw = await readFile(pidPath, 'utf8').catch(() => null)
+  const [raw, owner] = await Promise.all([
+    readFile(resolveDetachedRustPtyHostEndpoint(runtimeDir).pidPath, 'utf8').catch(() => null),
+    readTerminalHostOwnerFile(terminalHostOwnerFilePath(runtimeDir))
+  ])
   const record = raw === null ? null : parseDaemonPidFile(raw)
-  if (record?.startedAtMs == null) {
+  // Service generations share the runtime dir; only the host this service adopted holds its shells.
+  if (
+    record?.startedAtMs == null ||
+    owner?.ownerScope !== terminalHostOwnerKey(daemonLaunchNonce) ||
+    owner.hostScope !== `pid:${record.pid}`
+  ) {
     return null
   }
   const liveStartedAtMs = await deps.processStartedAtMs(record.pid)

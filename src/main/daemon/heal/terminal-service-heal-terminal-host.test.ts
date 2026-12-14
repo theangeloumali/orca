@@ -6,7 +6,11 @@ const INSTALLED_AT_MS = 10_000
 
 function depsWithStarts(daemonStartedAtMs: number, hostStartedAtMs: number | null) {
   const { deps } = fakeDeps()
-  deps.readDaemonRecord.mockResolvedValue({ pid: OLD_DAEMON.pid, startedAtMs: daemonStartedAtMs })
+  deps.readDaemonRecord.mockResolvedValue({
+    pid: OLD_DAEMON.pid,
+    startedAtMs: daemonStartedAtMs,
+    launchNonce: 'nonce-1'
+  })
   deps.readTerminalHostStartedAtMs.mockResolvedValue(hostStartedAtMs)
   deps.isOlderThanBundleInstall.mockImplementation(
     async (startedAtMs) => startedAtMs !== null && startedAtMs < INSTALLED_AT_MS
@@ -21,6 +25,9 @@ describe('startup heal of a fresh service that adopted an old terminal host', ()
       createTerminalServiceHealer(deps).healStaleTerminalServiceAfterStartup()
     ).resolves.toEqual({ status: 'healed', restartedTerminals: 3 })
     expect(deps.restart).toHaveBeenCalledWith(OLD_DAEMON.pid)
+    expect(deps.readTerminalHostStartedAtMs).toHaveBeenCalledWith(
+      expect.objectContaining({ pid: OLD_DAEMON.pid, launchNonce: 'nonce-1' })
+    )
     expect(deps.openResumeWindow).toHaveBeenCalledWith(
       expect.objectContaining({ reason: 'heal', startedAtMs: 1_000 })
     )

@@ -35,7 +35,8 @@ export type TerminalServiceHealResult =
 /** expectedDaemonPid: heal only if that daemon is still the current one. */
 export type TerminalServiceHealRequest = { expectedDaemonPid?: number }
 
-type DaemonRecord = Pick<ParsedDaemonPid, 'pid' | 'startedAtMs'>
+type DaemonRecord = Pick<ParsedDaemonPid, 'pid' | 'startedAtMs'> &
+  Partial<Pick<ParsedDaemonPid, 'launchNonce'>>
 
 export type TerminalServiceHealDeps = {
   platform: NodeJS.Platform
@@ -43,7 +44,7 @@ export type TerminalServiceHealDeps = {
   hasLocalDaemon: () => boolean
   readDaemonRecord: () => Promise<DaemonRecord | null>
   isOlderThanBundleInstall: (daemonStartedAtMs: number | null) => Promise<boolean>
-  readTerminalHostStartedAtMs: () => Promise<number | null>
+  readTerminalHostStartedAtMs: (daemon: DaemonRecord) => Promise<number | null>
   restart: (expectedDaemonPid: number) => Promise<{ killedCount: number }>
   openResumeWindow: typeof openAgentResumeWindow
 } & HealChatWaitDeps
@@ -61,8 +62,11 @@ const REAL_DEPS: TerminalServiceHealDeps = {
   readDaemonRecord: () => readDaemonPidRecordAsync(getDaemonEndpointFacts()?.pidPath ?? null),
   isOlderThanBundleInstall: (daemonStartedAtMs) =>
     isDaemonOlderThanBundleInstall(daemonStartedAtMs),
-  readTerminalHostStartedAtMs: () =>
-    readTerminalHostStartedAtMs(getDaemonEndpointFacts()?.runtimeDir ?? null),
+  readTerminalHostStartedAtMs: (daemon) =>
+    readTerminalHostStartedAtMs(
+      getDaemonEndpointFacts()?.runtimeDir ?? null,
+      daemon.launchNonce ?? null
+    ),
   // The expected pid makes restartDaemon refuse to replace a daemon this heal did not inspect.
   restart: (expectedDaemonPid) => restartDaemon({ expectedDaemonPid }),
   openResumeWindow: openAgentResumeWindow,
@@ -172,7 +176,7 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       }
       // Agents active since the oldest shell resume, including ones in an adopted terminal host.
       const startedAtMs =
-        oldestServiceStart(record.startedAtMs, await deps.readTerminalHostStartedAtMs()) ??
+        oldestServiceStart(record.startedAtMs, await deps.readTerminalHostStartedAtMs(record)) ??
         record.startedAtMs
       const { killedCount } = await runHealRestart(() => deps.restart(record.pid))
       healedDaemonPids.add(record.pid)
@@ -200,7 +204,7 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       // A fresh service adopts the old terminal host on relaunch; its shells keep the old denial.
       const startedAtMs = oldestServiceStart(
         record.startedAtMs,
-        await deps.readTerminalHostStartedAtMs()
+        await deps.readTerminalHostStartedAtMs(record)
       )
       if (!(await deps.isOlderThanBundleInstall(startedAtMs))) {
         return skipped('not_stale')
