@@ -7966,8 +7966,7 @@
             "refreshing": "Обновление…",
             "apiSpendTokens": "{{tokens}} ток.",
             "apiKeyEstimate": "API-ключ · прибл.",
-            "apiSpendToday": "сегодня {{value}}",
-            "showingMachine": "Показано использование с {{machine}}"
+            "apiSpendToday": "сегодня {{value}}"
           },
           "RemoteServerUpdateStatusSegment": {
             "updating": "Обновление {{value0}}/{{value1}}",
@@ -8198,10 +8197,16 @@
           "UsageOptionsMenu": {
             "title": "Параметры использования",
             "machine": "Компьютер",
-            "currentWorkspace": "Текущее рабочее пространство",
             "unreachable": "Не удаётся связаться",
             "show": "Показать",
             "view": "Вид"
+          },
+          "UsageMachineSwitcher": {
+            "activeBadge": "Active",
+            "filterPlaceholder": "Filter machines…",
+            "localActive": "Local · Active",
+            "localBadge": "Local",
+            "noMachines": "No matching machines"
           }
         }
       },
@@ -14866,6 +14871,26 @@
               "6efd8b2174": "Версия PowerShell",
               "94792c10ac": "Оболочка по умолчанию"
             }
+          },
+          "history": {
+            "scopeTitle": "Сохранять историю оболочки отдельно для каждого рабочего пространства",
+            "scopeDescription": "Отключите, чтобы использовать обычную историю оболочки. Изменения применяются к новым сеансам Bash, zsh и fish в macOS, Linux и WSL.",
+            "search": {
+              "shell": "оболочка",
+              "history": "история",
+              "workspace": "рабочее пространство",
+              "worktree": "рабочее дерево",
+              "reverseSearch": "обратный поиск",
+              "autosuggestions": "автоподсказки",
+              "shared": "общая",
+              "isolated": "изолированная",
+              "arrowUp": "стрелка вверх",
+              "ctrlR": "Ctrl+R",
+              "histfile": "HISTFILE",
+              "zsh": "zsh",
+              "bash": "bash",
+              "fish": "fish"
+            }
           }
         },
         "voice": {
@@ -16203,6 +16228,7 @@
           "keyDescription": "Вставьте API-ключ с platform.deepseek.com. Ключ хранится локально и шифруется, если это поддерживает операционная система. Orca отправляет ключ только на api.deepseek.com для проверки баланса.",
           "keyHelp": "Ключ используется только для чтения баланса в долларах США или китайских юанях через GET api.deepseek.com/user/balance.",
           "keyOnHostDescription": "Вставьте API-ключ с platform.deepseek.com. Ключ хранится на сервере {{host}} и отправляется оттуда только на api.deepseek.com для проверки баланса.",
+          "keyOnHostDescriptionNoName": "Вставьте API-ключ с platform.deepseek.com. Ключ хранится на удалённом сервере и отправляется оттуда только на api.deepseek.com для проверки баланса.",
           "keyPlaceholder": "Вставьте API-ключ DeepSeek (sk-...)",
           "keySaveFailed": "Не удалось обновить API-ключ DeepSeek.",
           "keySaved": "API-ключ DeepSeek сохранён.",
@@ -16599,6 +16625,11 @@
           "checking": "Проверка {{host}}…",
           "sealedElsewhereForgettable": "Сохранено другим приложением Orca на {{host}}, и это приложение не может прочитать данные. Измените их в том приложении или удалите здесь.",
           "unreadableKey": "Orca на {{host}} не может прочитать сохранённый ключ. Замените или удалите его.",
+          "checkingNoName": "Проверка удалённого сервера…",
+          "outdatedNoName": "Обновите Orca на удалённом сервере, чтобы сохранять ключ там.",
+          "unreachableNoName": "Не удалось подключиться к удалённому серверу, поэтому неизвестно, сохранён ли там ключ.",
+          "sealedElsewhereForgettableNoName": "Сохранено другим приложением Orca на удалённом сервере, и это приложение не может прочитать данные. Измените их в том приложении или удалите здесь.",
+          "unreadableKeyNoName": "Orca на удалённом сервере не может прочитать сохранённый ключ. Замените или удалите его.",
           "miniMaxApiKeyDescription": "Вставьте API-ключ из консоли MiniMax → API keys. Хранится на {{host}} и отправляется оттуда на выбранный адрес API MiniMax для обновления расхода. API-ключ имеет приоритет над cookie."
         },
         "useUsageHostSettings": {
@@ -29066,7 +29097,6 @@
       "loginNow": "Текущий вход agy",
       "signedInUnread": "В agy выполнен вход",
       "unreadDetail": "Покажите учётную запись, чтобы узнать, какая это. macOS может попросить разрешить доступ к связке ключей.",
-      "unifiedLoginDetail": "Чтобы сменить учётную запись, выполните agy login в терминале.",
       "showAccount": "Показать учётную запись",
       "agyCli": "agy CLI",
       "agyUpdateAvailable": "v{{installed}} · доступна v{{latest}}",
@@ -29256,6 +29286,7 @@
     "remoteCodexAddFailed": "Не удалось добавить учётную запись Codex на {{value0}}.",
     "selection": {
       "claudeRemoteWslDefaultUnavailable": "Вернуть WSL этого сервера к системной учётной записи по умолчанию отсюда пока нельзя.",
+      "claudeSwitchesHostOnly": "Переключает только хост. WSL сохраняет текущую учётную запись Claude.",
       "claudeWslLanesNotReset": "Учётные записи Claude в WSL пока нельзя сбросить отсюда.",
       "codexSystemDefaultIncludingWsl": "Использовать текущий вход в Codex на {{value0}}, включая WSL.",
       "systemDefaultIncludingWsl": "{{value0}} · включая WSL"
