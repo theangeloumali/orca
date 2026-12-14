@@ -90,7 +90,7 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
   ): RemoteServerUpdaterSnapshot {
     this.assertRemoteServerUpdateAvailable()
     this.assertRemoteUpdaterIdle()
-    this.checkForUpdatesFromMenu(options)
+    this.startRemoteCheck(options)
     const snapshot = this.getRemoteServerUpdaterSnapshot(runtimeId)
     const targetTag = options?.targetTag?.trim()
     return targetTag ? { ...snapshot, pinnedVersion: normalizeTagToVersion(targetTag) } : snapshot
@@ -130,6 +130,11 @@ export abstract class UpdaterRemoteStatus extends UpdaterNudge {
     // No local window asked, so main must back up editors and save state before the restart.
     this.startRemoteInstall()
     return result
+  }
+
+  /** Starts a paired client's check; fork builds route it to their own updater. */
+  protected startRemoteCheck(options?: UpdateCheckOptions): void {
+    this.checkForUpdatesFromMenu(options)
   }
 
   /** Starts a paired client's download; fork builds route it to their own updater. */

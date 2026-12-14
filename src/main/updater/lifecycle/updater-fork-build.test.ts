@@ -197,6 +197,15 @@ describe('paired-client updates on a fork build', () => {
     vi.useRealTimers()
   })
 
+  it("checks for a paired client's update through the fork updater", async () => {
+    forkPublish.current({ state: 'available', version: '1.1.0', changelog: null })
+    updaterService.checkForRemoteServerUpdate('runtime-1')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(forkUpdater.check).toHaveBeenCalledWith(true)
+    expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled()
+    expect(updaterService.getUpdateStatus()).toMatchObject({ state: 'available', version: '1.1.0' })
+  })
+
   it("downloads a paired client's update through the fork updater", async () => {
     forkPublish.current({ state: 'available', version: '1.1.0', changelog: null })
     updaterService.downloadRemoteServerUpdate('runtime-1')

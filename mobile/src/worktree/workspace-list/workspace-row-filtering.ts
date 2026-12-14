@@ -103,7 +103,8 @@ function phoneRowFacts(
   }
 }
 
-// The row pass drops idle folders under Active only; the shared rule keeps those a listed row nests under.
+// Folders skip the row pass's Needs you check; the shared rule applies Active only and Needs you to
+// them, keeping those a listed row nests under.
 function withListedFolderAncestors(
   worktrees: readonly Worktree[],
   filters: FilterState,
@@ -111,7 +112,7 @@ function withListedFolderAncestors(
   parentByChild: ReadonlyMap<string, string>
 ): Worktree[] {
   const listed = filterWorkspaceRows(worktrees, filters, read)
-  if (!filters.showOnlyRunningTerminals) {
+  if (!filters.showOnlyRunningTerminals && !filters.showOnlyNeedsYou) {
     return listed
   }
   const folders = filterWorkspaceRows(
@@ -119,12 +120,14 @@ function withListedFolderAncestors(
     { ...filters, showOnlyRunningTerminals: false },
     read
   ).filter(read.isFolderWorkspace)
+  const listedRows = listed.filter((w) => !read.isFolderWorkspace(w))
   const kept = new Set<Worktree>([
-    ...listed,
+    ...listedRows,
     ...filterFolderWorkspacesForListingRules(folders, filters, {
       hasRunningTerminal: read.hasRunningTerminal,
+      needsYou: read.needsYou,
       identityOf: getWorktreeRowIdentity,
-      listedRowIdentities: listed.map(getWorktreeRowIdentity),
+      listedRowIdentities: listedRows.map(getWorktreeRowIdentity),
       parentIdentityOf: (identity) => parentByChild.get(identity)
     })
   ])

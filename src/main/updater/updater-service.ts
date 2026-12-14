@@ -38,7 +38,11 @@ const forkUpdater = OFFICIAL_UPDATES_DISABLED
 
 if (forkUpdater) {
   // Hoisted declarations; both already route to the fork updater.
-  updater.routeRemoteUpdatesToFork({ download: downloadUpdate, install: quitAndInstall })
+  updater.routeRemoteUpdatesToFork({
+    check: () => checkForUpdatesFromMenu(),
+    download: downloadUpdate,
+    install: quitAndInstall
+  })
 }
 
 registerUpdaterService({
