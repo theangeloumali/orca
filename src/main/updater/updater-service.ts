@@ -109,6 +109,11 @@ export function checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
   updater.checkForUpdatesFromMenu(options)
 }
 
+/** Tells a pending fork swap that this build started cleanly; the main window's first load calls it. */
+export async function markForkBuildLaunched(): Promise<void> {
+  await forkUpdater?.markLaunched()
+}
+
 export function applyAutomaticUpdatesSetting(): void {
   updater.applyAutomaticUpdatesSetting()
 }

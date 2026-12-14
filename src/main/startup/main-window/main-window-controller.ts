@@ -60,6 +60,7 @@ import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND } from '../../../shared/backend/desk
 import type { MainWindowOpenOptions } from '../../window/main-window/main-window-contracts'
 import { argvRequestsBackgroundOpen } from '../../../shared/app-lifecycle/launch/background-open-argv'
 import { markOrcaDevLaunchedOnWindowLoad } from '../dev-app/orca-dev-app-launch-marker'
+import { markForkLaunchedOnWindowLoad } from '../../updater/fork/fork-launch-marker'
 
 const TRAY_CREATE_FALLBACK_MS = 12_000
 const AGENT_STATE_CRASH_BREADCRUMB_MIN_INTERVAL_MS = 30_000
@@ -219,6 +220,7 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
   }
   window.webContents.on('did-finish-load', onFirstWindowLoad)
   markOrcaDevLaunchedOnWindowLoad(window.webContents)
+  markForkLaunchedOnWindowLoad(window.webContents)
   state.hasOpenedMainWindow = true
   window.on('closed', () => {
     // The registry already dropped this window; a replacement may have registered since.

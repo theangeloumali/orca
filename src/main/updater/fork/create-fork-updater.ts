@@ -71,11 +71,6 @@ export function createForkUpdater(args: {
     quit: () => app.quit(),
     publish: args.publish
   })
-  // As soon as Electron is ready, tell a pending swap that this build started cleanly.
-  void app
-    .whenReady()
-    .then(() => forkUpdater.markLaunched())
-    .catch((error: unknown) => console.warn('[fork-updater] could not record the launch:', error))
   return forkUpdater
 }
 
