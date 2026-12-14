@@ -190,11 +190,14 @@ describe('paired-client updates on a fork build', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.clearAllMocks()
+    // A self-updating Linux build runs as an AppImage; without it CI's Linux runner reports manual updates.
+    vi.stubEnv('APPIMAGE', '/opt/Orca.AppImage')
     updaterService.setupAutoUpdater(new BrowserWindow(), { getLastUpdateCheckAt: Date.now })
   })
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllEnvs()
   })
 
   it("checks for a paired client's update through the fork updater", async () => {
