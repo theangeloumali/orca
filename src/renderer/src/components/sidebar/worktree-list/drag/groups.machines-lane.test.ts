@@ -44,7 +44,7 @@ describe('Machines lane drag keys', () => {
     const [group] = getWorktreeDragGroups(rows)
     const { groupKeyByRowKey } = getWorktreeDragIndexes(rows)
 
-    expect(group.key).toBe('all::host:ssh:box')
+    expect(group.key).toBe('host:ssh:box|all')
     expect(groupKeyByRowKey.get('all:wt')).toBe(group.key)
   })
 })

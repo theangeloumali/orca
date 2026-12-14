@@ -14,6 +14,7 @@ import { refreshFolderProjectGroup } from './project-group-folder-refresh'
 import { createGroupFromRepos } from './project-group-batch'
 import { runWithFinally } from '@/lib/run-with-finally'
 import { useProjectGroupDeleteDialog } from './use-project-group-delete-dialog'
+import { appStoreActions } from '@/store/actions'
 
 export type { ProjectGroupDeleteDialogState } from './use-project-group-delete-dialog'
 
@@ -40,9 +41,9 @@ export function useProjectGroupDialogs(args: {
   repoMap: Map<string, Repo>
   projectGroups: readonly ProjectGroup[]
 }) {
-  const moveProjectToGroup = useAppStore((s) => s.moveProjectToGroup)
-  const createProjectGroup = useAppStore((s) => s.createProjectGroup)
-  const updateProjectGroup = useAppStore((s) => s.updateProjectGroup)
+  const moveProjectToGroup = appStoreActions.moveProjectToGroup
+  const createProjectGroup = appStoreActions.createProjectGroup
+  const updateProjectGroup = appStoreActions.updateProjectGroup
   const refreshingGroupIds = useRef(new Set<string>())
   const [nameDialog, setNameDialog] = useState<ProjectGroupNameDialogState | null>(null)
   const deleteDialogState = useProjectGroupDeleteDialog(args)

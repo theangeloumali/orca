@@ -15,6 +15,7 @@ import { normalizeSourceControlGroupOrder } from '../../../../shared/source-cont
 import { applyNativeChatSessionOptionSettingsMutation } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
 import type { NativeChatSessionOptionSettingsMutation } from '../../../../shared/native-chat/input/native-chat-session-options'
 import { getSettingsFocusedExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { normalizeDefaultWorktreeHostId } from '../../../../shared/execution-host/default-worktree-host'
 import { getDefaultWorkspaceCleanupRules } from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import { nativeChatQueueFollowUps } from '../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import { nativeChatShowsCiResultLines } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
@@ -48,6 +49,7 @@ import { hostNativeChatDefaults } from '../../../../shared/native-chat/settings/
 import { projectSourceControlLaunchRecipes } from './runtime-client-source-control-ai-projection'
 import { settingsUpdateHookReconcile } from './runtime-client-settings-hook-reconcile'
 import { projectHostOwnedSettings } from '../../../../shared/settings/host-owned-settings'
+import { trackAutomaticAccountSwitchingSettingUpdate } from '../../../telemetry/automatic-account-switch-limit-telemetry'
 
 /** Which Orca cloud services this host registered; headless hosts register none. */
 export type RuntimeSharingServicePresence = {
@@ -85,6 +87,7 @@ export class RuntimeClientSettingsController {
         ...(this.sharingServices?.skills() === false ? (['agentSkillSharingEnabled'] as const) : [])
       ]),
       defaultTuiAgent: settings.defaultTuiAgent ?? null,
+      defaultWorktreeHostId: normalizeDefaultWorktreeHostId(settings.defaultWorktreeHostId),
       newWorkspaceSetupOnly: false,
       disabledTuiAgents: settings.disabledTuiAgents ?? [],
       agentCmdOverrides: settings.agentCmdOverrides ?? {},
@@ -94,6 +97,8 @@ export class RuntimeClientSettingsController {
       claudeSubagentNavigationEnabled: settings.claudeSubagentNavigationEnabled !== false,
       // Mobile honors this Copy option; absence from older hosts means on (#19770).
       terminalCopyTrimsGutter: settings.terminalCopyTrimsGutter !== false,
+      // Mobile honors Scroll to Bottom on Input; absence from older hosts means on.
+      terminalScrollOnUserInput: settings.terminalScrollOnUserInput !== false,
       // Phones size their terminal scrollback and word selection the way this desktop's terminals do.
       terminalScrollbackRows: normalizeDesktopTerminalScrollbackRows(
         settings.terminalScrollbackRows
@@ -183,6 +188,7 @@ export class RuntimeClientSettingsController {
       { notifyListeners: true }
     )
     const settings = this.store.getSettings()
+    trackAutomaticAccountSwitchingSettingUpdate(beforeSettings, settings, updates)
     await getClaudeAgentViewService().reconcile(settings)
     // Nesting moves the worktree roots the base-directory watcher follows.
     if (updates.worktreeVisibilityDefaults !== undefined || updates.nestWorkspaces !== undefined) {

@@ -19,6 +19,7 @@ export function haveSameVisibleOptions(
     a.showSleepingWorkspaces === b.showSleepingWorkspaces &&
     a.tabsByWorktree === b.tabsByWorktree &&
     a.ptyIdsByTabId === b.ptyIdsByTabId &&
+    a.worktreeIdsWithLivePty === b.worktreeIdsWithLivePty &&
     a.browserTabsByWorktree === b.browserTabsByWorktree &&
     a.worktreeIdsWithLiveAgent === b.worktreeIdsWithLiveAgent &&
     a.worktreeIdsWithStructuredChat === b.worktreeIdsWithStructuredChat &&

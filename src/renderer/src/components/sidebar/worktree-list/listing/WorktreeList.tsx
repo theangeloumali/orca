@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { selectSidebarChildrenByParentIdentity } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import {
   useAllWorktrees,
   useWorktreeMap
@@ -28,6 +28,7 @@ import { useClientGroupingHintRows } from '../client-grouping/use-client-suggest
 import { SidebarWorktreeListEmptyState } from './EmptyState'
 import { VirtualizedWorktreeViewport } from '../viewport/VirtualizedWorktreeViewport'
 import { GroupColorDialogHost } from '../rows/GroupColorDialogHost'
+import { selectSidebarCycleOrigin } from '../navigation/sidebar-keyboard-cycle-state'
 import { markSidebarWorktreeActiveImmediately } from '../rows/option-dom'
 import { EMPTY_PROJECT_GROUPS } from '../viewport/viewport-props'
 import { NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK } from '../drag/drop-commit-context'
@@ -112,7 +113,6 @@ const WorktreeList = React.memo(function WorktreeList({
   const projectOrderBy = useAppStore((s) => s.projectOrderBy)
   const { clearPendingRevealWorktreeId, clearPendingRevealSidebarRow } = getAppStoreState()
 
-  const activeView = useAppStore((s) => s.activeView)
   const activeModal = useAppStore((s) => s.activeModal)
   const pendingRevealWorktree = useAppStore((s) => s.pendingRevealWorktree)
   const pendingRevealSidebarRow = useAppStore((s) => s.pendingRevealSidebarRow)
@@ -192,9 +192,8 @@ const WorktreeList = React.memo(function WorktreeList({
       setAllProjectsCollapsed(collapsedGroups, projectCollapseKeys, !allProjectsCollapsed)
     )
   })
-  // Full-page Tasks/Activity views have no selected worktree card.
-  const activeCardWorktreeId =
-    activeView === 'tasks' || activeView === 'activity' ? null : currentSidebarWorktreeId
+  // Full-page Tasks/Activity views have no selected worktree card; the shortcut starts from the same one.
+  const activeCardWorktreeId = useAppStore(selectSidebarCycleOrigin)
   const selection = useSidebarWorktreeSelection({
     sectionRows: rowModel.sectionRows,
     pinnedDisplayPolicy,

@@ -64,7 +64,7 @@ function Harness(): React.JSX.Element {
         showAlwaysOnHeaders
         isTabPinned={false}
         paneCount={2}
-        isSplit={false}
+        hasPaneHeader={false}
         activePaneId={1}
         panes={panes}
         paneTitles={{ 1: 'Build' }}

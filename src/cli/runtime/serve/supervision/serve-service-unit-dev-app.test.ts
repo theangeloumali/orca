@@ -30,7 +30,8 @@ async function renderFor(platform: NodeJS.Platform, homeDir: string, devApp: boo
     command: join(homeDir, 'bin', 'orca'),
     userDataPath,
     defaultUserDataPath: userDataPath,
-    path: join(homeDir, 'bin')
+    path: join(homeDir, 'bin'),
+    systemdUnitDir: join(homeDir, '.config', 'systemd', 'user')
   })
 }
 
