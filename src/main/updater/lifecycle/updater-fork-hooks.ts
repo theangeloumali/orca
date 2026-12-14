@@ -15,7 +15,10 @@ export abstract class UpdaterForkHooks extends UpdaterDownloadInstall {
   }
 
   protected override startRemoteCheck(options?: UpdateCheckOptions): void {
-    if (this.forkRemoteUpdateRoutes) {
+    // The fork only offers its latest release; pinned and local-build checks keep the official answer.
+    const latestOnly =
+      !options?.targetTag && !options?.localBuild && !options?.includePerfPrerelease
+    if (this.forkRemoteUpdateRoutes && latestOnly) {
       this.forkRemoteUpdateRoutes.check()
       return
     }

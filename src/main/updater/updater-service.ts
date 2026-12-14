@@ -17,7 +17,8 @@ import type { ReleaseBuildListOptions } from './releases/updater-release-build-c
 import { UpdaterSetup, type UpdaterSetupOptions } from './lifecycle/updater-setup'
 import type { UpdateInstallMode } from './lifecycle/updater-state'
 import { OFFICIAL_UPDATES_DISABLED } from './fork-build-updates'
-import { createForkUpdater, startForkUpdateChecks } from './fork/create-fork-updater'
+import { createForkUpdater } from './fork/create-fork-updater'
+import { startForkUpdateChecks } from './fork/fork-update-checks'
 import { setDesktopReportUpdateStatus } from '../orca-profiles/cloud-auth/desktop-client-report'
 import { registerUpdaterService } from './updater-service-slot'
 
@@ -37,7 +38,7 @@ const forkUpdater = OFFICIAL_UPDATES_DISABLED
   : null
 
 if (forkUpdater) {
-  // Hoisted declarations; both already route to the fork updater.
+  // Hoisted declarations; each already routes to the fork updater.
   updater.routeRemoteUpdatesToFork({
     check: () => checkForUpdatesFromMenu(),
     download: downloadUpdate,
@@ -207,6 +208,6 @@ export function setupAutoUpdater(
   if (forkUpdater && mainWindow) {
     forkUpdaterActive = true
     automaticDownloads = opts?.getAutomaticUpdates ?? (() => true)
-    startForkUpdateChecks(forkUpdater)
+    startForkUpdateChecks(forkUpdater, () => opts?.getAutomaticUpdateMode?.() !== 'off')
   }
 }

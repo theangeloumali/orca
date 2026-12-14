@@ -68,8 +68,7 @@ function phoneRowFacts(
   worktrees: readonly Worktree[],
   repoHostIdByRepoId: ReadonlyMap<string, ExecutionHostId>,
   hiddenProjects: HiddenProjects,
-  parentByChild: ReadonlyMap<string, string>,
-  hasAgentState: boolean
+  parentByChild: ReadonlyMap<string, string>
 ): WorkspaceRowFactReader<Worktree> {
   const { isHidden, isFolderProjectAnchor } = phoneHiddenRowChecks(
     repoHostIdByRepoId,
@@ -98,8 +97,8 @@ function phoneRowFacts(
     isSleeping: (w) => !isWorktreeActive(w),
     // Lost contact is unverifiable, never gone, as the feed reads it (activityHasRunningTerminal).
     hasRunningTerminal: (w) => w.liveTerminalCount > 0 || (w.unverifiableTerminalCount ?? 0) > 0,
-    // An older desktop sends no agent state; without the fact, Needs you keeps every row.
-    ...(hasAgentState ? { needsYou: rowNeedsYou } : {})
+    // An older desktop sends no agent state; without the fact, Needs you keeps its rows.
+    needsYou: (w) => !hasWorktreeAgentState(w) || rowNeedsYou(w)
   }
 }
 
@@ -158,13 +157,7 @@ export function filterWorktrees(
       children.map((child) => [getWorktreeRowIdentity(child), parent] as const)
     )
   )
-  const read = phoneRowFacts(
-    worktrees,
-    repoHostIdByRepoId,
-    hiddenProjects,
-    parentByChild,
-    worktrees.some(hasWorktreeAgentState)
-  )
+  const read = phoneRowFacts(worktrees, repoHostIdByRepoId, hiddenProjects, parentByChild)
   const result = withListedFolderAncestors(worktrees, filters, read, parentByChild)
   const query = normalizeFindQuery(search)
   if (!query) {

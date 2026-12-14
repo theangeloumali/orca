@@ -10,10 +10,6 @@ import type { UpdateStatus } from '../../../shared/updater/update-status-types'
 import { FORK_RELEASE_TAG } from '../fork-build-updates'
 import { ForkUpdater } from './fork-updater'
 
-// The fork's release job runs every 4 hours, so checking more often finds nothing new.
-const FORK_UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
-const FORK_UPDATE_FIRST_CHECK_DELAY_MS = 60 * 1000
-
 export function createForkUpdater(args: {
   publish: (status: UpdateStatus) => void
   automaticDownloads: () => boolean
@@ -72,20 +68,4 @@ export function createForkUpdater(args: {
     publish: args.publish
   })
   return forkUpdater
-}
-
-let checksStarted = false
-
-/** Background checks, started once per process: shortly after launch, then each release cadence. */
-export function startForkUpdateChecks(forkUpdater: ForkUpdater): void {
-  if (checksStarted) {
-    return
-  }
-  checksStarted = true
-  const checkThenReschedule = (): void => {
-    void forkUpdater
-      .check(false)
-      .finally(() => setTimeout(checkThenReschedule, FORK_UPDATE_CHECK_INTERVAL_MS).unref())
-  }
-  setTimeout(checkThenReschedule, FORK_UPDATE_FIRST_CHECK_DELAY_MS).unref()
 }
