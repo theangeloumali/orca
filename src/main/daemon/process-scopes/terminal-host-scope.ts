@@ -18,6 +18,10 @@ export const terminalHostScopeUnitName = (id: string): string =>
 export const terminalHostOwnerFilePath = (runtimeDir: string): string =>
   join(runtimeDir, TERMINAL_HOST_OWNER_FILE_NAME)
 
+/** Owner token of an unscoped daemon, keyed by its launch nonce. */
+export const terminalHostOwnerKey = (ownerId: string): string =>
+  `daemon-${ownerId.replace(/[^A-Za-z0-9._-]/g, '-')}`
+
 export function buildTerminalHostScopeLaunchSpec(
   program: string,
   args: string[],
@@ -194,9 +198,7 @@ export function createTerminalHostScopeController(deps: {
   log: (event: string, details?: Record<string, unknown>) => void
   readScopeUnit?: (pid: number) => Promise<string | null>
 }) {
-  const ownerKey =
-    deps.daemonScope ??
-    (deps.ownerId ? `daemon-${deps.ownerId.replace(/[^A-Za-z0-9._-]/g, '-')}` : null)
+  const ownerKey = deps.daemonScope ?? (deps.ownerId ? terminalHostOwnerKey(deps.ownerId) : null)
   let lastHost: { pid: number; scope: string } | null = null
   let lastHostPid: number | null = null
   let chain: Promise<void> = Promise.resolve()

@@ -8,6 +8,7 @@ import {
 } from '../providers/lifecycle/daemon-provider-state'
 import { openAgentResumeWindow } from '../../runtime/agent-resume/agent-resume-window'
 import { isDaemonOlderThanBundleInstall } from './bundle-install-staleness'
+import { oldestServiceStart, readTerminalHostStartedAtMs } from './terminal-host-start'
 import { runHealRestart } from './heal-restart-in-flight'
 import { chatsMayBeWorking, createHealChatWait, type HealChatWaitDeps } from './heal-chat-wait'
 import { listProviderRelayInstance } from '../../provider-relay/provider-relay-instance-listing'
@@ -34,7 +35,8 @@ export type TerminalServiceHealResult =
 /** expectedDaemonPid: heal only if that daemon is still the current one. */
 export type TerminalServiceHealRequest = { expectedDaemonPid?: number }
 
-type DaemonRecord = Pick<ParsedDaemonPid, 'pid' | 'startedAtMs'>
+type DaemonRecord = Pick<ParsedDaemonPid, 'pid' | 'startedAtMs'> &
+  Partial<Pick<ParsedDaemonPid, 'launchNonce'>>
 
 export type TerminalServiceHealDeps = {
   platform: NodeJS.Platform
@@ -42,6 +44,7 @@ export type TerminalServiceHealDeps = {
   hasLocalDaemon: () => boolean
   readDaemonRecord: () => Promise<DaemonRecord | null>
   isOlderThanBundleInstall: (daemonStartedAtMs: number | null) => Promise<boolean>
+  readTerminalHostStartedAtMs: (daemon: DaemonRecord) => Promise<number | null>
   restart: (expectedDaemonPid: number) => Promise<{ killedCount: number }>
   openResumeWindow: typeof openAgentResumeWindow
 } & HealChatWaitDeps
@@ -59,6 +62,11 @@ const REAL_DEPS: TerminalServiceHealDeps = {
   readDaemonRecord: () => readDaemonPidRecordAsync(getDaemonEndpointFacts()?.pidPath ?? null),
   isOlderThanBundleInstall: (daemonStartedAtMs) =>
     isDaemonOlderThanBundleInstall(daemonStartedAtMs),
+  readTerminalHostStartedAtMs: (daemon) =>
+    readTerminalHostStartedAtMs(
+      getDaemonEndpointFacts()?.runtimeDir ?? null,
+      daemon.launchNonce ?? null
+    ),
   // The expected pid makes restartDaemon refuse to replace a daemon this heal did not inspect.
   restart: (expectedDaemonPid) => restartDaemon({ expectedDaemonPid }),
   openResumeWindow: openAgentResumeWindow,
@@ -162,6 +170,14 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       if (automatic && healedDaemonPids.has(record.pid)) {
         return skipped('rate_limited')
       }
+      // Agents active since the oldest shell resume, including ones in an adopted terminal host.
+      const startedAtMs =
+        oldestServiceStart(record.startedAtMs, await deps.readTerminalHostStartedAtMs(record)) ??
+        record.startedAtMs
+      // A deferred startup heal rechecks: its shells may have moved to a fresh host meanwhile.
+      if (reason === 'stale_after_update' && !(await deps.isOlderThanBundleInstall(startedAtMs))) {
+        return skipped('not_stale')
+      }
       lastAttemptAtMs = deps.now()
       if (automatic) {
         lastAutomaticAttemptAtMs = lastAttemptAtMs
@@ -170,7 +186,7 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       healedDaemonPids.add(record.pid)
       deps.openResumeWindow({
         reason: 'heal',
-        startedAtMs: record.startedAtMs,
+        startedAtMs,
         endedAtMs: deps.now()
       })
       return { status: 'healed', restartedTerminals: killedCount }
@@ -186,7 +202,15 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
         return skipped(blocked)
       }
       const record = await deps.readDaemonRecord()
-      if (!record || !(await deps.isOlderThanBundleInstall(record.startedAtMs))) {
+      if (!record) {
+        return skipped('not_stale')
+      }
+      // A fresh service adopts the old terminal host on relaunch; its shells keep the old denial.
+      const startedAtMs = oldestServiceStart(
+        record.startedAtMs,
+        await deps.readTerminalHostStartedAtMs(record)
+      )
+      if (!(await deps.isOlderThanBundleInstall(startedAtMs))) {
         return skipped('not_stale')
       }
       return await heal('stale_after_update', { record })

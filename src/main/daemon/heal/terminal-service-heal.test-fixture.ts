@@ -16,6 +16,9 @@ export function fakeDeps(
     isOlderThanBundleInstall: vi.fn<TerminalServiceHealDeps['isOlderThanBundleInstall']>(
       async () => true
     ),
+    readTerminalHostStartedAtMs: vi.fn<TerminalServiceHealDeps['readTerminalHostStartedAtMs']>(
+      async () => null
+    ),
     restart: vi.fn<TerminalServiceHealDeps['restart']>(async () => ({ killedCount: 3 })),
     openResumeWindow: vi.fn<TerminalServiceHealDeps['openResumeWindow']>(),
     chatsWorking: vi.fn<TerminalServiceHealDeps['chatsWorking']>(async () => false),
