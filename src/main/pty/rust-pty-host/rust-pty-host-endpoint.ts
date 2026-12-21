@@ -1,4 +1,5 @@
 import { spawnProcess } from '@orca/process-host'
+import { hostIsAdoptable } from './rust-pty-stranded-host'
 import { createHash, randomBytes } from 'node:crypto'
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import net from 'node:net'
@@ -203,7 +204,7 @@ export async function ensureDetachedRustPtyHostServer(
     await mkdir(dirname(endpoint.socketPath), { recursive: true, mode: 0o700 })
   }
   const token = await ensureTokenFile(endpoint.tokenPath)
-  if (await probeEndpointReachable(endpoint.socketPath)) {
+  if (await hostIsAdoptable(endpoint, probeEndpointReachable)) {
     return token
   }
 
