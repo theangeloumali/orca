@@ -69,24 +69,52 @@ describe('healTerminalService around running work', () => {
     expect(deps.chatsWorking.mock.calls.length).toBeGreaterThan(10)
   })
 
-  it('a retry skips a service that was replaced while it waited', async () => {
+  it.each([
+    ['the denying service is known', { expectedDaemonPid: OLD_DAEMON.pid }],
+    ['the denying service was too old to say which one it is', {}]
+  ])(
+    'a retry skips a service that was replaced while it waited, when %s',
+    async (_case, request) => {
+      const { deps, advance } = fakeDeps()
+      deps.chatsWorking.mockResolvedValueOnce(true).mockResolvedValue(false)
+      let retried: (() => void) | null = null
+      deps.sleep.mockImplementation(async (ms) => {
+        advance(ms)
+        deps.readDaemonRecord.mockResolvedValue({ pid: 9999, startedAtMs: 60_000 })
+        retried?.()
+      })
+      const healer = await startedHealer(deps)
+      const done = new Promise<void>((resolve) => {
+        retried = resolve
+      })
+
+      await healer.healTerminalService('folder_access_denied', request)
+      await done
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(deps.restart).not.toHaveBeenCalled()
+    }
+  )
+
+  it('waits its full time in a later heal after the service it waited for was replaced', async () => {
     const { deps, advance } = fakeDeps()
     deps.chatsWorking.mockResolvedValueOnce(true).mockResolvedValue(false)
-    let retried: (() => void) | null = null
     deps.sleep.mockImplementation(async (ms) => {
       advance(ms)
       deps.readDaemonRecord.mockResolvedValue({ pid: 9999, startedAtMs: 60_000 })
-      retried?.()
     })
     const healer = await startedHealer(deps)
-    const done = new Promise<void>((resolve) => {
-      retried = resolve
-    })
-
-    await healer.healTerminalService('folder_access_denied', { expectedDaemonPid: OLD_DAEMON.pid })
-    await done
+    await healer.healTerminalService('folder_access_denied')
+    await vi.waitFor(() => expect(deps.sleep).toHaveBeenCalledTimes(1))
     await new Promise((resolve) => setTimeout(resolve, 0))
+    deps.sleep.mockReturnValue(new Promise<void>(() => {}))
+    deps.chatsWorking.mockResolvedValue(true)
+    advance(11 * 60_000)
 
+    await expect(healer.healTerminalService('folder_access_denied')).resolves.toEqual({
+      status: 'skipped',
+      reason: 'chats_working'
+    })
     expect(deps.restart).not.toHaveBeenCalled()
   })
 

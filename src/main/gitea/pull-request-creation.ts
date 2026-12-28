@@ -164,7 +164,7 @@ export async function createGiteaPullRequest(
       apiUrl(target.baseUrl, `/repos/${encodedRepoPath(repo)}/pulls`),
       giteaAuthHeadersForBaseUrl(target.baseUrl, target.auth),
       requestBody,
-      fetchSendingGiteaToken
+      (url, init) => fetchSendingGiteaToken(url, init, target.auth.apiBaseUrl)
     )
     const created = mapGiteaPullRequest(raw, 'neutral')
     if (created) {

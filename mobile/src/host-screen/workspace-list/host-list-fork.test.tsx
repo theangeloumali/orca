@@ -190,6 +190,18 @@ describe('machine sections', () => {
       ])
     })
 
+    it('counts the rows a search lists for the name of their group', () => {
+      const [local, remote] = sections
+      const list = listOf([local!, groupHeader, remote!, { ...remote!, key: 'pinned' }])
+      const machines = run(true, { ...catalog, search: 'group' }, list).rawSections.flatMap(
+        ({ machine }) => (machine ? [[machine.hostId, machine.count]] : [])
+      )
+      expect(machines).toEqual([
+        ['local', 1],
+        ['ssh:m1', 1]
+      ])
+    })
+
     it('keeps the computer headers when folding the group hides its only rows there', () => {
       const [local] = sections
       const keys = run(true, catalog, {

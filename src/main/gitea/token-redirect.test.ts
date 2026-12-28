@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { setMainHttpClient } from '../network/http-client'
 import { requestJsonAtBase } from './api-request'
 import { fetchSendingGiteaToken } from './token-fetch'
@@ -51,17 +51,43 @@ it('keeps the token off a later hop that returns to the server from elsewhere', 
 
 it('follows a renamed repository on the same server with the token, method and body', async () => {
   const sent = serveRedirects(307, '/api/v1/repos/team/renamed/pulls')
-  const response = await fetchSendingGiteaToken(new URL(`${API_BASE_URL}/repos/team/old/pulls`), {
-    method: 'POST',
-    headers: { Authorization: 'token secret' },
-    body: '{}'
-  })
+  const response = await fetchSendingGiteaToken(
+    new URL(`${API_BASE_URL}/repos/team/old/pulls`),
+    { method: 'POST', headers: { Authorization: 'token secret' }, body: '{}' },
+    API_BASE_URL
+  )
   expect(response.ok).toBe(true)
   expect(sent[1]).toEqual({
     url: `${API_BASE_URL}/repos/team/renamed/pulls`,
     authorization: 'token secret',
     method: 'POST',
     body: '{}'
+  })
+})
+
+describe('a server that shares its address with others', () => {
+  const sharedBaseUrl = 'https://shared.example/gitea/api/v1'
+  const sharedAuth = { apiBaseUrl: sharedBaseUrl, token: 'secret' }
+
+  it.each([
+    'https://shared.example/other/api/v1/user',
+    'https://shared.example/gitea2/api/v1/user',
+    'https://shared.example/user/login',
+    'https://shared.example/gitea/..%2Fother/api/v1/user',
+    'https://shared.example/gitea/%2e%2e%2Fother/api/v1/user'
+  ])('never sends the token on a redirect to %s', async (location) => {
+    const sent = serveRedirects(302, location, `${sharedBaseUrl}/user`)
+    await requestJsonAtBase(sharedBaseUrl, '/user', { authConfig: sharedAuth })
+    expect(sent.map(({ authorization }) => authorization)).toEqual(['token secret', null, null])
+  })
+
+  it('keeps the token for a renamed repository, slashes in a branch name included', async () => {
+    const sent = serveRedirects(307, '/gitea/api/v1/repos/team/new/pulls/main/team%3Afix%2Fa')
+    await requestJsonAtBase(sharedBaseUrl, '/repos/team/old/pulls/main/team%3Afix%2Fa', {
+      authConfig: sharedAuth
+    })
+    expect(sent.map(({ authorization }) => authorization)).toEqual(['token secret', 'token secret'])
+    expect(sent[1]?.url).toBe(`${sharedBaseUrl}/repos/team/new/pulls/main/team%3Afix%2Fa`)
   })
 })
 

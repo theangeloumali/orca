@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { resolveTerminalPalette } from '../../../shared/terminal-themes/terminal-theme-selection'
 import { claudeCodeThemeFromTerminal } from './claude-code-theme'
@@ -37,7 +38,7 @@ function syncTarget(
   const theme = claudeCodeThemeFromTerminal(
     resolveTerminalPalette(settings, systemPrefersDark).theme
   )
-  if (settings.claudeCodeThemeSync === false) {
+  if (IS_ORCA_DEV_APP || settings.claudeCodeThemeSync === false) {
     return { enabled: false, terminalBase: theme?.base ?? 'dark' }
   }
   return theme ? { enabled: true, theme } : null

@@ -19,6 +19,7 @@ import {
 import { rowFiltersForView } from '../../worktree/workspace-list/workspace-view-settings'
 import { paletteForScheme } from '../../theme/mobile-theme'
 import { resolveWorktreeHostId } from '../../worktree/row-presentation/worktree-host-context-labels'
+import { getWorktreeRowIdentity } from '../../worktree/row-presentation/worktree-host-row-identity'
 import {
   groupSectionsByMachine,
   machineStatusFromHealth
@@ -52,6 +53,11 @@ export type MachineSectionsState = Pick<
 
 const NOTHING_FOLDED: ReadonlySet<string> = new Set()
 
+function distinctRows(sections: readonly Section[]): Worktree[] {
+  const rows = sections.flatMap(({ data }) => data.map(({ row }) => row))
+  return [...new Map(rows.map((row) => [getWorktreeRowIdentity(row), row])).values()]
+}
+
 /** The list under one header per computer when its rows span several and Machines is on. */
 function useMachineSections(
   state: MachineSectionsState,
@@ -64,23 +70,20 @@ function useMachineSections(
   const { hostAppearanceById, hostHealthById, hostLabelById, hostPlatform, repoHostIdByRepoId } =
     state
   const { view, search } = state
-  const { hiddenProjects } = base
+  const { hiddenProjects, rawSections } = base
+  const isSearching = search.trim().length > 0
   const rowCountByHost = useMemo(() => {
     // As the desktop's machine badge: what the filters list, whether or not a group is folded.
-    const listed = filterWorktrees(
-      [...rows],
-      rowFiltersForView(view),
-      search,
-      repoHostIdByRepoId,
-      hiddenProjects
-    )
+    const listed = isSearching
+      ? distinctRows(rawSections)
+      : filterWorktrees([...rows], rowFiltersForView(view), '', repoHostIdByRepoId, hiddenProjects)
     const counts = new Map<string, number>()
     for (const row of listed) {
       const hostId = resolveWorktreeHostId(row, repoHostIdByRepoId)
       counts.set(hostId, (counts.get(hostId) ?? 0) + 1)
     }
     return counts
-  }, [rows, view, search, repoHostIdByRepoId, hiddenProjects])
+  }, [rows, view, isSearching, rawSections, repoHostIdByRepoId, hiddenProjects])
   const repos = state.servedProjectSections?.repos ?? state.desktopRepos
   const projectGroups = state.servedProjectSections?.projectGroups ?? state.hostProjectGroups
   const hostIdsOfHeader = useMemo(() => {
@@ -107,7 +110,6 @@ function useMachineSections(
         : [getProjectGroupExecutionHostIdForRows(group, LOCAL_EXECUTION_HOST_ID)]
     }
   }, [repos, projectGroups, view, search, repoHostIdByRepoId, rowCountByHost])
-  const isSearching = search.trim().length > 0
   return useMemo(() => {
     if (!enabled) {
       return base

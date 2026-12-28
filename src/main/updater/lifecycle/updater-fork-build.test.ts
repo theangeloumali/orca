@@ -7,8 +7,16 @@ import type { UpdateStatus } from '#shared/updater/update-status-types'
 import { UpdateCheckRun } from '../checks/update-check-run'
 import { UpdateChecks } from '../checks/update-checks'
 import * as updaterService from '../updater-service'
+import { beginWslMoveUndoRun } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-running-moves'
 import { isWindowsBridgeOneHopEnabled } from '../windows-bridge-onehop/config'
 import { UpdaterSetup } from './updater-setup'
+import type { UpdateInstallTrigger } from './updater-state'
+
+type ForkUpdaterHooks = {
+  publish: (status: UpdateStatus) => void
+  beforeQuit: (trigger: UpdateInstallTrigger) => Promise<void>
+  onInstallStopped: () => void
+}
 
 const { autoUpdater, nativeUpdater, prepareRendererForUpdate, hasInProcessTerminalSessions } =
   await vi.hoisted(async () => {
@@ -26,15 +34,19 @@ const { autoUpdater, nativeUpdater, prepareRendererForUpdate, hasInProcessTermin
     }
   })
 
-const { forkUpdater, forkPublish } = vi.hoisted(() => ({
-  forkUpdater: {
-    check: vi.fn(async () => {}),
-    download: vi.fn(async () => {}),
-    install: vi.fn(async () => true),
-    markLaunched: vi.fn(async () => {})
-  },
-  forkPublish: { current: (_status: UpdateStatus): void => {} }
-}))
+const { forkUpdater, forkPublish, forkHooks } = vi.hoisted(() => {
+  const forkHooks: { current: ForkUpdaterHooks | null } = { current: null }
+  return {
+    forkUpdater: {
+      check: vi.fn(async () => {}),
+      download: vi.fn(async () => {}),
+      install: vi.fn(async () => true),
+      markLaunched: vi.fn(async () => {})
+    },
+    forkPublish: { current: (_status: UpdateStatus): void => {} },
+    forkHooks
+  }
+})
 
 const WINDOWS_INSTALL_DIRECTORY = 'C:\\Users\\me\\AppData\\Local\\Programs\\Orca'
 
@@ -75,7 +87,10 @@ vi.mock('../releases/updater-changelog', () => ({ fetchChangelog: async () => nu
 vi.mock('../../window/renderer-relays/native-unload-coordinator', () => ({
   prepareRendererForUpdate
 }))
-vi.mock('./updater-installer-session-release', () => ({ releaseSessionsForInstaller: () => 0 }))
+vi.mock('./updater-installer-session-release', () => ({
+  releaseSessionsForInstaller: () => 0,
+  resumeWindowListAfterInstallerAbort: () => {}
+}))
 vi.mock('../updater-lifecycle-diagnostics', () => ({ recordUpdaterLifecycle: vi.fn() }))
 vi.mock('../../cli/appimage/appimage-copy-pre-extraction', () => ({
   preExtractDownloadedAppImageUpdate: async () => false
@@ -83,8 +98,9 @@ vi.mock('../../cli/appimage/appimage-copy-pre-extraction', () => ({
 
 vi.mock('../fork-build-updates', () => ({ OFFICIAL_UPDATES_DISABLED: true }))
 vi.mock('../fork/create-fork-updater', () => ({
-  createForkUpdater: (args: { publish: (status: UpdateStatus) => void }) => {
+  createForkUpdater: (args: ForkUpdaterHooks) => {
     forkPublish.current = args.publish
+    forkHooks.current = args
     return forkUpdater
   }
 }))
@@ -244,8 +260,65 @@ describe('paired-client updates on a fork build', () => {
     const result = updaterService.installRemoteServerUpdate('runtime-1')
     await vi.advanceTimersByTimeAsync(60_000)
     expect(result).toMatchObject({ accepted: true, targetVersion: '1.1.0' })
-    expect(forkUpdater.install).toHaveBeenCalledOnce()
+    expect(forkUpdater.install).toHaveBeenCalledExactlyOnceWith('remote')
     expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+  })
+})
+
+describe('the last checks before a fork build quits to install', () => {
+  const hooks = forkHooks.current!
+  const releaseWindow = vi.fn()
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    prepareRendererForUpdate.mockReset().mockResolvedValue(releaseWindow)
+    const mainWindow = new BrowserWindow()
+    updaterService.setupAutoUpdater(mainWindow, {
+      getMainWindow: () => mainWindow,
+      getLastUpdateCheckAt: Date.now
+    })
+  })
+
+  it('saves the window first when another device asked, and gives it back if the quit stops', async () => {
+    await hooks.beforeQuit('remote')
+    expect(prepareRendererForUpdate).toHaveBeenCalledOnce()
+    expect(releaseWindow).not.toHaveBeenCalled()
+    hooks.onInstallStopped()
+    expect(releaseWindow).toHaveBeenCalledOnce()
+  })
+
+  it('refuses when another device asked and the window could not be saved', async () => {
+    prepareRendererForUpdate.mockResolvedValue(null)
+    await expect(hooks.beforeQuit('remote')).rejects.toThrow('could not save the current window')
+  })
+
+  it('leaves saving to the window that asked for the restart itself', async () => {
+    await hooks.beforeQuit('manual')
+    expect(prepareRendererForUpdate).not.toHaveBeenCalled()
+  })
+
+  it('refuses while a project is coming back from WSL, whoever asked', async () => {
+    const endUndo = beginWslMoveUndoRun('Ubuntu')
+    try {
+      await expect(hooks.beforeQuit('manual')).rejects.toThrow('coming back from its WSL host')
+      await expect(hooks.beforeQuit('remote')).rejects.toThrow('coming back from its WSL host')
+      expect(prepareRendererForUpdate).not.toHaveBeenCalled()
+    } finally {
+      endUndo()
+    }
+  })
+
+  it('refuses when a project starts coming back from WSL while the window is being saved', async () => {
+    let endUndo = (): void => {}
+    prepareRendererForUpdate.mockImplementation(async () => {
+      endUndo = beginWslMoveUndoRun('Ubuntu')
+      return releaseWindow
+    })
+    try {
+      await expect(hooks.beforeQuit('remote')).rejects.toThrow('coming back from its WSL host')
+    } finally {
+      endUndo()
+    }
   })
 })
 
@@ -286,6 +359,20 @@ describe('install readiness on a fork build', () => {
     forkPublish.current({ state: 'downloaded', version: '1.1.0' })
     expect(updaterService.getInstallReadiness('1.1.0')).toEqual({ ok: true })
     expect(updaterService.getInstallReadiness()).toEqual({ ok: true })
+  })
+
+  it('is held while a project is coming back from WSL', () => {
+    forkPublish.current({ state: 'downloaded', version: '1.1.0' })
+    const endUndo = beginWslMoveUndoRun('Ubuntu')
+    try {
+      expect(updaterService.getInstallReadiness('1.1.0')).toEqual({
+        ok: false,
+        reason: 'wsl-move-hold'
+      })
+    } finally {
+      endUndo()
+    }
+    expect(updaterService.getInstallReadiness('1.1.0')).toEqual({ ok: true })
   })
 
   it('refuses another version, or nothing downloaded yet', () => {

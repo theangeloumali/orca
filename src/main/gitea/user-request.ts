@@ -39,13 +39,17 @@ function getWithToken(
   token: string,
   signal: AbortSignal
 ): Promise<Response> {
-  return fetchSendingGiteaToken(apiUrl(apiBaseUrl, path), {
-    headers: {
-      Accept: 'application/json',
-      ...giteaAuthHeadersForBaseUrl(apiBaseUrl, { apiBaseUrl, token })
+  return fetchSendingGiteaToken(
+    apiUrl(apiBaseUrl, path),
+    {
+      headers: {
+        Accept: 'application/json',
+        ...giteaAuthHeadersForBaseUrl(apiBaseUrl, { apiBaseUrl, token })
+      },
+      signal
     },
-    signal
-  })
+    apiBaseUrl
+  )
 }
 
 // Proves the token without /user: Forgejo instances that require sign-in refuse /version anonymously.

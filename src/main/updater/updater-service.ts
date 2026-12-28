@@ -15,7 +15,8 @@ import type {
 import type { ReleaseBuild, ReleaseChannel } from '../../shared/updater/release-channel'
 import type { ReleaseBuildListOptions } from './releases/updater-release-build-cache'
 import { UpdaterSetup, type UpdaterSetupOptions } from './lifecycle/updater-setup'
-import type { UpdateInstallMode } from './lifecycle/updater-state'
+import type { UpdateInstallMode, UpdateInstallTrigger } from './lifecycle/updater-state'
+import { wslMoveInstallHold } from './lifecycle/updater-wsl-move-install-hold'
 import { OFFICIAL_UPDATES_DISABLED } from './fork-build-updates'
 import { createForkUpdater } from './fork/create-fork-updater'
 import { startForkUpdateChecks } from './fork/fork-update-checks'
@@ -33,7 +34,8 @@ const forkUpdater = OFFICIAL_UPDATES_DISABLED
       publish: (status) => updater.fork.publishExternalStatus(status),
       automaticDownloads: () => automaticDownloads(),
       windowsInstallDirectory: () => updater.fork.getWindowsInstallDirectory(),
-      beforeQuit: () => updater.fork.runForkPreInstallCleanup()
+      beforeQuit: (trigger) => updater.fork.prepareForkInstall(trigger),
+      onInstallStopped: () => updater.fork.releasePreparedWindow()
     })
   : null
 
@@ -132,20 +134,20 @@ export function downloadUpdate(): void {
   updater.downloadUpdate()
 }
 
-export function quitAndInstall(): QuitAndInstallAdmission {
+export function quitAndInstall(trigger: UpdateInstallTrigger = 'manual'): QuitAndInstallAdmission {
   if (forkUpdater) {
     if (!forkUpdaterActive) {
       return { accepted: false, reason: 'unsupported-install' }
     }
     // The fork install is asynchronous; a start failure reaches the waiting window as an abort event.
-    void forkUpdater.install().then((started) => {
+    void forkUpdater.install(trigger).then((started) => {
       if (!started) {
         updater.fork.notifyQuitAndInstallAborted()
       }
     })
     return { accepted: true }
   }
-  return updater.quitAndInstall('manual')
+  return updater.quitAndInstall(trigger)
 }
 
 export function getInstallReadiness(expectedVersion?: string): InstallReadiness {
@@ -155,10 +157,13 @@ export function getInstallReadiness(expectedVersion?: string): InstallReadiness 
     }
     // The native updater never downloads here; the fork publishes its own downloaded status.
     const status = updater.getUpdateStatus()
-    return status.state === 'downloaded' &&
-      (expectedVersion === undefined || status.version === expectedVersion)
-      ? { ok: true }
-      : { ok: false, reason: 'version-mismatch' }
+    if (
+      status.state !== 'downloaded' ||
+      (expectedVersion !== undefined && status.version !== expectedVersion)
+    ) {
+      return { ok: false, reason: 'version-mismatch' }
+    }
+    return wslMoveInstallHold() ? { ok: false, reason: 'wsl-move-hold' } : { ok: true }
   }
   return updater.getInstallReadiness(expectedVersion)
 }

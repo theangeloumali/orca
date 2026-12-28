@@ -1,5 +1,6 @@
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import { mainSessionFetch } from '../network/main-session-fetch'
+import { isTokenAllowedForRedirect } from './auth-config'
 
 const MAX_REDIRECTS = 5
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
@@ -11,7 +12,11 @@ function withoutAuthorization(init: RequestInit): RequestInit {
   return { ...init, headers }
 }
 
-export async function fetchSendingGiteaToken(url: URL, init: RequestInit = {}): Promise<Response> {
+export async function fetchSendingGiteaToken(
+  url: URL,
+  init: RequestInit,
+  configuredBaseUrl: string | null
+): Promise<Response> {
   if (!new Headers(init.headers).has('Authorization')) {
     return mainSessionFetch(url, init)
   }
@@ -25,7 +30,7 @@ export async function fetchSendingGiteaToken(url: URL, init: RequestInit = {}): 
     }
     await cancelUnreadResponseBody(response)
     const next = new URL(location, target)
-    if (next.origin !== target.origin) {
+    if (configuredBaseUrl === null || !isTokenAllowedForRedirect(next, configuredBaseUrl)) {
       request = withoutAuthorization(request)
     }
     if (!METHOD_KEEPING_REDIRECT_STATUSES.has(response.status)) {

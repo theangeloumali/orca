@@ -192,6 +192,12 @@ export function isTokenAllowedForBaseUrl(baseUrl: string, configuredBaseUrl: str
   }
 }
 
+export function isTokenAllowedForRedirect(target: URL, configuredBaseUrl: string): boolean {
+  const asServerDecodes = new URL(target)
+  asServerDecodes.pathname = target.pathname.replace(/%2f/gi, '/')
+  return isTokenAllowedForBaseUrl(asServerDecodes.href, configuredBaseUrl)
+}
+
 // Require a configured Gitea server URL (ORCA_GITEA_API_BASE_URL or Settings) matching both origin and base-path prefix so untrusted remotes cannot harvest ORCA_GITEA_TOKEN.
 export function giteaAuthHeadersForBaseUrl(
   baseUrl: string,
