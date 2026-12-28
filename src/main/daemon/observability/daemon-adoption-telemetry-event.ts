@@ -140,7 +140,7 @@ export async function trackDaemonPtyCwdVerdict(
   }
 }
 
-async function findDenyingDaemonPid(
+async function findDaemonPid(
   daemonIdentity: DaemonEndpointIdentity | null,
   pidPath: string | null
 ): Promise<number | undefined> {
@@ -185,13 +185,14 @@ export async function reportDaemonPtyCwdVerdict(args: {
     const tccFolderClass =
       process.platform === 'darwin' && isMacTccFolderClass(cwdClass) ? cwdClass : null
     const helperClass = `${args.daemonIdentity?.pid}:${args.daemonIdentity?.launchNonce}:${cwdClass}`
-    const daemonKey = `${args.daemonIdentity?.pid}:${args.daemonIdentity?.launchNonce}`
+    const accessScope = tccFolderClass ?? cwd
+    const reportingDaemonPid = findDaemonPid(args.daemonIdentity, args.pidPath)
     if (args.cwdReadableByDaemon === true) {
-      noteDaemonFolderReadable(daemonKey, cwdClass)
       for (const denial of pendingDenials.get(helperClass) ?? []) {
         denial.reallowed = true
       }
       clearDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
+      noteDaemonFolderReadable(await reportingDaemonPid, accessScope)
       // TCC-gated folders only: elsewhere a readable cwd says nothing about the theory.
       if (tccFolderClass) {
         noteHelperFolderReadable(args.daemonIdentity, tccFolderClass)
@@ -200,7 +201,6 @@ export async function reportDaemonPtyCwdVerdict(args: {
       return
     }
     const { denial, settle } = trackPendingDenial(helperClass)
-    const denyingDaemonPid = findDenyingDaemonPid(args.daemonIdentity, args.pidPath)
     let capture: Awaited<ReturnType<typeof prepareTccDenialCapture>> | null = null
     let diverged = false
     try {
@@ -221,9 +221,10 @@ export async function reportDaemonPtyCwdVerdict(args: {
     }
     // Show the notice before waiting for the codesign probe.
     recordDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
-    noteDaemonFolderDenied(daemonKey, cwdClass)
-    void folderDenialHealer?.(cwd, await denyingDaemonPid, () =>
-      hasDaemonDeniedFolder(daemonKey)
+    const denyingDaemonPid = await reportingDaemonPid
+    noteDaemonFolderDenied(denyingDaemonPid, accessScope)
+    void folderDenialHealer?.(cwd, denyingDaemonPid, () =>
+      hasDaemonDeniedFolder(denyingDaemonPid)
     ).catch((error: unknown) => {
       console.warn('[daemon] terminal service heal after folder denial failed', error)
     })

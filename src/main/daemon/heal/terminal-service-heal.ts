@@ -5,10 +5,10 @@ import type {
 import { readDaemonPidRecordAsync } from '../endpoint/identity/daemon-endpoint-incarnation'
 import type { ParsedDaemonPid } from '../endpoint/identity/daemon-pid-file-parse'
 import { restartDaemon } from '../providers/lifecycle/daemon-provider-restart'
+import { getCurrentDaemonAdapter } from '../providers/lifecycle/daemon-provider-routing'
 import {
   getDaemonEndpointFacts,
-  getDaemonProvider,
-  getProviderRelayHostClient
+  getDaemonProvider
 } from '../providers/lifecycle/daemon-provider-state'
 import { openAgentResumeWindow } from '../resume-window/agent-resume-window'
 import { isDaemonOlderThanBundleInstall } from './bundle-install-staleness'
@@ -73,7 +73,8 @@ const REAL_DEPS: TerminalServiceHealDeps = {
       setTimeout(resolve, ms).unref()
     }),
   chatsWorking: async () => {
-    const client = getProviderRelayHostClient()
+    const provider = getDaemonProvider()
+    const client = provider && getCurrentDaemonAdapter(provider).getProviderRelayClient()
     if (!client) {
       return false
     }

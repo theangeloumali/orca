@@ -2,17 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const DAEMON_PID = 4242
 
-const { relayClient, listRelays, restartDaemon } = vi.hoisted(() => {
+const { daemon, listRelays, restartDaemon } = vi.hoisted(() => {
   Object.defineProperty(process, 'platform', { value: 'darwin' })
-  const relayClient: { current: unknown } = { current: null }
-  return { relayClient, listRelays: vi.fn(), restartDaemon: vi.fn() }
+  const daemon: { provider: unknown } = { provider: null }
+  return { daemon, listRelays: vi.fn(), restartDaemon: vi.fn() }
 })
 
 vi.mock('../providers/lifecycle/daemon-provider-restart', () => ({ restartDaemon }))
 vi.mock('../providers/lifecycle/daemon-provider-state', () => ({
-  getDaemonProvider: () => ({}),
-  getDaemonEndpointFacts: () => ({ pidPath: '/tmp/orca-heal.pid', runtimeDir: null }),
-  getProviderRelayHostClient: () => relayClient.current
+  getDaemonProvider: () => daemon.provider,
+  getDaemonEndpointFacts: () => ({ pidPath: '/tmp/orca-heal.pid', runtimeDir: null })
 }))
 vi.mock('../endpoint/identity/daemon-endpoint-incarnation', () => ({
   readDaemonPidRecordAsync: async () => ({ pid: DAEMON_PID, startedAtMs: 1_000 })
@@ -27,17 +26,25 @@ vi.mock('./terminal-host-start', () => ({
   readTerminalHostStartedAtMs: async () => null
 }))
 
+import { DegradedDaemonPtyProvider } from '../providers/routing/degraded-daemon-pty-provider'
 import { createTerminalServiceHealer } from './terminal-service-heal'
 
-function disconnectedClient(connect: () => Promise<void>) {
+function disconnectedService(connect: () => Promise<void>) {
   let connected = false
-  return {
+  const client = {
     ensureConnected: async () => {
       await connect()
       connected = true
     },
     getDaemonIdentity: () => (connected ? { pid: DAEMON_PID, launchNonce: 'start-1' } : null)
   }
+  return { getProviderRelayClient: () => client }
+}
+
+function degraded(service: ReturnType<typeof disconnectedService>) {
+  return Object.create(DegradedDaemonPtyProvider.prototype, {
+    getCurrentAdapter: { value: () => service }
+  })
 }
 
 async function healAfterDenial() {
@@ -53,17 +60,17 @@ describe('a folder heal while the connection to the service is down', () => {
   })
   afterEach(() => {
     vi.clearAllMocks()
-    relayClient.current = null
+    daemon.provider = null
   })
 
   it('connects again to ask whether a chat is mid-reply', async () => {
-    relayClient.current = disconnectedClient(async () => {})
+    daemon.provider = disconnectedService(async () => {})
     await expect(healAfterDenial()).resolves.toEqual({ status: 'skipped', reason: 'chats_working' })
     expect(restartDaemon).not.toHaveBeenCalled()
   })
 
   it('waits when it cannot connect to ask', async () => {
-    relayClient.current = disconnectedClient(async () => {
+    daemon.provider = disconnectedService(async () => {
       throw new Error('connect ECONNREFUSED')
     })
     await expect(healAfterDenial()).resolves.toEqual({ status: 'skipped', reason: 'chats_working' })
@@ -72,11 +79,13 @@ describe('a folder heal while the connection to the service is down', () => {
 
   it('heals once it knows that no chat runs under the service', async () => {
     listRelays.mockResolvedValue(new Map())
-    relayClient.current = disconnectedClient(async () => {})
+    daemon.provider = disconnectedService(async () => {})
     await expect(healAfterDenial()).resolves.toMatchObject({ status: 'healed' })
   })
 
-  it('heals a service too old to run chats', async () => {
-    await expect(healAfterDenial()).resolves.toMatchObject({ status: 'healed' })
+  it('waits for a chat on a service that can no longer start terminals', async () => {
+    daemon.provider = degraded(disconnectedService(async () => {}))
+    await expect(healAfterDenial()).resolves.toEqual({ status: 'skipped', reason: 'chats_working' })
+    expect(restartDaemon).not.toHaveBeenCalled()
   })
 })

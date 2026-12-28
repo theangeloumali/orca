@@ -35,6 +35,18 @@ const healTerminalServiceOnFolderDenial = vi.fn<Parameters<typeof installFolderD
 const DENIED_CWD = '/tmp/orca-heal-denied'
 const realPlatform = process.platform
 
+const daemonRecord = (pid: number) => ({
+  pid,
+  startedAtMs: 1,
+  entryPath: null,
+  appVersion: null,
+  launchNonce: null,
+  linuxStartTicks: null,
+  bootId: null,
+  spawnerExecPath: null,
+  cgroupUnit: null
+})
+
 describe('reportDaemonPtyCwdVerdict folder-denial heal', () => {
   beforeEach(() => {
     Object.defineProperty(process, 'platform', { value: 'darwin' })
@@ -75,20 +87,9 @@ describe('reportDaemonPtyCwdVerdict folder-denial heal', () => {
   })
 
   it('names the service that was running at the denial when it is too old to identify itself', async () => {
-    const recordOf = (pid: number) => ({
-      pid,
-      startedAtMs: 1,
-      entryPath: null,
-      appVersion: null,
-      launchNonce: null,
-      linuxStartTicks: null,
-      bootId: null,
-      spawnerExecPath: null,
-      cgroupUnit: null
-    })
-    vi.mocked(readDaemonPidRecordAsync).mockResolvedValue(recordOf(4242))
+    vi.mocked(readDaemonPidRecordAsync).mockResolvedValue(daemonRecord(4242))
     vi.mocked(enumerateDirectoryOnce).mockImplementationOnce(async () => {
-      vi.mocked(readDaemonPidRecordAsync).mockResolvedValue(recordOf(9999))
+      vi.mocked(readDaemonPidRecordAsync).mockResolvedValue(daemonRecord(9999))
       return 'ok'
     })
     await reportDaemonPtyCwdVerdict({
@@ -123,6 +124,41 @@ describe('reportDaemonPtyCwdVerdict folder-denial heal', () => {
     expect(isStillDenied?.()).toBe(true)
 
     await report('Downloads', true)
+    expect(isStillDenied?.()).toBe(false)
+  })
+
+  it('keeps a denied folder outside the protected ones denied until that folder is readable', async () => {
+    const report = (cwd: string, cwdReadableByDaemon: boolean) =>
+      reportDaemonPtyCwdVerdict({
+        cwd,
+        cwdReadableByDaemon,
+        pidPath: null,
+        daemonIdentity: { pid: 6161, startedAtMs: 1, launchNonce: 'volume' }
+      })
+    await report('/Volumes/NAS/project', false)
+    const isStillDenied = healTerminalServiceOnFolderDenial.mock.calls[0]?.[2]
+
+    await report('/tmp', true)
+    expect(isStillDenied?.()).toBe(true)
+
+    await report('/Volumes/NAS/project', true)
+    expect(isStillDenied?.()).toBe(false)
+  })
+
+  it('notices the recovery of a service whose denial came without its identity', async () => {
+    vi.mocked(readDaemonPidRecordAsync).mockResolvedValueOnce(daemonRecord(7171))
+    const report = (cwdReadableByDaemon: boolean, launchNonce: string | null) =>
+      reportDaemonPtyCwdVerdict({
+        cwd: DENIED_CWD,
+        cwdReadableByDaemon,
+        pidPath: '/tmp/orca-heal-daemon.pid',
+        daemonIdentity: launchNonce ? { pid: 7171, startedAtMs: 1, launchNonce } : null
+      })
+    await report(false, null)
+    const isStillDenied = healTerminalServiceOnFolderDenial.mock.calls[0]?.[2]
+    expect(isStillDenied?.()).toBe(true)
+
+    await report(true, 'reconnected')
     expect(isStillDenied?.()).toBe(false)
   })
 

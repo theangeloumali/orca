@@ -190,6 +190,33 @@ describe('healTerminalService around running work', () => {
     expect(deps.restart).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['the chat finished', false],
+    ['the wait ran out', true]
+  ])(
+    'waits its full time again for the same service after %s and it recovered',
+    async (_case, chatKeepsWorking) => {
+      const { deps, advance } = fakeDeps()
+      deps.chatsWorking.mockResolvedValueOnce(true).mockResolvedValue(chatKeepsWorking)
+      deps.sleep.mockImplementation(async (ms) => advance(ms))
+      const stillNeeded = vi.fn(() => false)
+      const request = { expectedDaemonPid: OLD_DAEMON.pid }
+      const healer = await startedHealer(deps)
+      await healer.healTerminalService('folder_access_denied', { ...request, stillNeeded })
+      await vi.waitFor(() => expect(stillNeeded).toHaveBeenCalled())
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      deps.sleep.mockReturnValue(new Promise<void>(() => {}))
+      deps.chatsWorking.mockResolvedValue(true)
+      advance(11 * 60_000)
+
+      await expect(healer.healTerminalService('folder_access_denied', request)).resolves.toEqual({
+        status: 'skipped',
+        reason: 'chats_working'
+      })
+      expect(deps.restart).not.toHaveBeenCalled()
+    }
+  )
+
   it('waits again for chats in a later heal after an earlier wait ran out', async () => {
     const { deps, advance } = fakeDeps()
     deps.chatsWorking.mockResolvedValue(true)

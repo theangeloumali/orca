@@ -1,20 +1,20 @@
-import type { DaemonPtyCwdClass } from '#shared/telemetry/daemon-adoption-telemetry'
+type DaemonPid = number | undefined
 
-const deniedFoldersByDaemon = new Map<string, Set<DaemonPtyCwdClass>>()
+const deniedFoldersByDaemonPid = new Map<DaemonPid, Set<string>>()
 
-export function noteDaemonFolderDenied(daemonKey: string, cwdClass: DaemonPtyCwdClass): void {
-  const denied = deniedFoldersByDaemon.get(daemonKey) ?? new Set<DaemonPtyCwdClass>()
-  deniedFoldersByDaemon.set(daemonKey, denied.add(cwdClass))
+export function noteDaemonFolderDenied(daemonPid: DaemonPid, folder: string): void {
+  const denied = deniedFoldersByDaemonPid.get(daemonPid) ?? new Set<string>()
+  deniedFoldersByDaemonPid.set(daemonPid, denied.add(folder))
 }
 
-export function noteDaemonFolderReadable(daemonKey: string, cwdClass: DaemonPtyCwdClass): void {
-  const denied = deniedFoldersByDaemon.get(daemonKey)
-  denied?.delete(cwdClass)
+export function noteDaemonFolderReadable(daemonPid: DaemonPid, folder: string): void {
+  const denied = deniedFoldersByDaemonPid.get(daemonPid)
+  denied?.delete(folder)
   if (denied?.size === 0) {
-    deniedFoldersByDaemon.delete(daemonKey)
+    deniedFoldersByDaemonPid.delete(daemonPid)
   }
 }
 
-export function hasDaemonDeniedFolder(daemonKey: string): boolean {
-  return deniedFoldersByDaemon.has(daemonKey)
+export function hasDaemonDeniedFolder(daemonPid: DaemonPid): boolean {
+  return deniedFoldersByDaemonPid.has(daemonPid)
 }
