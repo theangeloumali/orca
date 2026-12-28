@@ -4,6 +4,7 @@ import { GiteaIcon } from '../../icons/GiteaIcon'
 import type { GiteaConnectionStatus } from '#shared/gitea/gitea-credentials'
 import { UnsealedCredentialNotice } from '../../provider-accounts/UnsealedCredentialNotice'
 import { Button } from '@/components/ui/button'
+import { Collapse } from '@/components/ui/collapse'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
@@ -201,123 +202,126 @@ function GiteaHostIntegrationCard({
         ) : null
       }
     >
-      {status !== 'checking' && !unreachableNote ? (
-        <IntegrationCardDetails>
-          <UnsealedCredentialNotice
-            protection={currentConnection?.credentialProtection ?? null}
-            credentialName={t(
-              'auto.components.settings.gitea.integration.card.credentialName',
-              'Your Gitea / Forgejo token'
-            )}
-          />
-          {/* Not gated on preflight: a token that fails to decrypt must stay removable. */}
-          {storedCredential ? (
-            <div className={subordinateRowClass}>
-              <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                {summary ??
-                  t(
-                    'auto.components.settings.gitea.integration.card.accountUnknown',
-                    'Gitea / Forgejo server'
+      <Collapse open={status !== 'checking' && !unreachableNote}>
+        <div className="pt-4">
+          <IntegrationCardDetails className="mt-0">
+            <UnsealedCredentialNotice
+              protection={currentConnection?.credentialProtection ?? null}
+              credentialName={t(
+                'auto.components.settings.gitea.integration.card.credentialName',
+                'Your Gitea / Forgejo token'
+              )}
+            />
+            {/* Not gated on preflight: a token that fails to decrypt must stay removable. */}
+            {storedCredential ? (
+              <div className={subordinateRowClass}>
+                <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                  {summary ??
+                    t(
+                      'auto.components.settings.gitea.integration.card.accountUnknown',
+                      'Gitea / Forgejo server'
+                    )}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={handleDisconnect}
+                  disabled={disconnecting}
+                  aria-label={t(
+                    'auto.components.settings.gitea.integration.card.disconnect',
+                    'Disconnect Gitea / Forgejo'
                   )}
-              </p>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={handleDisconnect}
-                disabled={disconnecting}
-                aria-label={t(
-                  'auto.components.settings.gitea.integration.card.disconnect',
-                  'Disconnect Gitea / Forgejo'
+                >
+                  {disconnecting ? (
+                    <LoaderCircle className="size-3.5 animate-spin" />
+                  ) : (
+                    <Unlink className="size-3.5" />
+                  )}
+                </Button>
+              </div>
+            ) : null}
+            {showUncheckedNote ? (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'auto.components.settings.gitea.integration.card.notCheckedSinceRestart',
+                  'Saved · not checked since restart'
                 )}
-              >
-                {disconnecting ? (
-                  <LoaderCircle className="size-3.5 animate-spin" />
-                ) : (
-                  <Unlink className="size-3.5" />
+              </p>
+            ) : null}
+            {credentialError ? (
+              <p role="alert" className="text-xs text-destructive">
+                {credentialError}
+              </p>
+            ) : null}
+            {disconnectError ? <p className="text-xs text-destructive">{disconnectError}</p> : null}
+            {bridgeMissing ? (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'auto.components.settings.gitea.integration.card.desktopOnly',
+                  'Connect Gitea / Forgejo from the desktop app'
+                )}
+              </p>
+            ) : null}
+            {connectionLoadFailed ? (
+              <p role="alert" className="text-xs text-destructive">
+                {t(
+                  'auto.components.settings.gitea.integration.card.statusLoadFailed',
+                  'Could not check for a saved Gitea / Forgejo token.'
+                )}
+              </p>
+            ) : null}
+            {preflightNeedsServerUrl && status !== 'unavailable' ? (
+              <GiteaTokenNeedsServerUrlNote />
+            ) : null}
+            {statuses.giteaTokenRefusedReason === 'plain-http' ? (
+              <p role="alert" className="text-xs text-destructive">
+                {t(
+                  'auto.components.settings.gitea.integration.card.tokenRefusedPlainHttp',
+                  'Orca won’t send your Gitea token over http to a remote server. Use https.'
+                )}
+              </p>
+            ) : null}
+            {credentialStatusKnown ||
+            (readsRemoteHost && !configured && !preflightNeedsServerUrl) ? (
+              <GiteaCardNote
+                envManaged={envManaged}
+                status={status}
+                storedCredential={storedCredential}
+              />
+            ) : null}
+            {/* A saved credential or an env base URL names the server, so the Settings URL would be ignored. */}
+            {status !== 'unavailable' && !storedCredential && (!envManaged || envNeedsServerUrl) ? (
+              <GiteaServerUrlForm
+                key={hostKey}
+                target={target}
+                envOverrideActive={statuses.giteaBaseUrlFromEnv}
+                onSaved={reloadCardState}
+              />
+            ) : null}
+            <div className="flex items-center gap-2">
+              {!configured ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(event) => openAppHttpLink(TOKEN_DOCS_URL, { event })}
+                >
+                  <ExternalLink className="size-3.5 mr-1.5" />
+                  {t(
+                    'auto.components.settings.token.source.control.integration.cards.1a9475dace',
+                    'Learn more'
+                  )}
+                </Button>
+              ) : null}
+              <Button variant="ghost" size="sm" onClick={reloadCardState}>
+                {t(
+                  'auto.components.settings.token.source.control.integration.cards.793a06e899',
+                  'Re-check'
                 )}
               </Button>
             </div>
-          ) : null}
-          {showUncheckedNote ? (
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'auto.components.settings.gitea.integration.card.notCheckedSinceRestart',
-                'Saved · not checked since restart'
-              )}
-            </p>
-          ) : null}
-          {credentialError ? (
-            <p role="alert" className="text-xs text-destructive">
-              {credentialError}
-            </p>
-          ) : null}
-          {disconnectError ? <p className="text-xs text-destructive">{disconnectError}</p> : null}
-          {bridgeMissing ? (
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'auto.components.settings.gitea.integration.card.desktopOnly',
-                'Connect Gitea / Forgejo from the desktop app'
-              )}
-            </p>
-          ) : null}
-          {connectionLoadFailed ? (
-            <p role="alert" className="text-xs text-destructive">
-              {t(
-                'auto.components.settings.gitea.integration.card.statusLoadFailed',
-                'Could not check for a saved Gitea / Forgejo token.'
-              )}
-            </p>
-          ) : null}
-          {preflightNeedsServerUrl && status !== 'unavailable' ? (
-            <GiteaTokenNeedsServerUrlNote />
-          ) : null}
-          {statuses.giteaTokenRefusedReason === 'plain-http' ? (
-            <p role="alert" className="text-xs text-destructive">
-              {t(
-                'auto.components.settings.gitea.integration.card.tokenRefusedPlainHttp',
-                'Orca won’t send your Gitea token over http to a remote server. Use https.'
-              )}
-            </p>
-          ) : null}
-          {credentialStatusKnown || (readsRemoteHost && !configured && !preflightNeedsServerUrl) ? (
-            <GiteaCardNote
-              envManaged={envManaged}
-              status={status}
-              storedCredential={storedCredential}
-            />
-          ) : null}
-          {/* A saved credential or an env base URL names the server, so the Settings URL would be ignored. */}
-          {status !== 'unavailable' && !storedCredential && (!envManaged || envNeedsServerUrl) ? (
-            <GiteaServerUrlForm
-              key={hostKey}
-              target={target}
-              envOverrideActive={statuses.giteaBaseUrlFromEnv}
-              onSaved={reloadCardState}
-            />
-          ) : null}
-          <div className="flex items-center gap-2">
-            {!configured ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(event) => openAppHttpLink(TOKEN_DOCS_URL, { event })}
-              >
-                <ExternalLink className="size-3.5 mr-1.5" />
-                {t(
-                  'auto.components.settings.token.source.control.integration.cards.1a9475dace',
-                  'Learn more'
-                )}
-              </Button>
-            ) : null}
-            <Button variant="ghost" size="sm" onClick={reloadCardState}>
-              {t(
-                'auto.components.settings.token.source.control.integration.cards.793a06e899',
-                'Re-check'
-              )}
-            </Button>
-          </div>
-        </IntegrationCardDetails>
-      ) : null}
+          </IntegrationCardDetails>
+        </div>
+      </Collapse>
 
       <GiteaCredentialsDialog
         open={dialogOpen}

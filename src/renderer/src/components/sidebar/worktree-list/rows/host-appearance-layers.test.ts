@@ -42,6 +42,22 @@ describe('sidebar color layering', () => {
     expect(unlayered.match(/background-color/g)).toHaveLength(1)
   })
 
+  it("paints a colored header's hover buttons in the header's own color", () => {
+    for (const tint of ['subtle', 'strong']) {
+      expect(cssRuleBody(hostCss, `[data-group-tint='${tint}']`)).toMatch(
+        new RegExp(
+          `--group-row-surface: color-mix\\([^;]*--group-tint-${tint}[^;]*var\\(--worktree-sidebar\\)`
+        )
+      )
+    }
+    expect(
+      cssRuleBody(
+        hostCss,
+        ":is([data-group-tint='subtle'], [data-group-tint='strong']) [data-repo-header-actions]"
+      )
+    ).toMatch(/--worktree-sidebar: var\(--group-row-surface\)/)
+  })
+
   it('clears a colored group set to Off, so the device wash does not show through', () => {
     expect(cssRuleBody(hostCss, "[data-group-tint='off']")).toMatch(/background-color: transparent/)
     expect(hostCss.indexOf("[data-group-tint='off']")).toBeGreaterThan(

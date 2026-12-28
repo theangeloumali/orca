@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { getDaemonRuntimeDirPath } from '../../../daemon/launch/daemon-launch-paths'
+import { PANE_NOT_LIVE_ERROR } from '../../../../shared/terminal/pty/lifecycle/pane-attach-only-view'
 import { getDefaultWorkspaceSession } from '../../../../shared/orca-profiles/constants'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import { SessionNotFoundError } from '../../../daemon/protocol/daemon-errors'
@@ -63,7 +64,8 @@ function deadBindingStore(): { store: Store; retired: string[] } {
 function adopt(
   store: Store,
   spawnFresh: NonNullable<AdoptStablePaneArgs['spawnFresh']>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  attachOnlyView?: true
 ) {
   return adoptStablePane(undefined, store, {
     cols: 80,
@@ -73,6 +75,7 @@ function adopt(
     leafId: LEAF_ID,
     keepAbsentBinding: true,
     signal,
+    attachOnlyView,
     spawnFresh
   })
 }
@@ -120,6 +123,58 @@ describe('a pane whose terminal the host no longer has', () => {
       })
     ).rejects.toThrow('spawn_failed')
     expect(retired).toEqual([])
+  })
+
+  it('still starts the pane when a view attaching at the same moment finds it not live', async () => {
+    const { store } = deadBindingStore()
+    hostWithoutTheTerminal()
+    const started: string[] = []
+    const startAs = (starter: string) => async () => {
+      started.push(starter)
+      return { id: DEAD_PTY_ID }
+    }
+    const view = adopt(store, startAs('view'), undefined, true)
+    const start = adopt(store, startAs('main'))
+    await expect(view).rejects.toThrow(PANE_NOT_LIVE_ERROR)
+    await start
+    expect(started).toEqual(['main'])
+  })
+
+  it('starts the pane once when two starts waited on the same view', async () => {
+    const { store, retired } = deadBindingStore()
+    hostWithoutTheTerminal()
+    const started: string[] = []
+    const startAs = (starter: string) => async () => {
+      started.push(starter)
+      store.getWorkspaceSession().terminalLayoutsByTabId[TAB_ID].ptyIdsByLeafId = {
+        [LEAF_ID]: 'fresh-pty'
+      }
+      return { id: 'fresh-pty' }
+    }
+    const view = adopt(store, startAs('view'), undefined, true)
+    const starts = [adopt(store, startAs('first')), adopt(store, startAs('second'))]
+    await expect(view).rejects.toThrow(PANE_NOT_LIVE_ERROR)
+    const [first, second] = await Promise.all(starts)
+    expect(first).toBeNull()
+    expect(second?.result).toEqual({ id: 'fresh-pty', isReattach: true })
+    expect(started).toEqual(['first'])
+    expect(retired).toEqual([])
+  })
+
+  it('passes any other failure on to a start that waited, and starts nothing', async () => {
+    const { store } = deadBindingStore()
+    hostWithoutTheTerminal()
+    const failing = adopt(store, async () => {
+      throw new Error('spawn_failed')
+    })
+    let startedAgain = false
+    const waiting = adopt(store, async () => {
+      startedAgain = true
+      return { id: DEAD_PTY_ID }
+    })
+    await expect(failing).rejects.toThrow('spawn_failed')
+    await expect(waiting).rejects.toThrow('spawn_failed')
+    expect(startedAgain).toBe(false)
   })
 
   describe('while a daemon no adapter asked has a pid record', () => {
