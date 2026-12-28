@@ -137,6 +137,43 @@ describe('healTerminalService around running work', () => {
     await vi.waitFor(() => expect(deps.restart).toHaveBeenCalledWith(9999))
   })
 
+  it('tries a repair again when it woke up while another one was under way', async () => {
+    const { deps } = fakeDeps()
+    const pauses: (() => void)[] = []
+    deps.sleep.mockImplementation(() => new Promise<void>((resolve) => pauses.push(resolve)))
+    deps.chatsWorking.mockResolvedValue(true)
+    const healer = await startedHealer(deps)
+    await healer.healTerminalService('folder_access_denied', { expectedDaemonPid: OLD_DAEMON.pid })
+    deps.readDaemonRecord.mockResolvedValue({ pid: 9999, startedAtMs: 60_000 })
+    await healer.healTerminalService('folder_access_denied', { expectedDaemonPid: 9999 })
+    deps.chatsWorking.mockResolvedValue(false)
+
+    pauses[0]?.()
+    pauses[1]?.()
+    await vi.waitFor(() => expect(pauses).toHaveLength(3))
+    expect(deps.restart).not.toHaveBeenCalled()
+
+    pauses[2]?.()
+    await vi.waitFor(() => expect(deps.restart).toHaveBeenCalledWith(9999))
+  })
+
+  it('leaves the service running when it can read its folders again after the wait', async () => {
+    const { deps, advance } = fakeDeps()
+    deps.chatsWorking.mockResolvedValueOnce(true).mockResolvedValue(false)
+    deps.sleep.mockImplementation(async (ms) => advance(ms))
+    const stillNeeded = vi.fn(() => false)
+    const healer = await startedHealer(deps)
+
+    await healer.healTerminalService('folder_access_denied', {
+      expectedDaemonPid: OLD_DAEMON.pid,
+      stillNeeded
+    })
+    await vi.waitFor(() => expect(stillNeeded).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(deps.restart).not.toHaveBeenCalled()
+  })
+
   it('gives a replacement its own full wait for chats', async () => {
     const { deps, advance } = fakeDeps()
     deps.chatsWorking.mockResolvedValue(true)

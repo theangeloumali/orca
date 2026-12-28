@@ -15,6 +15,7 @@ import {
 
 const CWD = '/Users/me/Documents/project'
 const DENYING_PID = 4242
+const stillDenied = () => true
 
 function fakeDeps(probe: FolderDenialHealDeps['probe']) {
   return {
@@ -30,19 +31,24 @@ function fakeDeps(probe: FolderDenialHealDeps['probe']) {
 describe('healTerminalServiceOnFolderDenial', () => {
   it('heals when a fresh terminal service could read the folder', async () => {
     const deps = fakeDeps(async () => 'ok')
-    await expect(healTerminalServiceOnFolderDenial(CWD, DENYING_PID, deps)).resolves.toEqual({
+    await expect(
+      healTerminalServiceOnFolderDenial(CWD, DENYING_PID, stillDenied, deps)
+    ).resolves.toEqual({
       status: 'healed',
       restartedTerminals: 2
     })
     expect(deps.probe).toHaveBeenCalledWith(CWD)
     expect(deps.heal).toHaveBeenCalledWith('folder_access_denied', {
-      expectedDaemonPid: DENYING_PID
+      expectedDaemonPid: DENYING_PID,
+      stillNeeded: stillDenied
     })
   })
 
   it('leaves the current service alone when nothing says which one denied the folder', async () => {
     const deps = fakeDeps(async () => 'ok')
-    await expect(healTerminalServiceOnFolderDenial(CWD, undefined, deps)).resolves.toEqual({
+    await expect(
+      healTerminalServiceOnFolderDenial(CWD, undefined, stillDenied, deps)
+    ).resolves.toEqual({
       status: 'skipped',
       reason: 'no_service'
     })
@@ -53,7 +59,9 @@ describe('healTerminalServiceOnFolderDenial', () => {
   it('skips the probe when no heal could run now anyway', async () => {
     const deps = fakeDeps(async () => 'ok')
     deps.blockedReason.mockReturnValue('rate_limited')
-    await expect(healTerminalServiceOnFolderDenial(CWD, DENYING_PID, deps)).resolves.toEqual({
+    await expect(
+      healTerminalServiceOnFolderDenial(CWD, DENYING_PID, stillDenied, deps)
+    ).resolves.toEqual({
       status: 'skipped',
       reason: 'rate_limited'
     })
@@ -66,7 +74,9 @@ describe('healTerminalServiceOnFolderDenial', () => {
     'keeps the Fix notice when a fresh service probe says %s',
     async (outcome) => {
       const deps = fakeDeps(async () => outcome)
-      await expect(healTerminalServiceOnFolderDenial(CWD, DENYING_PID, deps)).resolves.toEqual({
+      await expect(
+        healTerminalServiceOnFolderDenial(CWD, DENYING_PID, stillDenied, deps)
+      ).resolves.toEqual({
         status: 'skipped',
         reason: 'fresh_service_also_denied'
       })
@@ -78,7 +88,9 @@ describe('healTerminalServiceOnFolderDenial', () => {
     const deps = fakeDeps(async () => {
       throw new Error('helper spawn failed')
     })
-    await expect(healTerminalServiceOnFolderDenial(CWD, DENYING_PID, deps)).resolves.toEqual({
+    await expect(
+      healTerminalServiceOnFolderDenial(CWD, DENYING_PID, stillDenied, deps)
+    ).resolves.toEqual({
       status: 'skipped',
       reason: 'fresh_service_also_denied'
     })

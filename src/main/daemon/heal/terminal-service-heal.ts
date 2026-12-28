@@ -28,7 +28,10 @@ export type TerminalServiceHealReason =
   | 'remote_request'
 
 /** expectedDaemonPid: heal only if that daemon is still the current one. */
-export type TerminalServiceHealRequest = { expectedDaemonPid?: number }
+export type TerminalServiceHealRequest = {
+  expectedDaemonPid?: number
+  stillNeeded?: () => boolean
+}
 
 type DaemonRecord = Pick<ParsedDaemonPid, 'pid' | 'startedAtMs'> &
   Partial<Pick<ParsedDaemonPid, 'launchNonce'>>
@@ -71,12 +74,13 @@ const REAL_DEPS: TerminalServiceHealDeps = {
     }),
   chatsWorking: async () => {
     const client = getProviderRelayHostClient()
-    const instance = client?.getDaemonIdentity()?.launchNonce
-    if (!client || !instance) {
+    if (!client) {
       return false
     }
+    await client.ensureConnected()
+    const instance = client.getDaemonIdentity()?.launchNonce
     // Read only: a heal's look must not end relays this build cannot reattach.
-    const relays = await listProviderRelayInstance(client, instance, true, true)
+    const relays = instance ? await listProviderRelayInstance(client, instance, true, true) : null
     return chatsMayBeWorking(relays ? [...relays.values()] : null, await attachedChatWorking())
   }
 }
@@ -152,7 +156,9 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       }
       if (automatic && (await chatWait.stillWorking(record.pid))) {
         // The retry rereads the pid record, so a service replaced meanwhile is skipped.
-        chatWait.retryLater(record.pid, () => heal(reason, { expectedDaemonPid: record.pid }))
+        chatWait.retryLater(record.pid, () =>
+          heal(reason, { expectedDaemonPid: record.pid, stillNeeded: request.stillNeeded })
+        )
         return skipped('chats_working')
       }
       // Agents active since the oldest shell resume, including ones in an adopted terminal host.
@@ -161,6 +167,9 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
         record.startedAtMs
       // A deferred startup heal rechecks: its shells may have moved to a fresh host meanwhile.
       if (reason === 'stale_after_update' && !(await deps.isOlderThanBundleInstall(startedAtMs))) {
+        return skipped('not_stale')
+      }
+      if (request.stillNeeded?.() === false) {
         return skipped('not_stale')
       }
       lastAttemptAtMs = deps.now()

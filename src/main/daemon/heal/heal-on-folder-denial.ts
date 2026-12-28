@@ -18,6 +18,7 @@ const REAL_DEPS: FolderDenialHealDeps = {
 export async function healTerminalServiceOnFolderDenial(
   cwd: string,
   denyingDaemonPid: number | undefined,
+  isStillDenied: () => boolean,
   deps: FolderDenialHealDeps = REAL_DEPS
 ): Promise<TerminalServiceHealResult> {
   if (denyingDaemonPid === undefined) {
@@ -32,5 +33,8 @@ export async function healTerminalServiceOnFolderDenial(
   if (freshAccess !== 'ok') {
     return { status: 'skipped', reason: 'fresh_service_also_denied' }
   }
-  return deps.heal('folder_access_denied', { expectedDaemonPid: denyingDaemonPid })
+  return deps.heal('folder_access_denied', {
+    expectedDaemonPid: denyingDaemonPid,
+    stillNeeded: isStillDenied
+  })
 }

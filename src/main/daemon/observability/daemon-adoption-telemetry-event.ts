@@ -23,6 +23,11 @@ import type { ParsedDaemonPid } from '../endpoint/identity/daemon-pid-file-parse
 import type { MacDaemonTccAttributionHealth } from '../permissions/daemon-tcc-attribution'
 import type { DaemonEndpointIdentity } from '../protocol/daemon-hello-protocol'
 import {
+  hasDaemonDeniedFolder,
+  noteDaemonFolderDenied,
+  noteDaemonFolderReadable
+} from '../permissions/daemon-denied-folders'
+import {
   clearDaemonFolderAccessMismatch,
   recordDaemonFolderAccessMismatch
 } from '../permissions/daemon-folder-access-mismatch'
@@ -33,7 +38,11 @@ import {
   runTccDenialCapture
 } from '../permissions/tcc-denial-capture'
 
-type FolderDenialHealer = (cwd: string, denyingDaemonPid: number | undefined) => Promise<unknown>
+type FolderDenialHealer = (
+  cwd: string,
+  denyingDaemonPid: number | undefined,
+  isStillDenied: () => boolean
+) => Promise<unknown>
 let folderDenialHealer: FolderDenialHealer | null = null
 
 /** Daemon init installs the heal; importing it here would cycle through the daemon restart path. */
@@ -176,7 +185,9 @@ export async function reportDaemonPtyCwdVerdict(args: {
     const tccFolderClass =
       process.platform === 'darwin' && isMacTccFolderClass(cwdClass) ? cwdClass : null
     const helperClass = `${args.daemonIdentity?.pid}:${args.daemonIdentity?.launchNonce}:${cwdClass}`
+    const daemonKey = `${args.daemonIdentity?.pid}:${args.daemonIdentity?.launchNonce}`
     if (args.cwdReadableByDaemon === true) {
+      noteDaemonFolderReadable(daemonKey, cwdClass)
       for (const denial of pendingDenials.get(helperClass) ?? []) {
         denial.reallowed = true
       }
@@ -210,7 +221,10 @@ export async function reportDaemonPtyCwdVerdict(args: {
     }
     // Show the notice before waiting for the codesign probe.
     recordDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
-    void folderDenialHealer?.(cwd, await denyingDaemonPid).catch((error: unknown) => {
+    noteDaemonFolderDenied(daemonKey, cwdClass)
+    void folderDenialHealer?.(cwd, await denyingDaemonPid, () =>
+      hasDaemonDeniedFolder(daemonKey)
+    ).catch((error: unknown) => {
       console.warn('[daemon] terminal service heal after folder denial failed', error)
     })
     if (capture) {
