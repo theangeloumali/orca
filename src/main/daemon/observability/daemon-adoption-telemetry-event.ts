@@ -33,6 +33,14 @@ import {
   runTccDenialCapture
 } from '../permissions/tcc-denial-capture'
 
+type FolderDenialHealer = (cwd: string, denyingDaemonPid: number | undefined) => Promise<unknown>
+let folderDenialHealer: FolderDenialHealer | null = null
+
+/** Daemon init installs the heal; importing it here would cycle through the daemon restart path. */
+export function installFolderDenialHealer(next: FolderDenialHealer): void {
+  folderDenialHealer = next
+}
+
 export type DaemonAdoptionOrigin = Pick<
   EventProps<'daemon_pty_cwd_denied'>,
   'app_version_match' | 'code_identity' | 'spawner_path_class'
@@ -194,6 +202,9 @@ export async function reportDaemonPtyCwdVerdict(args: {
     }
     // Show the notice before waiting for the codesign probe.
     recordDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
+    void folderDenialHealer?.(cwd, args.daemonIdentity?.pid).catch((error: unknown) => {
+      console.warn('[daemon] terminal service heal after folder denial failed', error)
+    })
     if (capture) {
       void runTccDenialCapture(capture)
     }

@@ -20,7 +20,7 @@ import {
 import type { LinearWorkspace } from '../../../shared/linear/workspace-types'
 import { createIntegrationStateFileCache } from '../../credentials/integration-state-file-cache'
 import { createIntegrationTokenFileCache } from '../../credentials/integration-token-file-cache'
-import { ensureOrcaUserDir } from '../../credentials/orca-user-directory'
+import { ensureOrcaStateDir } from '../../credentials/orca-home-state-dir'
 
 export const workspaceTokenFileCache = createIntegrationTokenFileCache({
   service: 'Linear',
@@ -93,7 +93,7 @@ export async function getWorkspaceFile(): Promise<LinearWorkspaceFile> {
 
 export async function writeWorkspaceFile(file: LinearWorkspaceFile): Promise<void> {
   return inCredentialFileOrder(getWorkspaceFilePath(), async () => {
-    await ensureOrcaUserDir()
+    await ensureOrcaStateDir()
     const persistedWorkspaces = file.workspaces.filter(
       (workspace) => workspace.id !== LEGACY_WORKSPACE_ID
     )

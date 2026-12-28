@@ -154,6 +154,7 @@ const {
 const {
   buildMacNativeAddon
 } = require('./scripts/desktop-distribution/macos/build-macos-native-addon.cjs')
+const { resolveBuilderAppIdentity } = require('./scripts/fork/orca-dev-app-builder-identity.cjs')
 const {
   thinMacFatResourceBinaries
 } = require('./scripts/desktop-distribution/macos/thin-macos-fat-binaries.cjs')
@@ -197,7 +198,9 @@ const extraMetadata = buildElectronBuilderExtraMetadata({
 })
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
-const appId = 'com.stablyai.orca'
+// ORCA_FORK_DEV_APP=1 packages Orca Dev, which installs beside prod instead of replacing it.
+const builderAppIdentity = resolveBuilderAppIdentity()
+const appId = builderAppIdentity.appId
 const featureWallResources = {
   from: 'resources/onboarding/feature-wall',
   to: 'onboarding/feature-wall'
@@ -361,8 +364,8 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId,
-  productName: 'Orca',
-  protocols: [{ name: 'Orca', schemes: ['orca'] }],
+  productName: builderAppIdentity.productName,
+  protocols: [{ name: builderAppIdentity.productName, schemes: [builderAppIdentity.urlScheme] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
   // Temporary while on SignPath quota: omit the INTEGRITY/ELECTRONASAR resource from Orca.exe
@@ -490,6 +493,7 @@ module.exports = {
     'out/main/skills/bundled-skill-install/bundled-skill-local-host.js',
     'out/main/skills/bundled-skill-install/bundled-skill-installation.js',
     'out/main/startup/network-compatibility/http1-compatibility-marker.js',
+    'out/main/startup/dev-app/orca-dev-app.js',
     // `orca agent hooks` gives main hook code an app environment in the CLI process.
     'out/main/backend/node-service-environment.js',
     'out/main/mcp-servers/agent-files/mcp-connect-bridge.js',
@@ -1031,7 +1035,7 @@ module.exports = {
     // Set for ONNX Runtime (#22690, #39135), now gone; transcribe-cpp needs 11.0, Electron 12.0. Not lowered
     // since. The update-manifest gate reads this from Info.plist.
     minimumSystemVersion: '13.4',
-    icon: 'resources/build/icon.icns',
+    icon: builderAppIdentity.macIcon,
     entitlements: 'resources/build/entitlements.mac.plist',
     entitlementsInherit: 'resources/build/entitlements.mac.plist',
     ...(isMacRelease
@@ -1338,7 +1342,7 @@ async function packageMacTerminalHost(appPath, context) {
   await buildMacTerminalHost({
     appPath,
     arch,
-    iconPath: resolve(__dirname, '../resources/build/icon.icns'),
+    iconPath: resolve(__dirname, '..', builderAppIdentity.macIcon),
     entitlementsPath: resolve(__dirname, '../resources/build/entitlements.mac.plist'),
     usageDescriptions: macUsageDescriptions,
     signCode: (path, { entitlements, identifier }) =>

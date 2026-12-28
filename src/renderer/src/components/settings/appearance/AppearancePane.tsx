@@ -36,6 +36,7 @@ import {
   getWorkspaceCardLayoutEntry
 } from './appearance-sidebar-search'
 import { getReduceVisualEffectsEntries } from './appearance-reduce-visual-effects-search'
+import { SidebarColorsSetting } from './SidebarColorsSetting'
 import {
   getPluginIconThemeSearchEntry,
   getThemeSlotSearchEntries
@@ -211,6 +212,7 @@ export function AppearancePane({
 
       {windowMatches ? (
         <SettingsGroup title={windowSidebarTitle}>
+          <SidebarColorsSetting forceVisible={windowLabelMatches} />
           <AppearanceWindowSidebarSection
             settings={settings}
             updateSettings={updateSettings}

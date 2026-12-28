@@ -122,6 +122,7 @@ export function createWorkParts(
     tabs,
     chats,
     mobileTerminals,
+    restoredPanes,
     workers,
     registry: later.registry,
     exits: later.exits

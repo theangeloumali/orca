@@ -1,6 +1,7 @@
 import type { ClaudeAgentViewResult } from '../../agent-hook-listener/providers/claude/view/claude-agent-view-constants'
 import type { OrcaSessionAddress } from '../../agent-session/identity/orca-session-address'
 import type { RuntimeCreateAgentSessionResult } from '../../agent-session/lifecycle/operations/agent-session-host-authority'
+import type { TerminalServiceHealResult } from '../../terminal/daemon/terminal-service-heal-result'
 import type { TerminalKittyFileResult } from '../../terminal/images/terminal-kitty-file'
 import type { TerminalProcessInspection } from '../../terminal/pty/lifecycle/terminal-process-inspection'
 import type {
@@ -38,6 +39,7 @@ export type TerminalRpcResults = {
   'terminal.create': WindowTabCreateReply & { frameSeq?: number }
   'terminal.createAgentSession': RuntimeCreateAgentSessionResult
   'terminal.focus': { focus: RuntimeTerminalFocus }
+  'terminal.healService': TerminalServiceHealResult
   'terminal.inferCodexQuestionSkip': { applied: boolean }
   'terminal.inspectProcess': { process: TerminalProcessInspection }
   'terminal.isRunningAgent': { isRunningAgent: boolean }

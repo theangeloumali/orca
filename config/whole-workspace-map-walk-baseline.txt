@@ -62,6 +62,7 @@
 1 src/renderer/src/lib/workspace/persistence/workspace-session-sanitized-tabs.ts
 2 src/renderer/src/lib/workspace/persistence/workspace-session-staged-browser-tabs.ts
 2 src/renderer/src/lib/workspace/persistence/workspace-session.ts
+1 src/renderer/src/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs.ts # fork: getTerminalLeafPtyIds copies PTY-id refs per tab once per layout-map change
 1 src/renderer/src/lib/workspace/tabs/tab-worktree-index.ts
 3 src/renderer/src/runtime/agent-orchestration/terminal-provenance.ts
 1 src/renderer/src/runtime/agent-orchestration/worktree-agent-orchestration-index.ts

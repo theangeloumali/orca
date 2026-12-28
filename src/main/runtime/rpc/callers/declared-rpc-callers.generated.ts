@@ -2420,7 +2420,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'project.setSecretBinding': { phone: 'refused', teammate: 'refused' },
   'project.update': { phone: 'refused', teammate: 'refused' },
   'projectGroup.checkHooks': { phone: 'refused', teammate: 'refused' },
-  'projectGroup.create': { phone: 'refused', teammate: 'refused' },
+  'projectGroup.create': { phone: 'execution-host', teammate: 'refused' },
   'projectGroup.delete': { phone: 'refused', teammate: 'refused' },
   'projectGroup.importNested': { phone: 'refused', teammate: 'refused' },
   'projectGroup.list': {
@@ -2428,7 +2428,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     teammate: { class: 'filtered', hostWindow: 'none' }
   },
   'projectGroup.moveProject': {
-    phone: 'refused',
+    phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
   'projectGroup.scanNested': { phone: 'refused', teammate: 'refused' },
@@ -2476,7 +2476,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   },
   'repo.searchRefs': { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
   'repo.setBaseRef': { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
-  'repo.setHidden': { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
+  'repo.setHidden': { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
   'repo.setupScriptImports': {
     phone: 'refused',
     teammate: { class: 'scoped', hostWindow: 'none' }
@@ -2687,6 +2687,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'refused',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'terminal.healService': { phone: 'execution-host', teammate: 'refused' },
   'terminal.inferCodexQuestionSkip': {
     phone: 'refused',
     teammate: { class: 'scoped', hostWindow: 'none' }

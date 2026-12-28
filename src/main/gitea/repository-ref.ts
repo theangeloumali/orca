@@ -12,7 +12,13 @@ import {
 } from '../../shared/git/remotes/git-remote-identity'
 import { getPublicForgeProviderForHost } from '../../shared/git/remotes/public-forge-host'
 import { decodeURIComponentOrOriginal } from '../../shared/text/lenient-uri-decoding'
-import { configuredGiteaApiBaseUrlForHost } from './auth-config'
+import {
+  configuredGiteaApiBaseUrlForHost,
+  getGiteaAuthConfig,
+  hasEnvGiteaAuth,
+  sameHostname
+} from './auth-config'
+import { getStoredGiteaMetadata } from './credential-store'
 
 export type GiteaRepoRef = {
   host: string
@@ -20,6 +26,8 @@ export type GiteaRepoRef = {
   repo: string
   apiBaseUrl: string
   webBaseUrl: string
+  // The host an SSH or scp remote connects to; null for http(s). Its port is the SSH port, never the API's.
+  sshHostname: string | null
   // True when the remote URL itself fixed scheme, port, and subpath (HTTP/S remote).
   explicitHttpRemote: boolean
 }
@@ -72,6 +80,7 @@ function isMirrorProxyBasePath(basePath: string): boolean {
   )
 }
 
+// Every non-HTTP remote (ssh://, git+ssh://, scp-like) is an SSH remote.
 function makeRepoRef(
   host: string,
   path: string,
@@ -99,6 +108,7 @@ function makeRepoRef(
     repo: parsed.repo,
     apiBaseUrl: apiBaseUrlFromWebBase(webBaseUrl),
     webBaseUrl,
+    sshHostname: explicitHttpRemote ? null : normalizedHost,
     explicitHttpRemote
   }
 }
@@ -138,6 +148,14 @@ export function parseGiteaRepoRef(remoteUrl: string): GiteaRepoRef | null {
   }
 }
 
+async function isConnectedGiteaServer(apiBaseUrl: string): Promise<boolean> {
+  if (hasEnvGiteaAuth(await getGiteaAuthConfig())) {
+    return false
+  }
+  const connected = await getStoredGiteaMetadata()
+  return connected !== null && sameHostname(connected.baseUrl, apiBaseUrl)
+}
+
 /** `git@gitea-work:owner/repo` names a `~/.ssh/config` Host; the server is its HostName. */
 async function withSshConfigHostname(
   ref: GiteaRepoRef,
@@ -149,7 +167,8 @@ async function withSshConfigHostname(
   // A real server's HostName can be an SSH-only address, such as a LAN IP.
   if (
     getPublicForgeProviderForHost(ref.host) === 'gitea' ||
-    (await configuredGiteaApiBaseUrlForHost(ref.apiBaseUrl))
+    (await configuredGiteaApiBaseUrlForHost(ref.apiBaseUrl)) ||
+    (await isConnectedGiteaServer(ref.apiBaseUrl))
   ) {
     return ref
   }
@@ -171,6 +190,7 @@ async function withSshConfigHostname(
   const resolvedRef = {
     ...ref,
     host: resolvedHost,
+    sshHostname: resolvedHost,
     apiBaseUrl: apiBaseUrlFromWebBase(webBaseUrl),
     webBaseUrl
   }
@@ -179,7 +199,7 @@ async function withSshConfigHostname(
     // An IP may be an SSH-only address for a web name such as `gitea`.
     (isUnresolvedSshHostAlias(ref.host) && isIP(resolvedHost) === 0) ||
     (await configuredGiteaApiBaseUrlForHost(resolvedRef.apiBaseUrl))
-  return aliasNamesServer ? resolvedRef : ref
+  return aliasNamesServer ? resolvedRef : { ...ref, sshHostname: resolvedHost }
 }
 
 export async function getGiteaRepoRefForRemote(

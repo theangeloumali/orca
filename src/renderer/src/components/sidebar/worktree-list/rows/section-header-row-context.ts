@@ -27,9 +27,17 @@ export type SectionHeaderRowContext = {
   }) => FolderWorkspacePathStatus | null
   toggleGroupWithScrollAnchor: (groupKey: string) => void
   toggleAllProjects?: () => void
+  /** Filter-scoped like toggleGroup; false when nothing listed sits beneath the group. */
+  toggleProjectGroupSubtree: (groupId: string) => boolean
   projectActions: RepoHeaderProjectActions
   onRenameProjectGroup: (groupId: string, currentName: string, hostId?: ExecutionHostId) => void
   onDeleteProjectGroup: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
+  onCreateProjectSubgroup?: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
+  onMoveProjectGroup?: (
+    groupId: string,
+    parentGroupId: string | null,
+    hostId?: ExecutionHostId
+  ) => void
   onRefreshProjectGroup?: (projectGroup: ProjectGroup) => void
   onCreateFolderWorkspace: (projectGroup: ProjectGroup) => void
   onWorkspaceStatusDragOver: (event: React.DragEvent, status: WorkspaceStatus) => void

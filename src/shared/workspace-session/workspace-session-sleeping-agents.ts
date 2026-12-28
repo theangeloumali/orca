@@ -135,12 +135,16 @@ export const sleepingAgentSessionRecordSchema = lazyZodSchema(() =>
       connectionId: z.string().nullable().optional(),
       launchConfig: sleepingAgentLaunchConfigSchema.optional(),
       origin: z.enum(['worktree-sleep', 'quit', 'live']).optional(),
-      restoreOnTabOpenOnly: z.boolean().optional()
+      restoreOnTabOpenOnly: z.boolean().optional(),
+      importedFromProd: z.boolean().optional()
     })
     .refine(
       (record) => getAgentResumeArgv(record.agent, record.providerSession) !== null,
       // Resume must use a supported provider key; Pi also requires its transcript path.
-      { message: 'provider session is not resumable for this agent', path: ['providerSession'] }
+      {
+        message: 'provider session is not resumable for this agent',
+        path: ['providerSession']
+      }
     )
 )
 

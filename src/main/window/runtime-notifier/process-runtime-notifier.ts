@@ -212,7 +212,7 @@ export function ensureProcessRuntimeNotifier(
         ...(oldPath ? { oldPath } : {})
       }),
     workspaceSleepChanged: targets.sendWorkspaceSleep,
-    resumeSleepingAgents: (worktreeId, paneKey, prepareOnly, launchToken) => {
+    resumeSleepingAgents: (worktreeId, paneKey, options) => {
       const ownerWindow = targets.resolveWindowForWorktreePane(worktreeId, paneKey)
       if (!ownerWindow) {
         return paneKey ? Promise.reject(new Error('renderer_unavailable')) : undefined
@@ -223,8 +223,7 @@ export function ensureProcessRuntimeNotifier(
         state.windows.replySource,
         worktreeId,
         paneKey,
-        prepareOnly,
-        launchToken
+        options
       )
     },
     clientHostedBrowserRowsChanged: (rows) =>

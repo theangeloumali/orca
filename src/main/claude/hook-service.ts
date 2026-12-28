@@ -1,5 +1,7 @@
 import { rmSync } from 'node:fs'
+import { access } from 'node:fs/promises'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import {
   listClaudeProfileHomes,
   listClaudeProfileHomesAsync
@@ -213,6 +215,12 @@ export class ClaudeHookService {
     const configPath = getConfigPath(this.options.settings, options.configDir)
     const scriptPath = getManagedScriptPath(this.options.settings)
     const posixOnly = await isPosixOnlyHook(this.options.agent, configPath, scriptPath)
+    const usesProductionScript =
+      IS_ORCA_DEV_APP &&
+      (await access(scriptPath).then(
+        () => true,
+        () => false
+      ))
     // A disable that removed the hooks during the await must not be undone by this write.
     if (options.shouldContinue?.() === false) {
       return this.getStatus(options)
@@ -224,7 +232,10 @@ export class ClaudeHookService {
       }
 
       const plan = this.managedHookPlan(options)
-      const exePath = this.usesWindowsEntry ? installWindowsClaudeHookExecutable(scriptPath) : null
+      const exePath =
+        this.usesWindowsEntry && !usesProductionScript
+          ? installWindowsClaudeHookExecutable(scriptPath)
+          : null
       const hookForm = { execForm: claudeAcceptsExecFormHooks(options.claudeVersion), posixOnly }
       let nextConfig = applyManagedHooks(
         config,
@@ -234,11 +245,13 @@ export class ClaudeHookService {
         plan,
         process.platform !== 'win32'
       )
-      const payload = this.managedScript()
-      if (this.usesWindowsEntry) {
-        installWindowsClaudeHookFiles(scriptPath, payload)
-      } else {
-        writeManagedScript(scriptPath, payload)
+      if (!usesProductionScript) {
+        const payload = this.managedScript()
+        if (this.usesWindowsEntry) {
+          installWindowsClaudeHookFiles(scriptPath, payload)
+        } else {
+          writeManagedScript(scriptPath, payload)
+        }
       }
       if (options.configDir === undefined) {
         publishClaudeHookPlugin(this.options, nextConfig.hooks ?? {}, plan, scriptPath, exePath)

@@ -333,27 +333,16 @@
       "hostOnlyWhy": "Orca 不再從 Windows 開啟 WSL 資料夾。在主機上，Git、檔案與終端機會在 Linux 中執行。"
     },
     "hiddenProjects": {
-      "hidden": "已隱藏 {{name}}",
-      "hiddenDescription": "其終端機和代理程式會繼續執行。可從專案清單底部重新顯示。",
       "undo": "復原",
-      "hideFailed": "無法隱藏 {{name}}。其主機可能需要更新 Orca。",
-      "showFailed": "無法重新顯示 {{name}}。",
-      "listLabel": "已隱藏的專案",
-      "show": "顯示",
-      "showAriaLabel": "在側邊欄中顯示 {{name}}",
       "settingsTitle": "從側邊欄隱藏",
       "settingsDescription": "從側邊欄、專案選擇器和工作區切換器中隱藏此主機上的專案副本。其終端機、代理程式和自動化會繼續執行。在已配對的 Orca 伺服器上，這會對連線至該伺服器的所有人隱藏此專案副本。",
       "settingsToggleLabel": "從側邊欄隱藏 {{name}}",
       "keywordHide": "隱藏",
       "keywordHidden": "已隱藏",
       "keywordSidebar": "側邊欄",
-      "hideFromSidebar": "從側邊欄隱藏",
-      "sectionTitle_one": "已隱藏 {{count}} 個專案",
-      "sectionTitle_other": "已隱藏 {{count}} 個專案",
       "allHidden": "所有專案都已隱藏。展開下方清單即可重新顯示專案。",
       "undoGone": "{{name}} 已從 Orca 中移除。",
       "settingsGroup": "側邊欄",
-      "showOnHostAriaLabel": "在側邊欄中顯示 {{host}} 上的 {{name}}",
       "keywordShow": "顯示",
       "keywordUnhide": "取消隱藏"
     },
@@ -3183,7 +3172,6 @@
     "integrations": {
       "gitea": {
         "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> 已設定。請在下方輸入你的 Gitea 伺服器 URL（或設定 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>），讓 Orca 只將你的權杖傳送至你的 Gitea 主機。",
-        "configureServerUrlMessage": "Orca 會透過 Git 遠端偵測公開存放庫。若要使用私人存放庫，請設定 <tokenEnv>{{tokenEnv}}</tokenEnv>，並在下方輸入你的 Gitea 伺服器 URL（或設定 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>）。",
         "invalidServerUrl": "請輸入有效的 http:// 或 https:// Gitea 伺服器 URL。",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "Gitea 伺服器 URL",
@@ -3649,7 +3637,8 @@
     "moveWorkspaceToNewWindow": "將工作區移至新視窗",
     "moveTabToNewWindow": "將分頁移至新視窗",
     "moveBackToMainWindow": "移至主視窗",
-    "windowTitleFormat": "{{title}} — Orca"
+    "windowTitleFormat": "{{title}} — Orca",
+    "refreshFromOrca": "從 Orca 重新整理"
   },
   "tray": {
     "openOrca": "開啟 Orca",
@@ -7232,7 +7221,8 @@
             "pressureDetail": "主機負載過高。你的工作階段已儲存。",
             "deadlineDetail": "主機正忙於恢復其他終端機。你的工作階段已儲存。",
             "resume": "恢復",
-            "resumeAutomaticRestores": "繼續自動恢復"
+            "resumeAutomaticRestores": "繼續自動恢復",
+            "importedDetail": "從 Orca 複製。繼續時會開啟分支，因此絕不會寫入 Orca 本身的對話。"
           },
           "WslHostUnavailableBanner": {
             "turnOn": "開啟"
@@ -9481,8 +9471,8 @@
         "SidebarHeader": {
           "92154beb7e": "新工作區",
           "addProject": "新增專案",
-          "expandAllProjects": "展開所有專案",
-          "collapseAllProjects": "收合所有專案"
+          "collapseAll": "全部摺疊",
+          "expandAll": "全部展開"
         },
         "SidebarNav": {
           "80611a8b10": "搜尋",
@@ -9605,7 +9595,8 @@
           "folderPathOnly": "資料夾路徑",
           "optionsActiveFilters_one": "工作區選項（{{count}} 個篩選條件已啟用）",
           "optionsFilterCount_one": "工作區選項（{{count}} 個篩選條件）",
-          "clearProjectFilter": "清除專案篩選"
+          "clearProjectFilter": "清除專案篩選",
+          "groupByClient": "依客戶分組…"
         },
         "SshTargetRow": {
           "4677394048": "正在連線…",
@@ -9835,7 +9826,29 @@
           "hideChildWorkspaces_one": "隱藏 {{count}} 個子工作區",
           "childCount_one": "{{count}} 個子項目",
           "groupProjectsRemained_one": "刪除群組後，原先內含的 {{count}} 個專案中仍保留了 {{remaining}} 個。",
-          "projectGroupRefreshSuccess_one": "已將 {{count}} 個專案新增至 {{group}}"
+          "projectGroupRefreshSuccess_one": "已將 {{count}} 個專案新增至 {{group}}",
+          "newSubgroupTitle": "新增子群組",
+          "newSubgroupDescription": "在 {{parent}} 內建立群組。",
+          "moveGroupTo": "將群組移至",
+          "moveGroupTopLevel": "最上層",
+          "newSubgroup": "新增子群組…",
+          "subgroupCreateFailed": "無法建立子群組",
+          "groupMoveFailed": "無法移動群組",
+          "groupMoveFailedDesc": "群組只能移入同一台電腦上的群組，且不能移入自身。",
+          "groupMoveNeedsUpdate": "請更新這台機器上的 Orca 以巢狀排列群組",
+          "collapseAllInGroup": "摺疊 {{value0}} 內的全部項目",
+          "expandAllInGroup": "展開 {{value0}} 內的全部項目",
+          "clickKeyLabel": "點按",
+          "groupSummaryProjects_other": "{{count}} 個專案",
+          "groupSummaryNeedsYou_other": "{{count}} 個需要你",
+          "groupSummaryLabel": "{{projects}}, {{needsYou}}",
+          "createFromReposDescription": "建立群組並將 {{count}} 個專案移入。",
+          "createFromReposDescription_other": "建立群組並將 {{count}} 個專案移入。",
+          "groupColorSwatch": "此群組使用{{color}}",
+          "groupColorDialogTitle": "自訂群組顏色",
+          "groupColorHostFailed": "無法更新 {{host}} 上的顏色；那裡仍會顯示舊顏色",
+          "groupColorDialogDescription": "群組顏色會隨群組同步；背景強度僅儲存在這台電腦上。",
+          "groupColorPickerLabel": "群組顏色"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "取消",
@@ -10137,7 +10150,23 @@
           "2d3e4f5a6b": "檢查連線",
           "3c4d5e6f7a": "管理主機…",
           "6e7f8a9b0c": "移除主機…",
-          "repair": "重新配對…"
+          "repair": "重新配對…",
+          "tintOff": "關閉",
+          "tintSubtle": "淡",
+          "tintStrong": "濃",
+          "color": "顏色",
+          "colorAuto": "自動",
+          "colorSwatch": "為此裝置使用 {{color}}",
+          "colorRed": "紅色",
+          "colorOrange": "橙色",
+          "colorYellow": "黃色",
+          "colorGreen": "綠色",
+          "colorTeal": "藍綠色",
+          "colorPurple": "紫色",
+          "colorPink": "粉紅色",
+          "colorNone": "無",
+          "colorCustom": "自訂…",
+          "background": "背景"
         },
         "LinearAgentSkillSetupPrompt": {
           "modalTitle": "啟用 Linear 議題存取",
@@ -10499,7 +10528,8 @@
         },
         "repoHeaderProjectActions": {
           "hideNonOrcaWorktrees": "隱藏非 Orca 工作樹",
-          "showHiddenWorktrees": "顯示隱藏的工作樹"
+          "showHiddenWorktrees": "顯示隱藏的工作樹",
+          "archive": "封存"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "無法取得議題詳細資訊",
@@ -10602,6 +10632,97 @@
           "environment": "無法啟動命名代理程式",
           "emptyName": "代理程式未傳回可用的名稱",
           "unknown": "命名代理程式發生錯誤"
+        },
+        "SidebarMachineLayoutToggle": {
+          "machines": "機器",
+          "projects": "專案",
+          "label": "側邊欄版面配置"
+        },
+        "moveToGroup": {
+          "otherDevice": "在其他裝置上"
+        },
+        "activeOnly": {
+          "label": "僅活動中",
+          "tooltipOn": "顯示所有工作區",
+          "tooltipOff": "僅顯示有執行中終端機的工作區",
+          "filterAria": "僅顯示有執行中終端機的工作區",
+          "status": "顯示 {{total}} 個專案中的 {{shown}} 個",
+          "statusWorkspaces": "顯示 {{total}} 個工作區中的 {{shown}} 個",
+          "showAll": "全部顯示",
+          "hiddenNeedsYou_other": "{{count}} 個已隱藏的工作區需要你"
+        },
+        "projectSelection": {
+          "count": "已選取 {{count}} 個",
+          "groupSelected": "將所選項目分組…",
+          "clear": "清除",
+          "newGroup": "新增群組…",
+          "groupCount": "將所選的 {{count}} 個分組…",
+          "selected": "已選取",
+          "stayPut_other": "其他機器上的 {{count}} 個保持不變"
+        },
+        "quickFilters": {
+          "client": "客戶",
+          "anyClient": "所有客戶",
+          "findLabel": "尋找工作區",
+          "findPlaceholder": "名稱、分支或專案…",
+          "clearFind": "清除尋找",
+          "find": "在側邊欄中尋找",
+          "all": "全部",
+          "live": "執行中",
+          "needsYou": "需要你",
+          "thisMachine": "本機",
+          "label": "快速篩選",
+          "emptyClient": "尚無專案"
+        },
+        "hiddenProjects": {
+          "archiveOnMachineTitle": "封存 · {{machine}} · {{count}}",
+          "archiveTitle": "封存 · {{count}}",
+          "archiveNote": "不會刪除任何內容。",
+          "idleAgeLabel": "閒置 {{count}} 天",
+          "idleAge": "{{count}}天",
+          "restoreAriaLabel": "還原 {{name}}",
+          "restore": "還原",
+          "projectCount": "{{count}} 個專案",
+          "idleOne": "1 個專案閒置 30 天以上",
+          "idleMany": "{{count}} 個專案閒置 30 天以上",
+          "archiveIdle": "全部封存",
+          "dismissIdle": "忽略閒置專案建議",
+          "restoreFailed": "無法還原 {{name}}。",
+          "archiveFailed": "無法封存 {{name}}。其主機可能需要更新 Orca。",
+          "archived": "已封存 {{name}}",
+          "archivedDescription": "不會刪除任何內容，其終端機和代理會繼續執行。可在清單下方的「封存」中還原。"
+        },
+        "ClientGroupingSheet": {
+          "title": "依客戶分組",
+          "description": "根據資料夾路徑與 GitHub 擁有者，依機器提供建議。套用之前不會移動任何內容。",
+          "empty": "沒有可建議的內容：所有專案都已分組。",
+          "cancel": "取消",
+          "groupFailed": "無法將所有專案歸入 {{name}}",
+          "applyFailed": "無法套用客戶群組",
+          "existingGroup": "現有群組",
+          "newGroup": "新群組",
+          "summary_other": "將歸入 {{count}} 個專案",
+          "apply_other": "套用 {{count}} 個群組",
+          "filed_other": "已依客戶歸入 {{count}} 個專案",
+          "skipped_other": "已略過 {{count}} 個已分組、已隱藏或已移除的專案"
+        },
+        "ClientGroupingHint": {
+          "dismiss": "忽略依客戶分組的建議",
+          "offer_other": "將 {{count}} 個未分組專案依客戶分組…"
+        },
+        "AgentActivityBadges": {
+          "workspacesWithTerminals_other": "終端機已開啟：{{count}}",
+          "agentsNeedYou": "需要你處理：{{count}}",
+          "agentsWorking": "工作中：{{count}}"
+        },
+        "HostColorDialog": {
+          "title": "自訂裝置顏色",
+          "description": "顏色只會儲存在這台電腦上。",
+          "pickerLabel": "裝置顏色",
+          "done": "完成"
+        },
+        "SidebarColors": {
+          "editAll": "編輯所有側邊欄顏色…"
         }
       },
       "shared": {
@@ -13130,7 +13251,14 @@
             "mistralVibeUsage": "Mistral Vibe 用量",
             "mistralVibeUsageDescription": "在狀態列中顯示 Mistral Vibe 的每月額度。",
             "mistral": "mistral",
-            "vibe": "vibe"
+            "vibe": "vibe",
+            "sidebarColors": {
+              "title": "側邊欄顏色",
+              "description": "為側邊欄中的裝置和專案群組設定顏色。群組顏色會同步；背景強度僅儲存在這台電腦上。",
+              "color": "顏色",
+              "group": "群組",
+              "device": "裝置"
+            }
           }
         },
         "auto": {
@@ -14645,7 +14773,8 @@
         },
         "agent-status-hooks-copy": {
           "7707c15abb": "代理程式狀態掛鉤",
-          "a68a642835": "顯示代理程式工作中、等待中與完成的狀態。關閉後會移除 Orca 的掛鉤。"
+          "a68a642835": "顯示代理程式工作中、等待中與完成的狀態。關閉後會移除 Orca 的掛鉤。",
+          "orcaDevUnavailable": "無法在 Orca Dev 中使用。請使用 Orca 管理代理程式 Hook。"
         },
         "agent-workspace-trust-copy": {
           "title": "啟動代理程式時自動信任資料夾",
@@ -14722,7 +14851,6 @@
                   "1a9475dace": "瞭解更多",
                   "19fb419c12": "Gitea 憑證已設定但無法通過身分驗證。請檢查權杖、API 基礎 URL 和存放庫權限；如果環境變數已變更，請重新啟動 Orca。",
                   "0613928cb3": "此執行環境尚無法提供 Gitea 狀態。",
-                  "05863d2599": "透過 Gitea REST API 取得 PR 和提交狀態。",
                   "52f75876be": "已偵測存放庫的 PR 和提交狀態",
                   "0b5242f8a2": "{{value0}} · PR 和提交狀態",
                   "40f678df73": "Azure DevOps 憑證已設定但無法通過身分驗證。請檢查權杖、API 基礎 URL 和存放庫權限；如果環境變數已變更，請重新啟動 Orca。",
@@ -16465,7 +16593,8 @@
           "helpLabel": "關於 Claude 外掛",
           "helpTooltip": "Orca 會在新 Claude CLI 終端機中載入本機外掛並新增快速鍵。需要 Claude 2.1.300+ 與代理程式狀態掛鉤。已刪除的快速鍵不會復原。",
           "policyTitle": "已自動略過。",
-          "policyBody": "你所屬組織的 Claude 原則封鎖了外掛，因此 Claude CLI 會在未載入該外掛的情況下正常啟動。"
+          "policyBody": "你所屬組織的 Claude 原則封鎖了外掛，因此 Claude CLI 會在未載入該外掛的情況下正常啟動。",
+          "orcaDevUnavailable": "無法在 Orca Dev 中使用。請使用 Orca 管理 Claude 子代理程式導覽。"
         },
         "notification": {
           "settings": {
@@ -17081,6 +17210,49 @@
           "noArgs": "無參數",
           "repoCustomArgs": "存放庫自訂參數",
           "globalCustomArgs": "全域自訂參數"
+        },
+        "gitea": {
+          "credentials": {
+            "dialog": {
+              "connectFailed": "連線失敗",
+              "title": "連結 Gitea / Forgejo",
+              "environmentManaged": "由 ORCA_GITEA_* 環境變數設定。取消設定這些變數後才能在此儲存權杖。",
+              "serverUrl": "伺服器 URL",
+              "serverUrlPlaceholder": "https://git.example.com",
+              "token": "存取權杖",
+              "tokenPlaceholder": "Gitea 或 Forgejo 存取權杖",
+              "tokenNeeds": "需要存放庫讀取權限，以及建立提取要求所需的寫入權限。",
+              "close": "關閉",
+              "cancel": "取消",
+              "verifying": "正在驗證…",
+              "connect": "連結"
+            }
+          },
+          "integration": {
+            "card": {
+              "disconnectFailed": "無法移除已儲存的 Gitea / Forgejo 權杖。",
+              "description": "Gitea 與 Forgejo 伺服器的提取要求和提交狀態。",
+              "edit": "編輯權杖",
+              "connect": "連結",
+              "credentialName": "你的 Gitea / Forgejo 權杖",
+              "accountUnknown": "Gitea / Forgejo 伺服器",
+              "disconnect": "中斷 Gitea / Forgejo 連線",
+              "statusLoadFailed": "無法檢查是否有已儲存的 Gitea / Forgejo 權杖。",
+              "storedAuthFailed": "已儲存的權杖無法通過身分驗證。請編輯權杖，或檢查它是否仍能讀取存放庫。",
+              "envManaged": "透過環境變數設定。ORCA_GITEA_TOKEN 僅會傳送到 ORCA_GITEA_API_BASE_URL 指定的伺服器。取消設定 ORCA_GITEA_* 變數即可在 Orca 中管理此權杖。",
+              "storedCredential": "已儲存在這台裝置的 Orca 中。設定 ORCA_GITEA_* 環境變數時，以環境變數為準。",
+              "notConfigured": "公開存放庫不需權杖即可使用。如需存取私人存放庫和建立提取要求，請使用存取權杖連結你的伺服器。",
+              "notCheckedSinceRestart": "已儲存 · 重新啟動後尚未檢查",
+              "tokenRefusedPlainHttp": "Orca 不會透過 http 將你的 Gitea 權杖傳送到遠端伺服器。請使用 https。",
+              "desktopOnly": "請在桌面應用程式中連接 Gitea / Forgejo"
+            }
+          }
+        },
+        "SidebarColors": {
+          "groupsHeading": "專案群組",
+          "swatch": "{{name}}使用{{color}}",
+          "custom": "{{name}}的自訂顏色",
+          "background": "{{name}}的背景"
         }
       },
       "right": {
@@ -18698,7 +18870,6 @@
         "RepoCombobox": {
           "b3e15f4525": "新增專案",
           "b4a235e886": "新增專案",
-          "3639fd9da2": "SSH",
           "e7ed739236": "沒有專案/資料夾與你的搜尋符合。",
           "a0c48f5f29": "搜尋專案/資料夾...",
           "116812151a": "新增專案…"
@@ -29997,7 +30168,8 @@
       "pageSearch": "搜尋此頁面",
       "editorNavigateBack": "往回導覽",
       "editorNavigateForward": "往前導覽",
-      "editorGoToSymbolInWorkspace": "前往工作區中的符號"
+      "editorGoToSymbolInWorkspace": "前往工作區中的符號",
+      "sidebarFind": "在側邊欄中尋找"
     },
     "group": {
       "global": "全域",
@@ -31175,6 +31347,14 @@
       "emailAndApiTokenRequired": "請同時輸入電子郵件地址和 API 權杖。",
       "rejected": "Bitbucket 拒絕了這些憑證。請檢查電子郵件地址和權杖後再試一次。",
       "unreachable": "無法連線至 Bitbucket。請檢查網路連線或 API 基礎 URL 後再試一次。"
+    },
+    "giteaConnect": {
+      "invalidInput": "Gitea 認證無效",
+      "invalidBaseUrl": "請輸入不含使用者名稱、查詢參數或 #片段的 https:// 伺服器 URL。純 http:// 僅適用於 localhost。",
+      "tokenRequired": "請輸入存取權杖。",
+      "rejected": "伺服器拒絕了此權杖。請檢查它能否讀取存放庫，然後再試一次。",
+      "unreachable": "無法連線到伺服器。請檢查 URL 和網路連線，然後再試一次。",
+      "notGiteaServer": "此 URL 不是 Gitea 或 Forgejo 伺服器。請檢查位址後再試一次。"
     }
   },
   "featureWall": {

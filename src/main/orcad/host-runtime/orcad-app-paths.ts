@@ -4,6 +4,9 @@ import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import type { AppPathName } from '#shared/app-lifecycle/app-environment'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
+import { ORCA_DEV_APP_USER_DATA_DIR_NAME } from '#shared/fork/orca-dev-app-paths'
+import { getOrcaHomeStateDir } from '../../credentials/orca-home-state-dir'
 import { isBunCompiledExecutable } from '#shared/runtime/bun-compiled-executable'
 
 export { isBunCompiledExecutable }
@@ -20,7 +23,10 @@ export function resolveUserDataPath(): string {
     return explicit
   }
   const xdg = env('XDG_DATA_HOME')
-  return xdg ? join(xdg, 'Orca') : join(homedir(), '.orca')
+  if (xdg) {
+    return join(xdg, IS_ORCA_DEV_APP ? ORCA_DEV_APP_USER_DATA_DIR_NAME : 'Orca')
+  }
+  return getOrcaHomeStateDir(homedir())
 }
 
 function resolveAppDataPath(): string {

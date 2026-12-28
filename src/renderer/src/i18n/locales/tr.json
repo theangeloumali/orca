@@ -327,27 +327,16 @@
       "hostOnlyWhy": "Orca artık WSL klasörlerini Windows'tan açmıyor. Ana makinede Git, dosyalar ve terminaller Linux içinde çalışır."
     },
     "hiddenProjects": {
-      "hidden": "{{name}} gizlendi",
-      "hiddenDescription": "Terminalleri ve ajanları çalışmaya devam eder. Proje listesinin en altından projeyi yeniden gösterebilirsiniz.",
       "undo": "Geri al",
-      "hideFailed": "{{name}} gizlenemedi. Sunucusunda Orca'nın güncellenmesi gerekebilir.",
-      "showFailed": "{{name}} yeniden gösterilemedi.",
-      "listLabel": "Gizli projeler",
-      "show": "Göster",
-      "showAriaLabel": "{{name}} projesini kenar çubuğunda göster",
       "settingsTitle": "Kenar çubuğunda gizle",
       "settingsDescription": "Projenin bu sunucudaki kopyasını kenar çubuğunda, proje seçicilerinde ve çalışma alanı değiştiricisinde gizler. Terminalleri, ajanları ve otomasyonları çalışmaya devam eder. Eşleştirilmiş bir Orca sunucusunda bu işlem, projeyi o sunucuya bağlı herkes için gizler.",
       "settingsToggleLabel": "{{name}} projesini kenar çubuğunda gizle",
       "keywordHide": "gizle",
       "keywordHidden": "gizli",
       "keywordSidebar": "kenar çubuğu",
-      "hideFromSidebar": "Kenar Çubuğunda Gizle",
-      "sectionTitle_one": "{{count}} proje gizleniyor",
-      "sectionTitle_other": "{{count}} proje gizleniyor",
       "allHidden": "Tüm projeler gizli. Bir projeyi göstermek için aşağıdaki listeyi genişletin.",
       "undoGone": "{{name}} Orca'dan kaldırıldı.",
       "settingsGroup": "Kenar Çubuğu",
-      "showOnHostAriaLabel": "{{host}} sunucusundaki {{name}} projesini kenar çubuğunda göster",
       "keywordShow": "göster",
       "keywordUnhide": "gizlemeyi kaldır"
     },
@@ -3184,7 +3173,6 @@
     "integrations": {
       "gitea": {
         "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> ayarlanmış. Orca'nın belirtecinizi yalnızca Gitea ana makinenize göndermesi için aşağıya Gitea sunucunuzun URL'sini girin (veya <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> değişkenini ayarlayın).",
-        "configureServerUrlMessage": "Herkese açık repository'ler, kendi Git remote'ları üzerinden algılanır. Özel repository'ler için <tokenEnv>{{tokenEnv}}</tokenEnv> değişkenini ayarlayın ve aşağıya Gitea sunucunuzun URL'sini girin (veya <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> değişkenini ayarlayın).",
         "invalidServerUrl": "Geçerli bir http:// veya https:// Gitea sunucu URL’si girin.",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "Gitea sunucu URL’si",
@@ -3650,7 +3638,8 @@
     "moveWorkspaceToNewWindow": "Çalışma Alanını Yeni Pencereye Taşı",
     "moveTabToNewWindow": "Sekmeyi Yeni Pencereye Taşı",
     "moveBackToMainWindow": "Ana Pencereye Taşı",
-    "windowTitleFormat": "{{title}} — Orca"
+    "windowTitleFormat": "{{title}} — Orca",
+    "refreshFromOrca": "Orca'dan yenile"
   },
   "tray": {
     "openOrca": "Orca'yı Aç",
@@ -7232,7 +7221,8 @@
             "pressureDetail": "Ana makine ağır yük altında. Oturumunuz kayıtlı.",
             "deadlineDetail": "Ana makine diğer terminalleri geri yüklemekle meşguldü. Oturumunuz kayıtlı.",
             "resume": "Devam et",
-            "resumeAutomaticRestores": "Otomatik geri yüklemelere devam et"
+            "resumeAutomaticRestores": "Otomatik geri yüklemelere devam et",
+            "importedDetail": "Orca'dan kopyalandı. Devam ettirildiğinde bir çatal açılır; Orca'nın kendi konuşmasına hiçbir şey yazılmaz."
           },
           "WslHostUnavailableBanner": {
             "turnOn": "Aç"
@@ -9477,8 +9467,8 @@
         "SidebarHeader": {
           "92154beb7e": "Yeni çalışma alanı",
           "addProject": "Proje ekle",
-          "expandAllProjects": "Tüm projeleri genişlet",
-          "collapseAllProjects": "Tüm projeleri daralt"
+          "collapseAll": "Tümünü daralt",
+          "expandAll": "Tümünü genişlet"
         },
         "SidebarNav": {
           "80611a8b10": "Ara",
@@ -9601,7 +9591,8 @@
           "optionsFilterCount_other": "Çalışma alanı seçenekleri ({{count}} filtre)",
           "selectionSection": "Seçim",
           "folderPathOnly": "Klasör yolu",
-          "clearProjectFilter": "Proje filtresini temizle"
+          "clearProjectFilter": "Proje filtresini temizle",
+          "groupByClient": "Müşteriye göre grupla…"
         },
         "SshTargetRow": {
           "4677394048": "Bağlanıyor…",
@@ -9831,7 +9822,32 @@
           "hostVmWaking": "Uyandırılıyor…",
           "hostVmProvisioning": "Hazırlanıyor…",
           "groupCreateFailed": "Grup oluşturulamadı",
-          "groupCreateFailedDesc": "Orca, proje ana makinesinde yeni grubun oluşturulduğunu doğrulayamadı. Yeniden denemeden önce tekrar bağlanıp grupları kontrol edin."
+          "groupCreateFailedDesc": "Orca, proje ana makinesinde yeni grubun oluşturulduğunu doğrulayamadı. Yeniden denemeden önce tekrar bağlanıp grupları kontrol edin.",
+          "newSubgroupTitle": "Yeni alt grup",
+          "newSubgroupDescription": "{{parent}} içinde bir grup oluştur.",
+          "moveGroupTo": "Grubu şuraya taşı",
+          "moveGroupTopLevel": "En üst düzey",
+          "newSubgroup": "Yeni alt grup…",
+          "subgroupCreateFailed": "Alt grup oluşturulamadı",
+          "groupMoveFailed": "Grup taşınamadı",
+          "groupMoveFailedDesc": "Bir grup yalnızca aynı bilgisayardaki bir gruba taşınabilir, asla kendi içine taşınamaz.",
+          "groupMoveNeedsUpdate": "Grupları iç içe yerleştirmek için bu makinedeki Orca'yı güncelleyin",
+          "collapseAllInGroup": "{{value0}} içindekilerin tümünü daralt",
+          "expandAllInGroup": "{{value0}} içindekilerin tümünü genişlet",
+          "clickKeyLabel": "tıklama",
+          "groupSummaryProjects_one": "{{count}} proje",
+          "groupSummaryProjects_other": "{{count}} proje",
+          "groupSummaryNeedsYou_one": "{{count}} sizi bekliyor",
+          "groupSummaryNeedsYou_other": "{{count}} sizi bekliyor",
+          "groupSummaryLabel": "{{projects}}, {{needsYou}}",
+          "createFromReposDescription": "Bir grup oluştur ve {{count}} projeyi içine taşı.",
+          "createFromReposDescription_one": "Bir grup oluştur ve {{count}} projeyi içine taşı.",
+          "createFromReposDescription_other": "Bir grup oluştur ve {{count}} projeyi içine taşı.",
+          "groupColorSwatch": "Bu grup için {{color}} kullan",
+          "groupColorDialogTitle": "Özel grup rengi",
+          "groupColorHostFailed": "{{host}} üzerinde renk güncellenemedi; orada eski renk gösterilecek",
+          "groupColorDialogDescription": "Grup renkleri grupla eşitlenir; arka plan yoğunluğu bu bilgisayarda kalır.",
+          "groupColorPickerLabel": "Grup rengi"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "İptal",
@@ -10133,7 +10149,23 @@
           "2d3e4f5a6b": "Bağlantıyı kontrol et",
           "3c4d5e6f7a": "Host'u yönet…",
           "6e7f8a9b0c": "Host'u kaldır…",
-          "repair": "Yeniden eşleştir…"
+          "repair": "Yeniden eşleştir…",
+          "tintOff": "Kapalı",
+          "tintSubtle": "Hafif",
+          "tintStrong": "Güçlü",
+          "color": "Renk",
+          "colorAuto": "Otomatik",
+          "colorSwatch": "Bu cihaz için {{color}} kullan",
+          "colorRed": "Kırmızı",
+          "colorOrange": "Turuncu",
+          "colorYellow": "Sarı",
+          "colorGreen": "Yeşil",
+          "colorTeal": "Camgöbeği",
+          "colorPurple": "Mor",
+          "colorPink": "Pembe",
+          "colorNone": "Yok",
+          "colorCustom": "Özel…",
+          "background": "Arka plan"
         },
         "LinearAgentSkillSetupPrompt": {
           "modalTitle": "Linear ticket erişimini etkinleştir",
@@ -10495,7 +10527,8 @@
         },
         "repoHeaderProjectActions": {
           "hideNonOrcaWorktrees": "Orca dışında oluşturulan worktree'leri gizle",
-          "showHiddenWorktrees": "Gizli worktree'leri göster"
+          "showHiddenWorktrees": "Gizli worktree'leri göster",
+          "archive": "Arşivle"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "Sorun ayrıntıları kullanılamıyor",
@@ -10603,6 +10636,105 @@
           "environment": "Adlandırma ajanı başlatılamadı",
           "emptyName": "Ajan kullanılabilir bir ad döndürmedi",
           "unknown": "Adlandırma ajanı bir hatayla karşılaştı"
+        },
+        "SidebarMachineLayoutToggle": {
+          "machines": "Makineler",
+          "projects": "Projeler",
+          "label": "Kenar çubuğu düzeni"
+        },
+        "moveToGroup": {
+          "otherDevice": "Başka bir cihazda"
+        },
+        "activeOnly": {
+          "label": "Yalnızca etkin",
+          "tooltipOn": "Tüm çalışma alanlarını göster",
+          "tooltipOff": "Yalnızca terminali çalışan çalışma alanlarını göster",
+          "filterAria": "Yalnızca terminali çalışan çalışma alanlarını göster",
+          "status": "{{total}} projeden {{shown}} tanesi gösteriliyor",
+          "statusWorkspaces": "{{total}} çalışma alanından {{shown}} tanesi gösteriliyor",
+          "showAll": "Tümünü göster",
+          "hiddenNeedsYou_one": "{{count}} gizli çalışma alanı sizi bekliyor",
+          "hiddenNeedsYou_other": "{{count}} gizli çalışma alanı sizi bekliyor"
+        },
+        "projectSelection": {
+          "count": "{{count}} seçildi",
+          "groupSelected": "Seçilenleri grupla…",
+          "clear": "Temizle",
+          "newGroup": "Yeni grup…",
+          "groupCount": "Seçilen {{count}} projeyi grupla…",
+          "selected": "Seçili",
+          "stayPut_one": "Başka makinedeki {{count}} proje yerinde kalır",
+          "stayPut_other": "Başka makinedeki {{count}} proje yerinde kalır"
+        },
+        "quickFilters": {
+          "client": "Müşteri",
+          "anyClient": "Tüm müşteriler",
+          "findLabel": "Çalışma alanı bul",
+          "findPlaceholder": "Ad, dal veya proje…",
+          "clearFind": "Aramayı temizle",
+          "find": "Kenar çubuğunda bul",
+          "all": "Tümü",
+          "live": "Etkin",
+          "needsYou": "Sizi bekliyor",
+          "thisMachine": "Bu makine",
+          "label": "Hızlı filtreler",
+          "emptyClient": "Henüz proje yok"
+        },
+        "hiddenProjects": {
+          "archiveOnMachineTitle": "Arşiv · {{machine}} · {{count}}",
+          "archiveTitle": "Arşiv · {{count}}",
+          "archiveNote": "Hiçbir şey silinmez.",
+          "idleAgeLabel": "{{count}} gündür boşta",
+          "idleAge": "{{count}} g",
+          "restoreAriaLabel": "{{name}} geri yükle",
+          "restore": "Geri yükle",
+          "projectCount": "{{count}} proje",
+          "idleOne": "1 proje 30+ gündür boşta",
+          "idleMany": "{{count}} proje 30+ gündür boşta",
+          "archiveIdle": "Arşivle",
+          "dismissIdle": "Boştaki projeler önerisini kapat",
+          "restoreFailed": "{{name}} geri yüklenemedi.",
+          "archiveFailed": "{{name}} arşivlenemedi. Host bir Orca güncellemesine ihtiyaç duyabilir.",
+          "archived": "{{name}} arşivlendi",
+          "archivedDescription": "Hiçbir şey silinmez; terminaller ve ajanlar çalışmaya devam eder. Listenin altındaki Arşiv bölümünden geri yükleyin."
+        },
+        "ClientGroupingSheet": {
+          "title": "Müşteriye göre grupla",
+          "description": "Klasör yolları ve GitHub sahiplerinden, makine başına önerilir. Uygulayana kadar hiçbir şey taşınmaz.",
+          "empty": "Önerilecek bir şey yok: tüm projeler zaten gruplu.",
+          "cancel": "İptal",
+          "groupFailed": "Tüm projeler {{name}} içine yerleştirilemedi",
+          "applyFailed": "Müşteri grupları uygulanamadı",
+          "existingGroup": "Mevcut grup",
+          "newGroup": "Yeni grup",
+          "summary_one": "{{count}} proje yerleştirilecek",
+          "summary_other": "{{count}} proje yerleştirilecek",
+          "apply_one": "{{count}} grubu uygula",
+          "apply_other": "{{count}} grubu uygula",
+          "filed_one": "{{count}} proje müşteriye göre yerleştirildi",
+          "filed_other": "{{count}} proje müşteriye göre yerleştirildi",
+          "skipped_one": "{{count}} proje gruplandığı, gizlendiği veya kaldırıldığı için atlandı",
+          "skipped_other": "{{count}} proje gruplandığı, gizlendiği veya kaldırıldığı için atlandı"
+        },
+        "ClientGroupingHint": {
+          "dismiss": "Müşteriye göre gruplama önerisini kapat",
+          "offer_one": "Gruplanmamış {{count}} projeyi müşteriye göre grupla…",
+          "offer_other": "Gruplanmamış {{count}} projeyi müşteriye göre grupla…"
+        },
+        "AgentActivityBadges": {
+          "workspacesWithTerminals_one": "Açık terminalli: {{count}}",
+          "workspacesWithTerminals_other": "Açık terminalli: {{count}}",
+          "agentsNeedYou": "Sizi bekleyen: {{count}}",
+          "agentsWorking": "Çalışan: {{count}}"
+        },
+        "HostColorDialog": {
+          "title": "Özel cihaz rengi",
+          "description": "Renkler yalnızca bu bilgisayarda kaydedilir.",
+          "pickerLabel": "Cihaz rengi",
+          "done": "Bitti"
+        },
+        "SidebarColors": {
+          "editAll": "Tüm kenar çubuğu renklerini düzenle…"
         }
       },
       "shared": {
@@ -13134,7 +13266,14 @@
             "mistralVibeUsage": "Mistral Vibe kullanımı",
             "mistralVibeUsageDescription": "Aylık Mistral Vibe bütçesini durum çubuğunda göster.",
             "mistral": "mistral",
-            "vibe": "vibe"
+            "vibe": "vibe",
+            "sidebarColors": {
+              "title": "Kenar çubuğu renkleri",
+              "description": "Kenar çubuğundaki cihazları ve proje gruplarını renklendirin. Grup renkleri eşitlenir; arka plan yoğunluğu bu bilgisayarda kalır.",
+              "color": "renk",
+              "group": "grup",
+              "device": "cihaz"
+            }
           }
         },
         "auto": {
@@ -14649,7 +14788,8 @@
         },
         "agent-status-hooks-copy": {
           "7707c15abb": "Ajan durumu hook'ları",
-          "a68a642835": "Ajanların çalıştığını, beklediğini veya tamamladığını gösterin. Kapatmak Orca'nın kancalarını kaldırır."
+          "a68a642835": "Ajanların çalıştığını, beklediğini veya tamamladığını gösterin. Kapatmak Orca'nın kancalarını kaldırır.",
+          "orcaDevUnavailable": "Orca Dev'de kullanılamaz. Ajan kancalarını yönetmek için Orca'yı kullanın."
         },
         "agent-workspace-trust-copy": {
           "title": "Ajanlar için klasörlere otomatik güven",
@@ -14726,7 +14866,6 @@
                   "1a9475dace": "Daha fazla bilgi",
                   "19fb419c12": "Gitea kimlik bilgileri yapılandırılmış ancak kimlik doğrulanamadı. Belirteci, API temel URL'sini ve repository izinlerini kontrol edin, ardından ortam değişkenleri değiştiyse Orca'yı yeniden başlatın.",
                   "0613928cb3": "Gitea durumu bu çalışma zamanında henüz kullanılamıyor.",
-                  "05863d2599": "Gitea REST API üzerinden pull request'ler ve commit durumları.",
                   "52f75876be": "Tespit edilen repository'ler için pull request'ler ve commit durumları",
                   "0b5242f8a2": "{{value0}} · Pull request'ler ve commit durumları",
                   "40f678df73": "Azure DevOps kimlik bilgileri yapılandırılmış ancak kimlik doğrulanamadı. Belirteci, API temel URL'sini ve repository izinlerini kontrol edin, ardından ortam değişkenleri değiştiyse Orca'yı yeniden başlatın.",
@@ -16469,7 +16608,8 @@
           "helpLabel": "Claude eklentisi hakkında",
           "helpTooltip": "Orca, yeni Claude CLI terminallerinde yerel bir eklenti yükler ve kısayol ekler. Claude 2.1.300+ ve Ajan durum kancaları gerekir. Silinen kısayollar geri gelmez.",
           "policyTitle": "Otomatik olarak atlandı.",
-          "policyBody": "Kuruluşunuzun Claude politikası eklentileri engellediği için Claude CLI eklenti olmadan normal şekilde başlar."
+          "policyBody": "Kuruluşunuzun Claude politikası eklentileri engellediği için Claude CLI eklenti olmadan normal şekilde başlar.",
+          "orcaDevUnavailable": "Orca Dev'de kullanılamaz. Claude alt ajan gezinmesini yönetmek için Orca'yı kullanın."
         },
         "notification": {
           "settings": {
@@ -17082,6 +17222,49 @@
           "repoCustomArgs": "Depo özel argümanları",
           "repoCustomPrompt": "Depo özel istemi",
           "usingGlobalSettings": "Genel ayarlar kullanılıyor"
+        },
+        "gitea": {
+          "credentials": {
+            "dialog": {
+              "connectFailed": "Bağlantı başarısız oldu",
+              "title": "Gitea / Forgejo bağla",
+              "environmentManaged": "ORCA_GITEA_* ortam değişkenleriyle ayarlandı. Burada bir token kaydetmek için bunları kaldırın.",
+              "serverUrl": "Sunucu URL'si",
+              "serverUrlPlaceholder": "https://git.example.com",
+              "token": "Erişim token'ı",
+              "tokenPlaceholder": "Gitea veya Forgejo erişim token'ı",
+              "tokenNeeds": "Depo okuma erişimi ve pull request oluşturmak için yazma erişimi gerekir.",
+              "close": "Kapat",
+              "cancel": "İptal",
+              "verifying": "Doğrulanıyor…",
+              "connect": "Bağla"
+            }
+          },
+          "integration": {
+            "card": {
+              "disconnectFailed": "Kayıtlı Gitea / Forgejo belirteci kaldırılamadı.",
+              "description": "Gitea ve Forgejo sunucuları için pull request'ler ve commit durumları.",
+              "edit": "Token'ı düzenle",
+              "connect": "Bağla",
+              "credentialName": "Gitea / Forgejo belirteciniz",
+              "accountUnknown": "Gitea / Forgejo sunucusu",
+              "disconnect": "Gitea / Forgejo bağlantısını kes",
+              "statusLoadFailed": "Kayıtlı bir Gitea / Forgejo belirteci olup olmadığı denetlenemedi.",
+              "storedAuthFailed": "Kaydedilen token kimlik doğrulaması yapamadı. Düzenleyin veya hâlâ depoları okuyabildiğini kontrol edin.",
+              "envManaged": "Ortam değişkenleriyle yapılandırıldı. ORCA_GITEA_TOKEN yalnızca ORCA_GITEA_API_BASE_URL sunucusuna gönderilir. Bu belirteci Orca'da yönetmek için ORCA_GITEA_* değişkenlerini kaldırın.",
+              "storedCredential": "Bu makinede Orca'ya kaydedildi. Ayarlandığında ORCA_GITEA_* ortam değişkenleri önceliklidir.",
+              "notConfigured": "Herkese açık depolar token olmadan çalışır. Özel depolar ve pull request oluşturmak için sunucunuzu bir erişim token'ıyla bağlayın.",
+              "notCheckedSinceRestart": "Kaydedildi · yeniden başlatmadan beri denetlenmedi",
+              "tokenRefusedPlainHttp": "Orca, Gitea token'ınızı http üzerinden uzak bir sunucuya göndermez. https kullanın.",
+              "desktopOnly": "Gitea / Forgejo'yu masaüstü uygulamasından bağlayın"
+            }
+          }
+        },
+        "SidebarColors": {
+          "groupsHeading": "Proje grupları",
+          "swatch": "{{name}} için {{color}} kullan",
+          "custom": "{{name}} için özel renk",
+          "background": "{{name}} için arka plan"
         }
       },
       "right": {
@@ -18699,7 +18882,6 @@
         "RepoCombobox": {
           "b3e15f4525": "Proje ekle",
           "b4a235e886": "Proje ekleniyor",
-          "3639fd9da2": "SSH",
           "e7ed739236": "Aramanızla eşleşen proje/klasör yok.",
           "a0c48f5f29": "Proje/klasör ara...",
           "116812151a": "Proje ekleniyor…"
@@ -29998,7 +30180,8 @@
       "pageSearch": "Bu sayfada ara",
       "editorNavigateBack": "Geri git",
       "editorNavigateForward": "İleri git",
-      "editorGoToSymbolInWorkspace": "Çalışma alanında sembole git"
+      "editorGoToSymbolInWorkspace": "Çalışma alanında sembole git",
+      "sidebarFind": "Kenar çubuğunda bul"
     },
     "group": {
       "global": "Genel",
@@ -31077,6 +31260,14 @@
       "emailAndApiTokenRequired": "Hem e-posta adresini hem de API belirtecini girin.",
       "rejected": "Bitbucket bu kimlik bilgilerini reddetti. E-posta adresini ve belirteci kontrol edip yeniden deneyin.",
       "unreachable": "Bitbucket'a ulaşılamadı. Bağlantınızı veya API temel URL'sini kontrol edip yeniden deneyin."
+    },
+    "giteaConnect": {
+      "invalidInput": "Geçersiz Gitea kimlik bilgileri",
+      "invalidBaseUrl": "Kullanıcı adı, sorgu veya #parça içermeyen bir https:// sunucu URL'si girin. Düz http:// yalnızca localhost için çalışır.",
+      "tokenRequired": "Bir erişim token'ı girin.",
+      "rejected": "Sunucu bu token'ı reddetti. Depoları okuyabildiğini kontrol edip yeniden deneyin.",
+      "unreachable": "Sunucuya ulaşılamadı. URL'yi ve bağlantınızı kontrol edip yeniden deneyin.",
+      "notGiteaServer": "Bu URL bir Gitea veya Forgejo sunucusu değil. Adresi kontrol edip yeniden deneyin."
     }
   },
   "featureWall": {

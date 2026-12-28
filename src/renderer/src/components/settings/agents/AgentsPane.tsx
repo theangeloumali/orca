@@ -60,6 +60,7 @@ import type { SettingsHostScope } from '@/runtime/hosts/selection/settings-host-
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentWorkspaceTrustSetting } from './behavior/AgentWorkspaceTrustSetting'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 
 type AgentSettingProps = {
   settings: GlobalSettings
@@ -243,7 +244,8 @@ export function ClaudeSubagentNavigationSetting({
           </div>
         ) : null
       }
-      checked={settings.claudeSubagentNavigationEnabled !== false}
+      checked={settings.claudeSubagentNavigationEnabled !== false && !IS_ORCA_DEV_APP}
+      disabled={IS_ORCA_DEV_APP}
       onChange={() =>
         updateSettings({
           claudeSubagentNavigationEnabled: settings.claudeSubagentNavigationEnabled === false

@@ -5,6 +5,7 @@
 import { homedir } from 'node:os'
 import { basename } from 'node:path'
 import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialized-operations'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import type { BotToolServer } from '#shared/bot-tools'
 import type { DiscoveredMcpServer, McpServerWorkspaces } from '#shared/mcp-servers/mcp-servers'
 import { agentMcpServerMergeKey } from '#shared/mcp/agent-mcp-config-entry'
@@ -126,7 +127,10 @@ function importRow(
   const paths = mapped ?? []
   const keys = [...new Set(paths.flatMap(({ workspace }) => (workspace ? [workspace.key] : [])))]
   const agents = [...new Set(found.sources.map((source) => source.agent))]
-  const removing = found.sources.filter((source) => listReaches(source.agent))
+  // Orca Dev leaves the agents' own files to prod, so its Move is a Copy.
+  const removing = IS_ORCA_DEV_APP
+    ? []
+    : found.sources.filter((source) => listReaches(source.agent))
   return {
     found,
     removing,

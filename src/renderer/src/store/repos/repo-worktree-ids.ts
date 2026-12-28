@@ -5,12 +5,14 @@ import {
   selectDetectedWorktreesByRepo,
   selectWorktreesByRepo
 } from '../workspaces/catalog/workspace-record-fields'
-import { worktreeBelongsToHost } from './repo-host-identity'
+import type { ExecutionHostOwnerRow } from '#shared/execution-host/worktree-execution-host-resolution'
+import { createRepoWorktreeHostMatcher } from './repo-worktree-ownership'
 import type { RemovedTwinEntityIds } from './removed-twin-entity-ids'
 
 type HostScopedWorktreeRef = { id: string; hostId?: string }
 
 type RepoWorktreeCatalog = {
+  repos: readonly ExecutionHostOwnerRow[]
   worktreesByRepo: Readonly<Record<string, readonly HostScopedWorktreeRef[] | undefined>>
   detectedWorktreesByRepo: Readonly<
     Record<
@@ -29,9 +31,23 @@ export function getKnownRepoWorktreeIds(
   projectId: string,
   hostId?: ExecutionHostId
 ): string[] {
+  return getOwnedRepoWorktreeIds(
+    state,
+    projectId,
+    hostId ? createRepoWorktreeHostMatcher(state.repos, projectId, hostId) : () => true,
+    hostId
+  )
+}
+
+export function getOwnedRepoWorktreeIds(
+  state: Omit<RepoWorktreeCatalog, 'repos'>,
+  projectId: string,
+  ownsWorktree: (worktree: Pick<HostScopedWorktreeRef, 'hostId'>) => boolean,
+  hostId?: ExecutionHostId
+): string[] {
   const ids = new Set<string>()
   for (const worktree of selectWorktreesByRepo(state)[projectId] ?? []) {
-    if (!hostId || worktreeBelongsToHost(worktree, hostId)) {
+    if (ownsWorktree(worktree)) {
       ids.add(worktree.id)
     }
   }
@@ -39,7 +55,7 @@ export function getKnownRepoWorktreeIds(
   const kept = hostId ? detected?.keptWorktreeIdsByHost?.[hostId] : detected?.keptWorktreeIds
   kept?.forEach((id) => ids.add(id))
   for (const worktree of detected?.worktrees ?? []) {
-    if (!hostId || worktreeBelongsToHost(worktree, hostId)) {
+    if (ownsWorktree(worktree)) {
       ids.add(worktree.id)
     }
   }

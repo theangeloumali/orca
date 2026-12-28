@@ -55,6 +55,7 @@ export type WorkspaceOptionsModel = {
     onSelect: (id: string) => void
   }
   hostFilter: WorkspaceOptionHostFilter
+  machineGrouping?: { enabled: boolean; onChange: (enabled: boolean) => void }
   uniqueRepos: readonly WorkspaceSectionRepo[]
   projectOrderBy: ProjectOrderBy
   activeFilterCount: number
@@ -163,6 +164,14 @@ export function useHostWorkspaceOptionsModel(
       toggleAll: () => write(hostVisibility.toggleAllVisibleHosts(executionHosts, visible))?.(),
       hasRemote: executionHosts.some((host) => parseExecutionHostId(host.id)?.kind !== 'local')
     },
+    ...(hosts.length > 1
+      ? {
+          machineGrouping: {
+            enabled: state.view.groupByMachine !== false,
+            onChange: settings.setGroupByMachine
+          }
+        }
+      : {}),
     uniqueRepos: controller.sectionsResult.uniqueRepos,
     supportsCardDisplayOptions,
     projectOrderBy: controller.projectOrderBy,

@@ -19,6 +19,7 @@ import type { WorktreeVirtualRowContext } from '../rows/virtual-row-dispatch'
 import type { RepoHeaderProjectActions } from '../rows/repo-header-project-actions'
 
 import type { ProjectHeaderHostContext } from '../rows/project-header-host-context'
+import type { RowAppearance } from '../rows/use-row-appearance'
 
 type BuildArgs = {
   props: VirtualizedWorktreeViewportProps
@@ -28,6 +29,7 @@ type BuildArgs = {
   projection: LineageRowProjection
   activeFamilyRoots: ReadonlySet<number>
   renderRows: RenderRow[]
+  rowAppearance: RowAppearance
   firstHeaderIndex: number
   virtualization: WorktreeListVirtualizer
   measureVirtualRowElement: (element: HTMLDivElement | null) => void
@@ -71,6 +73,7 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
     activeWorktreeId: props.activeWorktreeId,
     worktreeDragState: runtime.worktreeDragState,
     orderedHostIds: headerDrag.orderedHostIds,
+    rowAppearance: args.rowAppearance,
     hostDrag: headerDrag.hostDrag,
     toggleGroupWithScrollAnchor: args.toggleGroupWithScrollAnchor,
     importedWorktreeCardActionState: props.importedWorktreeCardActionState,
@@ -95,9 +98,12 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
       getCachedFolderWorkspacePathStatus: args.getCachedFolderWorkspacePathStatus,
       toggleGroupWithScrollAnchor: args.toggleGroupWithScrollAnchor,
       toggleAllProjects: props.onToggleAllProjects,
+      toggleProjectGroupSubtree: props.onToggleProjectGroupSubtree,
       projectActions: args.projectActions,
       onRenameProjectGroup: props.handleRenameProjectGroup,
       onDeleteProjectGroup: props.handleDeleteProjectGroup,
+      onCreateProjectSubgroup: props.handleCreateProjectSubgroup,
+      onMoveProjectGroup: props.handleMoveProjectGroup,
       onRefreshProjectGroup: props.handleRefreshProjectGroup,
       onCreateFolderWorkspace: props.handleCreateFolderWorkspace,
       onWorkspaceStatusDragOver: statusDrag.handleWorkspaceStatusDragOver,

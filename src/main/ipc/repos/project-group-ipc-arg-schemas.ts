@@ -22,7 +22,8 @@ export const ProjectGroupUpdateArgs = lazyZodSchema(() =>
       isCollapsed: z.boolean().optional(),
       tabOrder: z.number().finite().optional(),
       rootProjectOrder: z.number().finite().nullable().optional(),
-      color: z.string().nullable().optional()
+      color: z.string().nullable().optional(),
+      parentGroupId: z.string().nullable().optional()
     })
   })
 )

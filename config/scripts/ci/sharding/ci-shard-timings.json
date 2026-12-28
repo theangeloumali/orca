@@ -3395,7 +3395,6 @@
       "src/renderer/src/store/native-chat/drafts/native-chat-pane-draft-journal.test.ts": 764,
       "src/renderer/src/store/native-chat/drafts/native-chat-pane-draft-moves.test.ts": 3088,
       "src/renderer/src/store/native-chat/replies/native-chat-reply-target.test.tsx": 856,
-      "src/renderer/src/store/project-groups/project-group-owner-routing.performance.test.ts": 29,
       "src/renderer/src/store/repos/dropped-repo-worktree-rows.test.ts": 1065,
       "src/renderer/src/store/repos/live-catalog-stale-bindings.test.ts": 17681,
       "src/renderer/src/store/repos/pending-runtime-repo-removals.test.ts": 41,

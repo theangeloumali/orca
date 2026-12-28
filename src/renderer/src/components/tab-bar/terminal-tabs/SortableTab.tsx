@@ -179,7 +179,7 @@ export default function SortableTab({
     }
   }, [menuOpen, setMenuOpen])
 
-  // Why: while editing, drop drag listeners so typing can't start a drag; attributes stay spread to keep dnd-kit a11y.
+  // Why: while editing, drop the keyboard drag listener so typing can't start a drag; attributes stay spread for dnd-kit a11y.
   const dragListeners = isEditing ? undefined : listeners
   const handleActivate = useCallback(() => {
     onActivate(tab.id)
@@ -219,10 +219,11 @@ export default function SortableTab({
       }}
       onKeyDown={onKeyDown}
       onPointerDown={(e) => {
-        onPointerDown(
-          e,
-          dragListeners?.onPointerDown as ((event: React.PointerEvent<Element>) => void) | undefined
-        )
+        // A press outside the open rename commits it, then drags or activates like any press.
+        if (isEditing) {
+          commitRename()
+        }
+        onPointerDown(e, (event) => listeners?.onPointerDown?.(event))
       }}
       // Why: block middle-click auto-scroll; don't close here — removing the element pre-mouseup triggers a Linux X11 paste.
       onMouseDown={preventMiddleButtonDefault}

@@ -1,8 +1,10 @@
 import { execFile as execFileCb } from 'node:child_process'
 import { readlink } from 'node:fs/promises'
+import { basename } from 'node:path'
 import { LSOF_NONBLOCKING_ARGS } from '#shared/process-observation/lsof-nonblocking-args'
 import { readLibprocProcessFilePath } from '#shared/process-observation/darwin/libproc-addon'
 import { psLocaleEnvironment } from '#shared/process-observation/tables/ps-locale-environment'
+import { readExecutablePath } from '#shared/terminal/pty/native-process/shell-process-readiness'
 
 // Coalesce/cache per-PID cwd reads briefly so rapid pane actions cannot accumulate lsof subprocesses.
 const CACHE_TTL_MS = 1500
@@ -55,7 +57,28 @@ function rememberResult(pid: number, value: string, now: number): void {
   }
 }
 
+function readOwnCwd(): string | null {
+  try {
+    return process.cwd()
+  } catch {
+    return null
+  }
+}
+
+async function hasLeftPtySpawnHelper(pid: number): Promise<boolean> {
+  const executable = await readExecutablePath(pid).catch(() => null)
+  return executable !== null && basename(executable) !== 'spawn-helper'
+}
+
 async function doResolve(pid: number): Promise<string> {
+  const cwd = await readCurrentCwd(pid)
+  if (!cwd || cwd !== readOwnCwd()) {
+    return cwd
+  }
+  return (await hasLeftPtySpawnHelper(pid)) ? readCurrentCwd(pid) : ''
+}
+
+async function readCurrentCwd(pid: number): Promise<string> {
   // Try readlink directly; a prior existence check adds an exit race without preventing read failure.
   try {
     return await readlink(`/proc/${pid}/cwd`)

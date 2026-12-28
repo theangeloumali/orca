@@ -1,5 +1,6 @@
 import React from 'react'
-import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
+import { ProjectHeaderHostLabel } from './ProjectHeaderHostLabel'
+import { SelectableProjectHeader } from './project-header-selection'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
@@ -18,6 +19,8 @@ import {
 } from '../viewport/virtual-rows'
 import { canCollapseSectionHeader, getSidebarHeaderVisual } from './header-visuals'
 import { resolveProjectGroupHeaderColor } from './project-header-color'
+import { ColorDot } from './AppearanceMenuItems'
+import { getShownColor, groupColorStyle, type GroupRowAppearance } from './group-row-appearance'
 import { SectionHeaderActions } from './SectionHeaderActions'
 import { sectionHeaderDragModel } from './section-header-drag-model'
 import { SectionHeaderIcon } from './SectionHeaderIcon'
@@ -26,8 +29,8 @@ import {
   PINNED_SECTION_HEADER_PADDING_LEFT,
   WORKTREE_SECTION_HEADER_PADDING_LEFT
 } from './indentation'
-import { FolderPathStatusIndicator } from './FolderPathStatusIndicator'
-import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
+import { ProjectGroupTitleExtras } from './ProjectGroupTitleExtras'
+import { RepoHeaderTitleExtras } from './RepoHeaderTitleExtras'
 import { FolderGroupWslBridgeOfflineIndicator } from './FolderGroupWslBridgeOfflineIndicator'
 import {
   folderBackedProjectGroupOf,
@@ -51,10 +54,11 @@ export function renderWorktreeSectionHeaderRow(
     hasHeaderTopSpacing: boolean
     collapsibleHeaderKeys: ReadonlySet<string>
     measureVirtualRowElement: (element: HTMLDivElement | null) => void
+    groupAppearance?: GroupRowAppearance | null
   },
   t?: Translate
 ): React.JSX.Element {
-  const { ctx, row, vItem, isActiveStickyHeader } = args
+  const { ctx, row, vItem, isActiveStickyHeader, groupAppearance } = args
   const isRepoHeader = ctx.groupBy === 'repo' && row.repo !== undefined
   const isProjectGroupHeader = ctx.groupBy === 'repo' && row.projectGroup !== undefined
   const projectGroupId =
@@ -99,6 +103,7 @@ export function renderWorktreeSectionHeaderRow(
   })
   const folderBackedProjectGroup = folderBackedProjectGroupOf(row, isProjectGroupHeader)
   const projectGroupPathStatus = folderBackedProjectGroupPathStatus(ctx, folderBackedProjectGroup)
+  const shownGroupColor = getShownColor(groupAppearance, projectGroupId)
   const collapseKey = row.collapseKey ?? row.key
   const isHeaderCollapsed = ctx.collapsedGroups.has(collapseKey)
   const canToggle = args.collapsibleHeaderKeys.has(collapseKey) || isHeaderCollapsed
@@ -142,15 +147,15 @@ export function renderWorktreeSectionHeaderRow(
         (args.hasStickyHost ? HOST_STICKY_PINNED_HEIGHT : 0) + GROUP_HEADER_ROW_HEIGHT
       )}
     >
-      <ProjectHeaderHostTooltip label={label} context={hostContext}>
-        <RepoHeaderMenuScope
-          repo={row.repo && ctx.groupBy === 'repo' ? row.repo : null}
-          iconRepo={row.iconRepo}
-          hostRepos={row.hostRepos}
-          label={label}
-          projectGroups={ctx.projectGroups}
-          actions={ctx.projectActions}
-        >
+      <RepoHeaderMenuScope
+        repo={row.repo && ctx.groupBy === 'repo' ? row.repo : null}
+        iconRepo={row.iconRepo}
+        hostRepos={row.hostRepos}
+        label={label}
+        projectGroups={ctx.projectGroups}
+        actions={ctx.projectActions}
+      >
+        <SelectableProjectHeader row={row} label={label} context={hostContext}>
           <div
             id={getWorktreeOptionId(row.key)}
             // Why: a header with nothing to toggle is not a button; `group` keeps its host label nameable.
@@ -164,6 +169,7 @@ export function renderWorktreeSectionHeaderRow(
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
             className={cn(
               'group relative flex h-7 w-full items-center gap-1.5 pr-2 text-left transition-all',
+              projectGroupId && 'group/sidebar-header',
               drag.isDraggable && 'select-none',
               canToggle && !drag.isDraggable && 'cursor-pointer',
               ctx.highlightedRevealRowKey === row.key &&
@@ -177,7 +183,9 @@ export function renderWorktreeSectionHeaderRow(
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40',
               row.repo && 'overflow-hidden'
             )}
+            data-group-tint={groupAppearance?.tint}
             style={{
+              ...groupColorStyle(groupAppearance),
               // Why: non-project headers like "All" are flat-list labels; don't reserve project hierarchy indent.
               paddingLeft:
                 isRepoHeader || isProjectGroupHeader
@@ -241,22 +249,25 @@ export function renderWorktreeSectionHeaderRow(
 
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
+                  {shownGroupColor?.color ? <ColorDot color={shownGroupColor.color} /> : null}
                   <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
                     {label}
                   </div>
                   {isPinnedHeader ? collapseAffordance : null}
                   {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
                   <RepoForkIndicator upstream={getRepoForkParent(row.repo)} />
-                  <FolderPathStatusIndicator status={projectGroupPathStatus} />
+                  <ProjectGroupTitleExtras
+                    status={projectGroupPathStatus}
+                    groupId={projectGroupId}
+                    collapsed={isHeaderCollapsed}
+                  />
                   <FolderGroupWslBridgeOfflineIndicator
                     group={folderBackedProjectGroup}
                     label={label}
                     hostId={projectGroupHostId}
                     onDelete={ctx.onDeleteProjectGroup}
                   />
-                  {isRepoHeader ? (
-                    <RepoScanUnavailableIndicator repo={row.repo!} headerHostId={row.hostId} />
-                  ) : null}
+                  {isRepoHeader ? <RepoHeaderTitleExtras row={row} /> : null}
                 </div>
               </div>
             </div>
@@ -264,6 +275,7 @@ export function renderWorktreeSectionHeaderRow(
             {isPinnedHeader ? null : (
               <SectionHeaderActions
                 ctx={ctx}
+                shownGroupColor={shownGroupColor}
                 row={row}
                 label={label}
                 projectGroupId={projectGroupId}
@@ -275,8 +287,8 @@ export function renderWorktreeSectionHeaderRow(
               </SectionHeaderActions>
             )}
           </div>
-        </RepoHeaderMenuScope>
-      </ProjectHeaderHostTooltip>
+        </SelectableProjectHeader>
+      </RepoHeaderMenuScope>
     </div>
   )
 }

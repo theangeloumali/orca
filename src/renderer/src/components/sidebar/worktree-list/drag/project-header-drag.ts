@@ -5,15 +5,13 @@ import {
 import { measureRootProjectHeaderDragRects } from './root-project-header-drop'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import {
-  computeProjectHeaderDropPreview,
-  measureProjectHeaderDragRects
-} from './project-header-drop'
+import { measureProjectHeaderDragRects } from './project-header-drop'
 import { commitProjectHeaderDragDrop } from './project-header-drag-commit'
 import {
   INITIAL_REPO_DRAG_STATE,
   PROJECT_HEADER_DRAG_THRESHOLD_PX,
   type ProjectHeaderDragSession,
+  type RepoDrop,
   type RepoDragState,
   type RepoHeaderDragController,
   type UseRepoHeaderDragArgs
@@ -23,10 +21,16 @@ import { getWorktreeSidebarDragAutoscroll } from './worktree-sidebar-drag-autosc
 import { attachDragPointerWindowListeners } from './drag-pointer-listeners'
 import { swallowNextClickOnDragHandle } from './header-drag-click-swallow'
 import { useHeaderDragBodyCursor } from './header-drag-body-cursor'
+import { measureProjectGroupNestRects } from './project-group-header-drop'
+import type { ProjectGroupNestTarget } from './project-group-header-nest-drop'
+import {
+  commitProjectHeaderNestDrop,
+  computeProjectHeaderDrop,
+  isSameNestTarget
+} from './project-header-nest-drop'
 import type { WindowDrop } from '@/lib/workspace/ownership/window-drop-answer'
 import { headerScrollPoint, useHeaderDropHighlight } from './header-drop-highlight'
 import { projectWindowDrop } from './sidebar-window-drop'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
 
 // Virtualized rows can unmount during drag; pointer events and cached header geometry avoid stale drop targets.
 
@@ -41,12 +45,18 @@ export function useRepoHeaderDrag({
   onCommitProjectGroupOrder,
   rootProjectHeaderKeys,
   onCommitRootProjectOrder,
+  projectGroupOwnerHostIdByGroupId,
   getScrollContainer
 }: UseRepoHeaderDragArgs): RepoHeaderDragController {
   const [state, setState] = useState<RepoDragState>(INITIAL_REPO_DRAG_STATE)
   const [sessionArmed, setSessionArmed] = useState(false)
   const latestDropIndexRef = useRef<number | null>(null)
   latestDropIndexRef.current = state.dropIndex
+  const nestTargetRef = useRef<ProjectGroupNestTarget | null>(null)
+  const ownerHostIdByGroupIdRef = useRef(projectGroupOwnerHostIdByGroupId)
+  useLayoutEffect(() => {
+    ownerHostIdByGroupIdRef.current = projectGroupOwnerHostIdByGroupId
+  }, [projectGroupOwnerHostIdByGroupId])
   const canReorderRef = useRef(canReorder)
   const orderedIdsRef = useRef(orderedRepoIds)
   orderedIdsRef.current = orderedRepoIds
@@ -90,44 +100,36 @@ export function useRepoHeaderDrag({
         ).map((rect) => ({ ...rect, repoId: rect.key }))
       : measureProjectHeaderDragRects(container, session.bucketKey)
     session.headerRects = rects
+    session.nestRects = measureProjectGroupNestRects(container)
     return rects
   }, [])
 
-  const computeDrop = useCallback(
-    (pointerY: number): { dropIndex: number; dropIndicatorY: number } | null => {
-      const session = dragSessionRef.current
-      const container = getContainerRef.current()
-      if (!session || !container) {
-        return null
-      }
-      return computeProjectHeaderDropPreview({
-        pointerY,
-        containerTop: container.getBoundingClientRect().top,
-        scrollTop: container.scrollTop,
-        rects: session.headerRects,
-        sidebarRepoHeaderIds: session.sidebarRepoHeaderIds,
-        contentBottom: container.scrollHeight
-      })
-    },
-    []
-  )
+  const computeDrop = useCallback((pointerY: number): RepoDrop | null => {
+    const session = dragSessionRef.current
+    const container = getContainerRef.current()
+    return session && container
+      ? computeProjectHeaderDrop({
+          pointerY,
+          container,
+          session,
+          ownerHostIdById: ownerHostIdByGroupIdRef.current
+        })
+      : null
+  }, [])
 
-  const applyDrop = useCallback(
-    (repoId: string, drop: { dropIndex: number; dropIndicatorY: number } | null) => {
-      latestDropIndexRef.current = drop?.dropIndex ?? null
-      const nextState: RepoDragState = drop
-        ? { draggingRepoId: repoId, ...drop }
-        : { draggingRepoId: repoId, dropIndex: null, dropIndicatorY: null }
-      setState((prev) =>
-        prev.draggingRepoId === nextState.draggingRepoId &&
-        prev.dropIndex === nextState.dropIndex &&
-        prev.dropIndicatorY === nextState.dropIndicatorY
-          ? prev
-          : nextState
-      )
-    },
-    []
-  )
+  const applyDrop = useCallback((repoId: string, drop: RepoDrop | null) => {
+    latestDropIndexRef.current = drop?.dropIndex ?? null
+    nestTargetRef.current = drop?.nestTarget ?? null
+    const nextState: RepoDragState = { ...INITIAL_REPO_DRAG_STATE, ...drop, draggingRepoId: repoId }
+    setState((prev) =>
+      prev.draggingRepoId === nextState.draggingRepoId &&
+      prev.dropIndex === nextState.dropIndex &&
+      prev.dropIndicatorY === nextState.dropIndicatorY &&
+      isSameNestTarget(prev.nestTarget, nextState.nestTarget)
+        ? prev
+        : nextState
+    )
+  }, [])
 
   const cancelAutoscroll = useCallback(() => {
     if (autoscrollFrameIdRef.current !== null) {
@@ -155,28 +157,34 @@ export function useRepoHeaderDrag({
       if (session.promoted) {
         clickSwallowTimeoutRef.current = swallowNextClickOnDragHandle(session.handleEl)
       }
-      const sidebarDropIndex =
-        commit && session.promoted && latestDropIndexRef.current !== null
-          ? latestDropIndexRef.current
-          : null
+      const committed = commit && session.promoted
+      const sidebarDropIndex = committed ? latestDropIndexRef.current : null
+      const nestTarget = committed ? nestTargetRef.current : null
+      nestTargetRef.current = null
       dragSessionRef.current = null
       setState(INITIAL_REPO_DRAG_STATE)
       setSessionArmed(false)
-      if (sidebarDropIndex === null) {
-        return
+      if (nestTarget) {
+        commitProjectHeaderNestDrop({
+          project: session.registration,
+          groupId: nestTarget.groupId,
+          liveRepos: getLiveReposRef.current(),
+          orderedRepoIds: orderedIdsRef.current,
+          onCommitProjectGroupOrder: onCommitProjectGroupOrderRef.current
+        })
+      } else if (sidebarDropIndex !== null) {
+        commitProjectHeaderDragDrop({
+          session,
+          sidebarDropIndex,
+          onCommitRootProjectOrder: rootDragRef.current.onCommitRootProjectOrder,
+          orderedRepoIds: orderedIdsRef.current,
+          repoById: repoByIdRef.current,
+          liveRepos: getLiveReposRef.current(),
+          usesProjectGroupOrdering: usesProjectGroupOrderingRef.current,
+          onCommitRepoOrder: onCommitRepoOrderRef.current,
+          onCommitProjectGroupOrder: onCommitProjectGroupOrderRef.current
+        })
       }
-
-      commitProjectHeaderDragDrop({
-        session,
-        sidebarDropIndex,
-        onCommitRootProjectOrder: rootDragRef.current.onCommitRootProjectOrder,
-        orderedRepoIds: orderedIdsRef.current,
-        repoById: repoByIdRef.current,
-        liveRepos: getLiveReposRef.current(),
-        usesProjectGroupOrdering: usesProjectGroupOrderingRef.current,
-        onCommitRepoOrder: onCommitRepoOrderRef.current,
-        onCommitProjectGroupOrder: onCommitProjectGroupOrderRef.current
-      })
     },
     [cancelAutoscroll, dropHighlight]
   )
@@ -249,7 +257,7 @@ export function useRepoHeaderDrag({
             } catch {}
           }
           refreshHeaderRects()
-          setState({ draggingRepoId: session.repo.id, dropIndex: null, dropIndicatorY: null })
+          setState({ ...INITIAL_REPO_DRAG_STATE, draggingRepoId: session.repo.id })
         }
         dropHighlight.update(e, projectWindowDrop.getWindowDropSource(session.repo), session)
         if (!canReorderRef.current) {
@@ -289,21 +297,26 @@ export function useRepoHeaderDrag({
 
   useHeaderDragBodyCursor(state.draggingRepoId !== null)
 
-  const onHandlePointerDown = useCallback((event: React.PointerEvent<HTMLElement>, repo: Repo) => {
-    const session = createProjectHeaderDragSession({
-      event,
-      repo,
-      canReorder: canReorderRef.current,
-      rootProjectHeaderKeys: rootDragRef.current.rootProjectHeaderKeys,
-      sidebarRepoHeaderIdsByBucket: sidebarRepoHeaderIdsByBucketRef.current,
-      getScrollContainer: getContainerRef.current
-    })
-    if (!session) {
-      return
-    }
-    dragSessionRef.current = session
-    setSessionArmed(true)
-  }, [])
+  const onHandlePointerDown = useCallback<RepoHeaderDragController['onHandlePointerDown']>(
+    (event, repo, registration) => {
+      const session = createProjectHeaderDragSession({
+        event,
+        repo,
+        registration,
+        canReorder: canReorderRef.current,
+        rootProjectHeaderKeys: rootDragRef.current.rootProjectHeaderKeys,
+        sidebarRepoHeaderIdsByBucket: sidebarRepoHeaderIdsByBucketRef.current,
+        projectGroupOwnerHostIdByGroupId: ownerHostIdByGroupIdRef.current,
+        getScrollContainer: getContainerRef.current
+      })
+      if (!session) {
+        return
+      }
+      dragSessionRef.current = session
+      setSessionArmed(true)
+    },
+    []
+  )
 
   return { state, onHandlePointerDown }
 }

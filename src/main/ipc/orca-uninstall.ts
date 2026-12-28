@@ -14,6 +14,7 @@ import {
 } from '../../shared/uninstall/orca-uninstall-types'
 import { disableHooksForUninstall } from '../agent-hooks/installation/agent-hook-uninstall'
 import type { Store } from '../persistence/loading-store/store'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import { isHostUninstallFenced } from '../host/host-shutdown-state'
 import { getLinuxRootPackageType } from '../updater/linux-package/linux-update-package-type'
 import {
@@ -46,8 +47,10 @@ import {
 } from '../daemon/launch/local-terminal-daemon-stop'
 import { readLocalCliInstallStatus, removeLocalCliRegistration } from './cli'
 
+type OrcaUninstallStore = Pick<Store, 'updateSettingsAndFlush' | 'getSettings'>
+
 function createHost(
-  store: Store,
+  store: OrcaUninstallStore,
   pendingExits: Set<string>,
   identity: OrcaInstallIdentity,
   targets: readonly string[] = []
@@ -77,16 +80,23 @@ async function openWindowsUninstaller(appPath: string | null): Promise<void> {
   if (!appPath || !uninstaller) {
     throw new Error('The Orca uninstaller was not found.')
   }
-  const child = spawnDetachedWithoutInheritance({ program: uninstaller, args: [], cwd: appPath })
+  const child = spawnDetachedWithoutInheritance({
+    program: uninstaller,
+    args: [],
+    cwd: appPath
+  })
   child.unref()
   // Quit only once it starts; a refused launch rejects to Settings' error toast.
   await once(child, 'spawn')
 }
 
 export function registerOrcaUninstallHandlers(
-  store: Store,
+  store: OrcaUninstallStore,
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
+  if (IS_ORCA_DEV_APP) {
+    return
+  }
   const previews = new Map<string, UninstallPreview>()
   const queue = new Map<string, Promise<void>>()
   const serialize = <T>(operation: () => Promise<T>) =>

@@ -11,6 +11,12 @@ import {
   type ResumeSpawnRefusal
 } from '../../../pty/host-env/saved-resume-admission'
 import { followMovedClaudeResume } from '../../../pty/host-env/claude-saved-resume'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
+import {
+  isClaudeSessionLiveOnThisMac,
+  type ConfiguredClaudeHomes
+} from '../../../startup/dev-app/orca-dev-claude-liveness'
+import { forkProdOriginResume } from '../../../startup/dev-app/orca-dev-resume-fork'
 
 /** Capture the acquired pane's source once; only the physical-fresh branch judges its launch. */
 export async function prepareSavedPtyResume(
@@ -69,6 +75,7 @@ export async function prepareSavedPtyResume(
         sourceRecord: captured.sourceRecord
       }
     }
+    await forkOrcaDevProdOriginResume(ctx, captured?.sourceRecord?.importedFromProd === true)
     if (resumeSpawnRefusal(ctx.resumeAdmission)) {
       // The daemon's host env already mirrors agent proxy overrides into both spellings.
       if (ctx.isDaemonHostSpawn) {
@@ -87,5 +94,30 @@ export async function prepareSavedPtyResume(
       ctx.validateCodexResumeDispatch = undefined
       facts.suppressRefusedLaunch?.()
     }
+  }
+}
+
+type OrcaDevResumeForkState = Pick<
+  PtySpawnOperationState,
+  'args' | 'spawnOptions' | 'expectedWslDistro' | 'resumeAdmission'
+> & { deps?: { store?: { getSettings(): ConfiguredClaudeHomes['settings'] } } }
+
+/** Orca Dev resumes a conversation prod owns as a fork, never as a second writer. */
+export async function forkOrcaDevProdOriginResume(
+  state: OrcaDevResumeForkState,
+  importedFromProd: boolean
+): Promise<void> {
+  if (IS_ORCA_DEV_APP && state.expectedWslDistro === null) {
+    state.resumeAdmission = await forkProdOriginResume(
+      state.args,
+      state.spawnOptions,
+      state.resumeAdmission,
+      {
+        importedFromProd,
+        // Custom Claude homes come from settings, so a user-typed resume sees them too.
+        isSessionLive: (sessionId) =>
+          isClaudeSessionLiveOnThisMac(sessionId, state.deps?.store?.getSettings())
+      }
+    )
   }
 }

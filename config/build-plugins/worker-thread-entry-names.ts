@@ -31,5 +31,7 @@ export const WORKER_THREAD_ENTRY_NAMES = [
   'browser-cookie-source-sites-worker-entry',
   ...(['backup', 'writer'] as const).map((kind) => `profile-state-${kind}-worker-entry` as const),
   'plugin-source-transpile-worker-entry',
-  'worktree-catalog-worker-entry'
+  'worktree-catalog-worker-entry',
+  // Fork: Orca Dev profile sync.
+  'orca-dev-profile-sync-worker-entry'
 ] as const

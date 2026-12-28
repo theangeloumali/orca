@@ -25,6 +25,7 @@ import {
   runRequestedPaneWake
 } from './spawn/deferred-spawn-release'
 import { deferHiddenAgentResume } from './spawn/hidden-agent-resume-deferral'
+import { holdImportedProdResume } from './spawn/imported-prod-resume-hold'
 import { attachToMainResumedSleepPane, mainResumedSleepPane } from './spawn/main-resumed-sleep-pane'
 import { startPaneThroughMainThenAttach } from './spawn/main-pane-start-request'
 
@@ -106,6 +107,9 @@ export function bindDeferredColdRestoreAndSnapshot(session: DeferredColdRestoreS
     startup: ColdRestoreAgentResumeStartup | null = session.buildColdRestoreAgentResumeStartup(),
     options: FreshSpawnOptions = {}
   ): Promise<string | null> => {
+    if (holdImportedProdResume(startup, options, session.enterSpawnDeferredSleep)) {
+      return Promise.resolve(null)
+    }
     const deferred = deferHiddenAgentResume(session, startup)
     const resume = () => session.spawnColdRestoreAgentResume(startup, options)
     if (deferred === 'requested') {

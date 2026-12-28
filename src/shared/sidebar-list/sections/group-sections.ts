@@ -54,11 +54,14 @@ export type SectionAppendContext = {
 
 const EMPTY_REPOS: readonly Repo[] = []
 
+/** The workspaces a project header draws, per machine; split hosts also get each registration. */
 function getProjectHeaderHostScope(
   ctx: SectionAppendContext,
   group: WorktreeGroupEntry,
   noticeRepoOf: (repoId: string) => readonly Repo[]
-): Pick<GroupHeaderRow, 'hostRepos' | 'hostWorktreeCounts' | 'hostWorktreeIds'> | undefined {
+): Pick<GroupHeaderRow, 'hostRepos' | 'hostWorktreeCounts' | 'hostWorktreeIds' | 'worktreeIds'> {
+  const hostWorktreeIds = getHostWorktreeIds(group.items, ctx.repoOf, ctx.defaultHostId)
+  const drawn = { hostWorktreeIds, worktreeIds: group.items.map((worktree) => worktree.id) }
   const hostRepos = getProjectHeaderHostRepos({
     group,
     repoMap: ctx.repoMap,
@@ -69,9 +72,8 @@ function getProjectHeaderHostScope(
     defaultHostId: ctx.defaultHostId
   })
   if (!hostRepos) {
-    return undefined
+    return drawn
   }
-  const hostWorktreeIds = getHostWorktreeIds(group.items, ctx.repoOf, ctx.defaultHostId)
   let hostWorktreeCounts: Map<ExecutionHostId, number> | undefined
   if (hostWorktreeIds) {
     hostWorktreeCounts = new Map()
@@ -80,9 +82,9 @@ function getProjectHeaderHostScope(
     }
   }
   return {
+    ...drawn,
     hostRepos,
-    hostWorktreeCounts,
-    hostWorktreeIds
+    hostWorktreeCounts
   }
 }
 
@@ -121,7 +123,6 @@ export function appendOrderedGroups(
     const folderPairs = group.folderWorkspaces ?? []
     let header: GroupHeaderRow
     if (groupBy === 'repo') {
-      const hostScope = getProjectHeaderHostScope(ctx, group, noticeRepoOf)
       header = {
         type: 'header',
         key,
@@ -129,14 +130,8 @@ export function appendOrderedGroups(
         count: group.items.length,
         icon: { kind: 'project' },
         repo,
-        projectGroupDepth
-      }
-      if (hostScope) {
-        header.hostRepos = hostScope.hostRepos
-        header.hostWorktreeCounts = hostScope.hostWorktreeCounts
-        header.hostWorktreeIds = hostScope.hostWorktreeIds
-      } else if (isCollapsed) {
-        header.worktreeIds = group.items.map((worktree) => worktree.id)
+        projectGroupDepth,
+        ...getProjectHeaderHostScope(ctx, group, noticeRepoOf)
       }
     } else if (groupBy === 'workspace-status') {
       const workspaceStatus =

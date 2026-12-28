@@ -6,16 +6,24 @@ import {
   type HiddenProjects
 } from '../../../../src/shared/project/catalog/hidden-projects'
 import {
+  filterFolderWorkspacesForListingRules,
   filterWorkspaceRows,
   type WorkspaceRowFactReader
 } from '../../../../src/shared/workspace-view/workspace-row-filters'
+import {
+  matchesFindQuery,
+  normalizeFindQuery
+} from '../../../../src/shared/workspace-view/workspace-find-query'
+import { branchRefLabel } from '../../../../src/shared/git/refs/branch-ref-label'
 import {
   includesComposedSearchText,
   toComposedSearchQuery
 } from '../../../../src/shared/quick-open/quick-open-path-search'
 import type { FilterState, Worktree } from './workspace-list-types'
+import { hasWorktreeAgentState } from './workspace-list-ordering'
 import { resolveWorktreeHostId } from '../row-presentation/worktree-host-context-labels'
 import { getWorktreeRowIdentity } from '../row-presentation/worktree-host-row-identity'
+import { rowNeedsYou } from './row-agent-states'
 
 // Idle prompts have no recent output; live terminals or unread output still count as active.
 export function isWorktreeActive(
@@ -62,6 +70,18 @@ export function phoneHiddenRowChecks(
   }
 }
 
+function indexParentByChild(
+  childrenByParentIdentity: ReadonlyMap<string, readonly Worktree[]> | undefined
+): Map<string, string> {
+  const parentByChild = new Map<string, string>()
+  for (const [parent, children] of childrenByParentIdentity ?? []) {
+    for (const child of children) {
+      parentByChild.set(getWorktreeRowIdentity(child), parent)
+    }
+  }
+  return parentByChild
+}
+
 function hiddenWorkspacePredicate(
   worktrees: readonly Worktree[],
   repoHostIdByRepoId: ReadonlyMap<string, ExecutionHostId>,
@@ -78,12 +98,7 @@ function hiddenWorkspacePredicate(
   if (!childrenByParentIdentity?.size) {
     return isHidden
   }
-  const parentByChild = new Map<string, string>()
-  for (const [parent, children] of childrenByParentIdentity) {
-    for (const child of children) {
-      parentByChild.set(getWorktreeRowIdentity(child), parent)
-    }
-  }
+  const parentByChild = indexParentByChild(childrenByParentIdentity)
   const isListedByFolderParent = createFolderParentListing(
     (id) => parentByChild.get(id),
     isFolderProjectAnchor
@@ -122,8 +137,53 @@ function phoneRowFacts(
     isDetachedHead: (w) => w.detachedHead === true,
     // Why the guess: #8873's exemption must fail open on hosts that predate isMainWorktree.
     isMainWorktree: (w) => w.isMainWorktree ?? guessDefaultBranchWorkspace(w),
-    isSleeping: (w) => !isWorktreeActive(w)
+    isSleeping: (w) => !isWorktreeActive(w),
+    // Lost contact is unverifiable, never gone, as the feed reads it (activityHasRunningTerminal).
+    hasRunningTerminal: (w) => w.liveTerminalCount > 0 || (w.unverifiableTerminalCount ?? 0) > 0,
+    // An older desktop sends no agent state; without the fact, Needs you keeps its rows.
+    needsYou: (w) => !hasWorktreeAgentState(w) || rowNeedsYou(w)
   }
+}
+
+// Folders skip the row pass's Needs you check; the shared rule applies Active only and Needs you to
+// them, keeping those a listed row nests under.
+function withListedFolderAncestors(
+  worktrees: readonly Worktree[],
+  filters: FilterState,
+  read: WorkspaceRowFactReader<Worktree>,
+  childrenByParentIdentity: ReadonlyMap<string, readonly Worktree[]> | undefined
+): Worktree[] {
+  const listed = filterWorkspaceRows(worktrees, filters, read)
+  if (!filters.showOnlyRunningTerminals && !filters.showOnlyNeedsYou) {
+    return listed
+  }
+  const parentByChild = indexParentByChild(childrenByParentIdentity)
+  const folders = filterWorkspaceRows(
+    worktrees,
+    { ...filters, showOnlyRunningTerminals: false },
+    read
+  ).filter(read.isFolderWorkspace)
+  const listedRows = listed.filter((w) => !read.isFolderWorkspace(w))
+  const kept = new Set<Worktree>([
+    ...listedRows,
+    ...filterFolderWorkspacesForListingRules(folders, filters, {
+      hasRunningTerminal: read.hasRunningTerminal,
+      needsYou: read.needsYou,
+      identityOf: getWorktreeRowIdentity,
+      listedRowIdentities: listedRows.map(getWorktreeRowIdentity),
+      parentIdentityOf: (identity) => parentByChild.get(identity)
+    })
+  ])
+  return worktrees.filter((w) => kept.has(w))
+}
+
+/** A list cut down to matches: empty groups drop out, as the desktop drops them. */
+export function isListNarrowed(search: string, filters: FilterState): boolean {
+  return (
+    normalizeFindQuery(search).length > 0 ||
+    filters.showOnlyRunningTerminals === true ||
+    filters.showOnlyNeedsYou === true
+  )
 }
 
 export function filterWorktrees(
@@ -136,15 +196,18 @@ export function filterWorktrees(
   childrenByParentIdentity?: ReadonlyMap<string, readonly Worktree[]>,
   extraSearchMatch?: (worktree: Worktree) => boolean
 ): Worktree[] {
-  const result = filterWorkspaceRows(
+  const read = phoneRowFacts(
     worktrees,
-    filters,
-    phoneRowFacts(worktrees, repoHostIdByRepoId, hiddenProjects, childrenByParentIdentity)
+    repoHostIdByRepoId,
+    hiddenProjects,
+    childrenByParentIdentity
   )
-  const q = toComposedSearchQuery(search.trim())
-  if (!q.lower) {
+  const result = withListedFolderAncestors(worktrees, filters, read, childrenByParentIdentity)
+  const query = normalizeFindQuery(search)
+  if (!query) {
     return result
   }
+  const composed = toComposedSearchQuery(search.trim())
   let extraDescendants: Set<string> | undefined
   if (extraSearchMatch && childrenByParentIdentity?.size) {
     extraDescendants = new Set<string>()
@@ -161,9 +224,10 @@ export function filterWorktrees(
   }
   return result.filter(
     (w) =>
-      includesComposedSearchText(w.displayName.toLowerCase(), q) ||
-      includesComposedSearchText(w.branch.toLowerCase(), q) ||
-      includesComposedSearchText(w.repo.toLowerCase(), q) ||
+      matchesFindQuery([w.displayName, branchRefLabel(w.branch), w.repo], query) ||
+      [w.displayName, branchRefLabel(w.branch), w.repo].some((field) =>
+        includesComposedSearchText(field.toLowerCase(), composed)
+      ) ||
       extraSearchMatch?.(w) === true ||
       extraDescendants?.has(getWorktreeRowIdentity(w))
   )

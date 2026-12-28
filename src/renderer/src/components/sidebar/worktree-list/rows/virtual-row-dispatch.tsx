@@ -16,6 +16,7 @@ import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import {
   getStickyHeaderRowProps,
+  getVirtualRowTransform,
   getWorktreeVirtualRowTransform,
   HOST_STICKY_PINNED_HEIGHT,
   shouldUseHeaderTopSpacing,
@@ -27,6 +28,7 @@ import type { ImportedWorktreeCardActionState } from '../listing/imported-worktr
 import type { NewExternalWorktreesInboxActionState } from '../listing/new-external-worktrees-inbox-actions'
 import type { useHostHeaderDrag } from '../drag/host-header-drag'
 import { HostSectionHeader } from './HostSectionHeader'
+import { ClientGroupingHint } from '../client-grouping/ClientGroupingHint'
 import { renderFolderWorkspaceOption, type FolderWorkspaceRowContext } from './folder-row'
 import type { LineageToggleHandler } from '../../workspace-card/identity/worktree-lineage-toggle-handler-cache'
 import {
@@ -42,6 +44,10 @@ import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 import type { WorktreeRowDragState } from '../drag/row-state'
 import type { Translate } from '@/i18n/use-translate'
+import { hostColorStyle } from './host-row-appearance'
+import { groupColorStyle } from './group-row-appearance'
+import type { RowAppearance } from './use-row-appearance'
+import './host-appearance.css'
 
 export type WorktreeVirtualRowContext = {
   dragUnitsByRow: ReadonlyMap<number, { identity: string }>
@@ -58,6 +64,7 @@ export type WorktreeVirtualRowContext = {
   activeWorktreeId: string | null
   worktreeDragState: WorktreeRowDragState
   orderedHostIds: readonly string[]
+  rowAppearance: RowAppearance
   hostDrag: ReturnType<typeof useHostHeaderDrag>
   toggleGroupWithScrollAnchor: (groupKey: string) => void
   header: SectionHeaderRowContext
@@ -119,6 +126,7 @@ function renderHostHeaderVirtualRow(
             : undefined
         }
         dragging={ctx.hostDrag.state.draggingHostId === row.hostId}
+        appearance={ctx.rowAppearance.host[vItem.index]}
       />
     </div>
   )
@@ -157,7 +165,8 @@ export function renderWorktreeVirtualRow(
           firstHeaderIndex: ctx.firstHeaderIndex
         }),
         collapsibleHeaderKeys: getCollapsibleSectionHeaderKeys(ctx.renderRows),
-        measureVirtualRowElement: ctx.measureVirtualRowElement
+        measureVirtualRowElement: ctx.measureVirtualRowElement,
+        groupAppearance: ctx.rowAppearance.group[vItem.index]
       },
       t
     )
@@ -183,6 +192,23 @@ export function renderWorktreeVirtualRow(
       onReview: ctx.onOpenWorktreeVisibility,
       onSuppress: ctx.onOpenSuppressExternalWorktreeInbox
     })
+  }
+
+  if (row.type === 'client-grouping-hint') {
+    return (
+      <div
+        key={vItem.key}
+        role="presentation"
+        data-worktree-virtual-row
+        data-worktree-virtual-row-key={String(vItem.key)}
+        data-index={vItem.index}
+        ref={ctx.measureVirtualRowElement}
+        className="absolute left-0 right-0 top-0 px-2"
+        style={{ transform: getVirtualRowTransform(vItem.start) }}
+      >
+        <ClientGroupingHint row={row} />
+      </div>
+    )
   }
 
   if (row.type === 'pending-creation') {
@@ -218,6 +244,9 @@ export function renderWorktreeVirtualRow(
         )
       : 0) ?? 0
   const activeFamily = ctx.activeFamilyRoots.has(frame.root)
+  const hostAppearance = ctx.rowAppearance.host[vItem.index]
+  const groupAppearance = ctx.rowAppearance.group[vItem.index]
+
   const familyHidden = ctx.hiddenDragRanges.some(
     ({ start, end }) => frame.root >= start && frame.root <= end
   )
@@ -233,6 +262,9 @@ export function renderWorktreeVirtualRow(
       ref={ctx.measureVirtualRowElement}
       data-workspace-status-drop-target={itemWorkspaceStatus ? '' : undefined}
       data-workspace-status={itemWorkspaceStatus ?? undefined}
+      data-worktree-item-row=""
+      data-host-tint={hostAppearance?.tint}
+      data-group-tint={groupAppearance?.tint}
       className={cn(
         'absolute left-0 right-0 top-0',
         activeFamily && frame.root === vItem.index && 'worktree-sidebar-family-root',
@@ -240,6 +272,8 @@ export function renderWorktreeVirtualRow(
           'transition-transform duration-150 ease-out will-change-transform'
       )}
       style={{
+        ...hostColorStyle(hostAppearance),
+        ...groupColorStyle(groupAppearance),
         transform: getWorktreeVirtualRowTransform(vItem.start, itemPreviewOffset)
       }}
       onDragOver={

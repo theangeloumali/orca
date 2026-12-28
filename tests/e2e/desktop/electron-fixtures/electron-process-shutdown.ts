@@ -74,7 +74,7 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: s
   }
 }
 
-function readPosixDescendantPids(rootPid: number): number[] {
+export function readPosixDescendantPids(rootPid: number): number[] {
   try {
     const output = execFileSync('ps', ['-eo', 'pid=,ppid='], { encoding: 'utf8' })
     const childrenByParent = new Map<number, number[]>()
@@ -106,7 +106,7 @@ function readPosixDescendantPids(rootPid: number): number[] {
   }
 }
 
-function killPid(pid: number, signal: NodeJS.Signals): void {
+export function killPid(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(pid, signal)
   } catch {
@@ -114,7 +114,7 @@ function killPid(pid: number, signal: NodeJS.Signals): void {
   }
 }
 
-function hasPidExited(pid: number): boolean {
+export function hasPidExited(pid: number): boolean {
   try {
     process.kill(pid, 0)
     return false
@@ -288,7 +288,7 @@ export async function closeElectronAppForE2E(
   await daemonCleanup
 }
 
-function readDaemonPidFiles(userDataDir: string): number[] {
+export function readDaemonPidFiles(userDataDir: string): number[] {
   const daemonDir = path.join(userDataDir, 'daemon')
   if (!existsSync(daemonDir)) {
     return []

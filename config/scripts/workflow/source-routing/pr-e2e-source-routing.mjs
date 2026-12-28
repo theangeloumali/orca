@@ -41,6 +41,26 @@ export const PR_E2E_SOURCE_ROUTES = [
       )
   },
   {
+    id: 'agents.reboot-auto-resume',
+    specs: ['tests/layout-owner-e2e/reboot-agent-auto-resume.spec.ts'],
+    // Covers the boot identity, fresh-daemon launch and reboot resume sweep that restart agents after a reboot.
+    matches: (file) =>
+      isProductSource(file) &&
+      /^(?:src\/main\/daemon\/(?:launch\/boot-identity-record|providers\/lifecycle\/fresh-daemon-launch)\.ts$|src\/main\/ipc\/pty\/spawn\/spawn-reboot-continue\.ts$|src\/main\/runtime\/agent-resume\/(?:continue-resumed-agent|reboot-continue-request)\.ts$|src\/main\/runtime\/session-lifecycle\/projection\/reboot-resume-|tests\/layout-owner-e2e\/reboot-agent-auto-resume\.spec\.ts$)/.test(
+        file
+      )
+  },
+  {
+    id: 'terminal.service-self-heal',
+    specs: ['tests/layout-owner-e2e/terminal-service-self-heal.spec.ts'],
+    // Covers the stale-service heal, its chat wait and the resume window it opens for agents.
+    matches: (file) =>
+      isProductSource(file) &&
+      /^(?:src\/main\/daemon\/heal\/|src\/main\/runtime\/agent-resume\/agent-resume-window\.ts$|src\/main\/runtime\/rpc\/methods\/terminal\/terminal-heal-method\.ts$|src\/cli\/terminals\/terminal-heal\.ts$|tests\/layout-owner-e2e\/terminal-service-self-heal\.spec\.ts$)/.test(
+        file
+      )
+  },
+  {
     id: 'terminal.new-terminal-first-keys',
     specs: ['tests/layout-owner-e2e/local-new-terminal-first-keys.spec.ts'],
     // Covers keys typed into a new local terminal before main's start binds its PTY.

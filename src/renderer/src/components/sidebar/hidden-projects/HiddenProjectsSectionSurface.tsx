@@ -1,154 +1,85 @@
-import React, { useId, useMemo, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import React, { useMemo } from 'react'
+import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { useShallow } from '@/store/shallow'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { useNow } from '@/lib/window-activity/use-now'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
-import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '@/components/ui/button'
-import { RepoMark } from '@/components/repo/RepoMark'
-import { cn } from '@/lib/class-names'
-import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import {
-  getRepoExecutionHostId,
-  LOCAL_EXECUTION_HOST_ID
-} from '../../../../../shared/execution-host/execution-host'
-import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-projects'
-import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
-import type { Repo } from '../../../../../shared/repository/repo-types'
+  EXECUTION_HOST_LABEL_FIELDS,
+  selectExecutionHostDisplayLabel
+} from '@/runtime/hosts/display/execution-host-display-label'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
+import {
+  createLastActiveAtSelector,
+  getRepoRowIdentitiesKey,
+  groupArchivedRepos,
+  IDLE_AGE_TICK_MS,
+  isIdleHintDismissed,
+  selectIdleListedRepos
+} from './archive-model'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getRepoDisplayLabelsByPath } from '../../../../../shared/repository/appearance/repo-display-labels'
-import { hiddenProjectLabel } from './hidden-project-label'
-import { showHiddenProjectInSidebar } from './set-project-hidden'
-
-function revealFirstProject(list: HTMLUListElement | null): void {
-  list?.firstElementChild?.scrollIntoView({ block: 'nearest' })
-}
-
-function selectHiddenRepos(repos: readonly Repo[]): Repo[] {
-  return repos
-    .filter(isRepoHidden)
-    .sort(
-      (a, b) => (b.hiddenAt ?? 0) - (a.hiddenAt ?? 0) || a.displayName.localeCompare(b.displayName)
-    )
-}
+import { ArchiveGroupSection } from './ArchiveGroupSection'
+import { IdleProjectsHint } from './IdleProjectsHint'
 
 const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSurface() {
-  const t = useTranslate()
-  const listId = useId()
+  // Own language subscription: this memo boundary would otherwise keep the boot language.
+  useUiLanguageRevision()
   const repos = useUserManagedRepos()
-  const hiddenRepos = useMemo(() => selectHiddenRepos(repos), [repos])
-  // Label over every project, so a hidden project keeps its parent folder once its twin is visible too.
-  const repoLabels = useMemo(() => getRepoDisplayLabelsByPath(repos), [repos])
-  const [expanded, setExpanded] = useState(false)
-  const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(new Set())
-  // Name hosts only when one is not this computer; a local-only list needs no host column.
-  // Why: this selector reruns on every store write; skip it while the list is collapsed.
-  const hostLabels = useAppStore(
+  const now = useNow(IDLE_AGE_TICK_MS)
+  const selectLastActiveAt = useMemo(() => createLastActiveAtSelector(), [])
+  // Derived per-row timestamps, so workspace churn re-renders only when an answer changes.
+  const lastActiveAtByRow = useAppStoreFields(
+    ['worktreesByRepo', 'lastVisitedAtByWorktreeId'],
     useShallow((state) =>
-      expanded &&
-      hiddenRepos.some((repo) => getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID)
-        ? hiddenRepos.map((repo) =>
-            selectExecutionHostDisplayLabel(state, getRepoExecutionHostId(repo))
-          )
+      selectLastActiveAt(
+        repos,
+        {
+          workspacesByRepoId: selectWorktreesByRepo(state),
+          visits: state.lastVisitedAtByWorktreeId
+        },
+        now
+      )
+    )
+  )
+  const dismissedIdleKey = useAppStoreKey('dismissedIdleProjectsKey')
+  const dismissIdleProjects = appStoreActions.dismissIdleProjects
+  const repoLabels = useMemo(() => getRepoDisplayLabelsByPath(repos), [repos])
+  const archiveGroups = useMemo(() => groupArchivedRepos(repos), [repos])
+  const idleListed = useMemo(
+    () => selectIdleListedRepos(repos, lastActiveAtByRow, now),
+    [repos, lastActiveAtByRow, now]
+  )
+  const idleKey = getRepoRowIdentitiesKey(idleListed)
+  const idleRepos = isIdleHintDismissed(idleKey, dismissedIdleKey) ? [] : idleListed
+  // Name machines only when one is not this computer; a local-only Archive needs no machine name.
+  const machineLabels = useAppStoreFields(
+    EXECUTION_HOST_LABEL_FIELDS,
+    useShallow((state) =>
+      archiveGroups.some((group) => group.hostId !== LOCAL_EXECUTION_HOST_ID)
+        ? archiveGroups.map((group) => selectExecutionHostDisplayLabel(state, group.hostId))
         : null
     )
   )
-  if (hiddenRepos.length === 0) {
+  if (archiveGroups.length === 0 && idleRepos.length === 0) {
     return null
-  }
-
-  const show = async (repo: Repo, key: string): Promise<void> => {
-    setPendingKeys((previous) => new Set(previous).add(key))
-    await showHiddenProjectInSidebar(repo)
-    setPendingKeys((previous) => {
-      const next = new Set(previous)
-      next.delete(key)
-      return next
-    })
   }
 
   return (
     <section data-testid="hidden-projects" className="my-0.5 mr-1 shrink-0">
-      <Button
-        variant="ghost-muted-inset"
-        size="xs"
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={expanded ? listId : undefined}
-        onClick={() => setExpanded((value) => !value)}
-        className="flex h-7 w-full min-w-0 justify-start"
-      >
-        <span className="min-w-0 truncate text-2xs font-normal leading-none">
-          {t('sidebar.hiddenProjects.sectionTitle', 'Hiding {{count}} projects', {
-            defaultValue_one: 'Hiding {{count}} project',
-            count: hiddenRepos.length
-          })}
-        </span>
-        <ChevronRight
-          className={cn(
-            'ml-2 mr-1.5 size-3 shrink-0 transition-transform motion-reduce:transition-none',
-            expanded && 'rotate-90'
-          )}
-          aria-hidden="true"
+      {idleRepos.length > 0 ? (
+        <IdleProjectsHint idleRepos={idleRepos} onDismiss={() => dismissIdleProjects(idleKey)} />
+      ) : null}
+      {archiveGroups.map((group, index) => (
+        <ArchiveGroupSection
+          key={group.hostId}
+          repos={group.repos}
+          repoLabels={repoLabels}
+          machineLabel={machineLabels?.[index] ?? null}
+          lastActiveAtByRow={lastActiveAtByRow}
         />
-      </Button>
-      {expanded && (
-        <ul
-          id={listId}
-          ref={revealFirstProject}
-          className="flex flex-col pb-1"
-          aria-label={t('sidebar.hiddenProjects.listLabel', 'Hidden projects')}
-        >
-          {hiddenRepos.map((repo, index) => {
-            // The full row identity: paired-server twins share id and host, differing by SSH target.
-            const key = getRepoRowIdentity(repo)
-            const hostLabel = hostLabels?.[index]
-            const label = hiddenProjectLabel(repo, repoLabels)
-            return (
-              <li
-                key={key}
-                data-testid="hidden-project"
-                className="group/hidden-project flex h-7 min-w-0 items-center gap-1.5 rounded-md pl-1.5 pr-0.5 transition-colors hover:bg-worktree-sidebar-accent focus-within:bg-worktree-sidebar-accent"
-              >
-                <RepoMark repo={repo} size="md" />
-                <span className="min-w-0 flex-1 truncate text-[13px] leading-4">{label}</span>
-                {hostLabel ? (
-                  <span className="min-w-0 max-w-[40%] shrink truncate text-[10px] leading-none text-muted-foreground">
-                    {hostLabel}
-                  </span>
-                ) : null}
-                {/* Revealed on row hover; focus-within keeps it visible for keyboard users. */}
-                <span className="flex shrink-0 can-hover:opacity-0 can-hover:group-hover/hidden-project:opacity-100 focus-within:opacity-100">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    disabled={pendingKeys.has(key)}
-                    aria-label={
-                      hostLabel
-                        ? t(
-                            'sidebar.hiddenProjects.showOnHostAriaLabel',
-                            'Show {{name}} on {{host}} in the sidebar',
-                            { name: label, host: hostLabel }
-                          )
-                        : t(
-                            'sidebar.hiddenProjects.showAriaLabel',
-                            'Show {{name}} in the sidebar',
-                            {
-                              name: label
-                            }
-                          )
-                    }
-                    onClick={() => void show(repo, key)}
-                    className="shrink-0"
-                  >
-                    {t('sidebar.hiddenProjects.show', 'Show')}
-                  </Button>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      ))}
     </section>
   )
 })

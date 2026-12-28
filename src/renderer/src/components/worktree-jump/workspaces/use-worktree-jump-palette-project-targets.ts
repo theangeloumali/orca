@@ -43,11 +43,11 @@ export function useWorktreeJumpPaletteProjectTargets({
   projectGroups,
   projects,
   projectHostSetups,
+  showMachineSections,
   hasQuery,
   deferredQuery,
   filterPredicate,
   matchesProjectSettingsRepoId,
-  groupHostIdByGroupId,
   defaultHostId
 }: WorktreeJumpPaletteProjectTargetsInput) {
   const floatingWorkspaceShortcutsActive = useAppStore(selectFloatingWorkspaceShortcutsActive)
@@ -112,10 +112,21 @@ export function useWorktreeJumpPaletteProjectTargets({
         repos,
         projects,
         projectHostSetups,
+        showMachineSections,
         groupingSettings,
+        defaultHostId,
         renderableRepoIds: renderableProjectRepoIds
       }),
-    [projectGroups, projectHostSetups, groupingSettings, projects, renderableProjectRepoIds, repos]
+    [
+      defaultHostId,
+      groupingSettings,
+      projectGroups,
+      projectHostSetups,
+      projects,
+      renderableProjectRepoIds,
+      repos,
+      showMachineSections
+    ]
   )
   const projectTargetItems = useMemo<ProjectTargetPaletteItem[]>(
     () =>
@@ -126,7 +137,9 @@ export function useWorktreeJumpPaletteProjectTargets({
             repos,
             projects,
             projectHostSetups,
+            showMachineSections,
             groupingSettings,
+            defaultHostId,
             renderableRepoIds: renderableProjectRepoIds
           })
             .filter((result) => {
@@ -135,10 +148,7 @@ export function useWorktreeJumpPaletteProjectTargets({
               }
               return result.kind === 'project'
                 ? filterPredicate.matchesProjectRowKey(result.rowKey)
-                : filterPredicate.matchesGroupHostId(
-                    groupHostIdByGroupId.get(result.id.slice('project-group:'.length)) ??
-                      defaultHostId
-                  )
+                : filterPredicate.matchesGroupHostId(result.hostId)
             })
             .map((result) => ({ id: result.id, type: 'project-target' as const, result }))
         : [],
@@ -146,14 +156,14 @@ export function useWorktreeJumpPaletteProjectTargets({
       deferredQuery,
       defaultHostId,
       filterPredicate,
-      groupHostIdByGroupId,
       hasQuery,
       projectGroups,
       projectHostSetups,
       groupingSettings,
       projects,
       renderableProjectRepoIds,
-      repos
+      repos,
+      showMachineSections
     ]
   )
   return {

@@ -107,6 +107,7 @@ case "${1-}" in
 		;;
 esac
 
+ORCA_DISABLE_BUN_AOT_RUNTIME=1
 if [ "$USE_ELECTRON_ONLY" -eq 0 ] && [ "${ORCA_DISABLE_BUN_AOT_RUNTIME:-}" != "1" ]; then
 	AOT_CANDIDATES=("${ORCA_USER_DATA_PATH:-}")
 	if [ -n "${XDG_CONFIG_HOME:-}${HOME:-}" ]; then

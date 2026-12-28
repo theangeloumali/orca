@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import React, { createContext, use, useCallback, useContext, useMemo, useState } from 'react'
 import { useRepoSshGate } from '@/lib/workspace/catalog/use-repo-ssh-gate'
 import { Ellipsis, Plus } from 'lucide-react'
 import { lazyWithLocalRetry } from '@/app-shell/startup/lazy-with-retry'
@@ -20,6 +20,7 @@ import type {
 import { isEventTargetInsideCurrentTarget } from '../../workspace-card/controller/worktree-card-dom-events'
 import { orderHoldListOf } from '../listing/use-order-hold'
 import { REPO_HEADER_ACTION_BUTTON_CLASS } from './repo-header-action-button-class'
+import { ProjectHeaderSelectionActionsContext } from './project-header-selection-context'
 import { getRepoHeaderCreateState } from './repo-header-create-state'
 import {
   handleRepoHeaderActionPointerDown,
@@ -180,7 +181,7 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
   repo: Repo
   /** The checkout the header's icon comes from; only Change Project Icon opens on it. */
   iconRepo?: Repo
-  /** A header spanning hosts: every copy it shows, which Hide hides together. */
+  /** A header spanning hosts: every copy it shows, which Archive archives together. */
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
   projectGroups: readonly ProjectGroup[]
@@ -207,9 +208,19 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
   const onOpenChange = scope ? scope.onButtonOpenChange : handleLocalOpenChange
   const resolvedWindowEntries = scope ? scope.resolvedWindowEntries : localResolved
   const hasOpened = useLatchedOpen(open)
+  const selectionActions = use(ProjectHeaderSelectionActionsContext)
+  // Snapshot on open: clicking into the portaled menu clears the live selection.
+  const [menuSelection, setMenuSelection] = useState<readonly Repo[] | null>(null)
 
   return (
-    <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
+    <DropdownMenu
+      modal={false}
+      open={open}
+      onOpenChange={(next) => {
+        setMenuSelection(next ? (selectionActions?.getMenuSelection(repo) ?? null) : null)
+        onOpenChange(next)
+      }}
+    >
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
@@ -245,6 +256,7 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
           hostRepos={hostRepos}
           label={label}
           projectGroups={projectGroups}
+          menuSelection={menuSelection}
           actions={actions}
           resolvedWindowEntries={resolvedWindowEntries}
         />

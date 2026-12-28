@@ -3616,7 +3616,9 @@
       "computers": "Masaüstleri",
       "saving": "Kaydediliyor…",
       "stillSaving": "Hâlâ kaydediliyor…",
-      "clearProjectFilter": "Proje filtresini temizle"
+      "clearProjectFilter": "Proje filtresini temizle",
+      "machines": "Makineler",
+      "machinesDetail": "Bu telefonda çalışma alanlarını bilgisayara göre grupla"
     },
     "workspaceRenameSheet": {
       "title": "Çalışma alanını yeniden adlandır",
@@ -3666,6 +3668,37 @@
       "trustArchiveScriptFailed": "Arşiv betiğine güvenilemedi.",
       "keptUnconfirmed": "Git ile kontrol edilemedi, bu yüzden Orca çalışma alanını korudu.",
       "keptListed": "Git bu yolda bir checkout listelediği için Orca çalışma alanını korudu."
+    },
+    "organize": {
+      "notNow": "Şimdi değil",
+      "idleTitle_one": "1 proje {{days}}+ gündür boşta",
+      "idleTitle_other": "{{count}} proje {{days}}+ gündür boşta",
+      "archive": "Arşivle",
+      "clientsTitle": "{{count}} projeyi müşteriye göre grupla",
+      "group": "Grupla"
+    },
+    "machineHeader": {
+      "online": "Çevrimiçi",
+      "offline": "Çevrimdışı",
+      "expandAll": "Tümünü genişlet",
+      "collapseAll": "Tümünü daralt"
+    },
+    "projectActivity": {
+      "label": "{{working}} çalışıyor, {{needsYou}} sizi bekliyor"
+    },
+    "quickFilters": {
+      "all": "Tümü",
+      "live": "Etkin",
+      "needsYou": "Sizi bekliyor",
+      "thisMachine": "Bu makine",
+      "label": "Hızlı filtreler"
+    },
+    "groupFold": {
+      "projects_one": "{{count}} proje",
+      "projects_other": "{{count}} proje",
+      "needsYou_one": "{{count}} sizi bekliyor",
+      "needsYou_other": "{{count}} sizi bekliyor",
+      "hint": "İçindeki her şeyi daraltmak veya genişletmek için uzun basın."
     }
   },
   "navigation": {

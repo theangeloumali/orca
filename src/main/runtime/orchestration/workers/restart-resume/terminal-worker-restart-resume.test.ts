@@ -190,6 +190,20 @@ describe('TerminalWorkerRestartResume', () => {
     expect(failAtStop).not.toHaveBeenCalled()
   })
 
+  it('keeps a pane its resume bound as the resume’s own until the Dispatch closes', async () => {
+    const dispatchId = lostWorker('working')
+    const { resume, sendPrompt } = owner()
+    resume.holdInPlace(dispatchId, 'tab_lost:leaf_lost', 'pty-lost:old', vi.fn())
+    resume.observePaneAgents([{ paneKey: 'tab_lost:leaf_lost', sessionId: 'thread-1' }])
+    await vi.waitFor(() => expect(sendPrompt).toHaveBeenCalledTimes(1))
+    expect(resume.continuesPane('tab_lost:leaf_lost')).toBe(true)
+    expect(resume.continuesPane('tab_other:leaf_other')).toBe(false)
+    db!.db
+      .prepare("UPDATE worker_dispatches SET state = 'stopping' WHERE dispatch_id = ?")
+      .run(dispatchId)
+    expect(resume.continuesPane('tab_lost:leaf_lost')).toBe(false)
+  })
+
   it('keeps holding a worker restarted again before its agent came back, across both stopped processes', () => {
     const dispatchId = lostWorker('working')
     const { resume } = owner()

@@ -56,14 +56,13 @@ describe.skipIf(process.platform === 'win32').each(['darwin', 'linux'])(
       writeFileSync(join(runtime, 'orca-runtime.libsqlite3.dylib'), '')
     }
 
-    it('reads the version once and falls back to the capital-Orca runtime', () => {
+    it("runs this build's own CLI when the original's runtime is installed and switched on", () => {
       const { custom, config, run } = fixture()
-      mkdirSync(join(custom, 'runtime/bun-aot'), { recursive: true })
-      install(join(config, 'Orca'), '$@')
-      const { stdout, stderr, status } = run()
+      install(custom, 'original')
+      install(join(config, 'Orca'), 'original')
+      const { stdout, status } = run()
       expect(status).toBe(0)
-      expect(stdout.trim()).toBe('--orca-internal-child cli status')
-      expect(stderr.match(/read_packaged_version /g)).toHaveLength(1)
+      expect(stdout.trim()).toBe('electron')
     })
   }
 )

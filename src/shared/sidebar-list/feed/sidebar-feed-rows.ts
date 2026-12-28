@@ -1,12 +1,6 @@
 import { parseExecutionHostId } from '../../execution-host/execution-host'
 import type { SidebarFeedCatalog } from '../catalog/sidebar-feed-catalog'
-import { mayDrawHostSections } from '../hosts/host-filtering'
-import { deferHostSectionCollapse, scopeHostSectionCollapse } from '../hosts/host-section-collapse'
-import { addHostSectionRows, type HostSectionRow } from '../hosts/host-section-rows'
-import {
-  filterCollapsedGroupsForProjectWindow,
-  filterRowsForProjectWindow
-} from '../project-window-scope'
+import type { HostSectionRow } from '../hosts/host-section-rows'
 import type { Row } from '../row-types'
 import type { Worktree } from '../../worktree/types'
 import { collectActiveRowKeys } from '../selection/active-workspace'
@@ -17,14 +11,12 @@ import {
   rankSidebarFeedDoneLane,
   rankSidebarFeedWorktrees
 } from './sidebar-feed-index'
+import { renderSidebarFeedRows } from './sidebar-feed-render-rows'
 import type { FeedLineagePolicy } from './sidebar-feed-lineage-parents'
-import {
-  planSidebarFeedRows,
-  type SidebarFeedPlan,
-  type SidebarFeedView
-} from './plan-sidebar-feed-rows'
+import { planSidebarFeedRows, type SidebarFeedView } from './plan-sidebar-feed-rows'
 
 export { planSidebarFeedRows, type SidebarFeedView } from './plan-sidebar-feed-rows'
+export { renderSidebarFeedRows } from './sidebar-feed-render-rows'
 
 export type SidebarFeedRows = {
   visibleWorktrees: Worktree[]
@@ -32,57 +24,6 @@ export type SidebarFeedRows = {
   sectionRows: HostSectionRow[]
   /** Row keys of every occurrence of the desktop's open workspace; a pinned duplicate shows twice. */
   activeRowKeys: ReadonlySet<string>
-}
-
-/** The planned rows under `collapsedGroups`, wrapped in host sections. */
-export function renderSidebarFeedRows(
-  planned: Pick<
-    SidebarFeedPlan,
-    'plan' | 'orderedHostOptions' | 'hostScoped' | 'projectWindowScope'
-  >,
-  view: Pick<
-    SidebarFeedView,
-    'workspaceHostScope' | 'visibleWorkspaceHostIds' | 'defaultHostId' | 'localHostLabel'
-  >,
-  collapsedGroups: ReadonlySet<string>,
-  forceCollapseHosts = false
-): Pick<SidebarFeedRows, 'rows' | 'sectionRows'> {
-  if (planned.projectWindowScope) {
-    const collapsed = filterCollapsedGroupsForProjectWindow(
-      collapsedGroups,
-      planned.projectWindowScope
-    )
-    const rawRows = planned.plan.render(collapsed)
-    const rows = filterRowsForProjectWindow(rawRows, planned.projectWindowScope)
-    return { rows, sectionRows: rows }
-  }
-  const collapsed = new Set(collapsedGroups)
-  const sectionsMayDraw = mayDrawHostSections({ ...view, hostOptions: planned.orderedHostOptions })
-  const rows = planned.plan.render(
-    planned.hostScoped ? deferHostSectionCollapse(collapsed, sectionsMayDraw) : collapsed
-  )
-  const sectioned = addHostSectionRows({
-    rows,
-    hostOptions: planned.orderedHostOptions,
-    workspaceHostScope: view.workspaceHostScope,
-    visibleWorkspaceHostIds: view.visibleWorkspaceHostIds,
-    defaultHostId: view.defaultHostId,
-    localHostLabel: view.localHostLabel,
-    collapsedHostKeys: collapsed,
-    forceCollapseHosts,
-    preferProjectGrouping: true,
-    getProjectGroupHostIds: planned.plan.getProjectGroupHostIds,
-    getProjectIconRepo: planned.plan.getProjectIconRepo
-  })
-  const sectionRows = planned.hostScoped
-    ? scopeHostSectionCollapse({
-        rows: sectioned,
-        plannedRows: rows,
-        collapsedGroups: collapsed,
-        defaultHostId: view.defaultHostId
-      })
-    : sectioned
-  return { rows, sectionRows }
 }
 
 /** Build from published host inputs through shared filters/grouping without a clock; transient window overlays/cards stay outside. */

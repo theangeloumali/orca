@@ -14,6 +14,7 @@ import type { TerminalOutput } from '../../terminal/output/terminal-output-contr
 import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
 import type { TerminalRecords } from '../../terminal/records/terminal-records-contract'
 import type { RuntimeWindow } from '../../window-ownership/runtime-window-contract'
+import type { RestoredPanes } from '../../session-lifecycle/restored-panes-contract'
 import type { WorkspaceLookups } from '../../workspaces/catalog/workspace-lookups-contract'
 import type { SavedSessions } from '../../workspaces/session-hosts/saved-sessions-contract'
 import type { RuntimeOrchestration } from '../runtime-orchestration-contract'
@@ -63,6 +64,7 @@ export type WorkerRecoveryDeps = {
   tabs: SessionTabLists
   chats: ChatTabs
   mobileTerminals: MobileTerminals
+  restoredPanes: RestoredPanes
   workers: AgentWorkers
 
   registry: Late<PtyRegistry, 'refreshRecordsWithInventory' | 'restoreClientSessionOwnership'>

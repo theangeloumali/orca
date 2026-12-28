@@ -234,6 +234,12 @@ export const electronViteConfig: UserConfig = {
       ORCA_POSTHOG_WRITE_KEY: ORCA_POSTHOG_WRITE_KEY_LITERAL,
       ORCA_DIAGNOSTICS_TOKEN_URL: ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL,
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      // Fork-only: fork release builds export ORCA_FORK_BUILD=1 so official updates stay off.
+      ORCA_FORK_BUILD: JSON.stringify(process.env.ORCA_FORK_BUILD === '1'),
+      // The fork release this build is, so it can tell when a newer one is out.
+      ORCA_FORK_RELEASE_TAG: JSON.stringify(process.env.ORCA_FORK_RELEASE_TAG?.trim() || null),
+      // Fork-only: the installed Orca Dev build (own appId, userData, no updates).
+      ORCA_FORK_DEV_APP: JSON.stringify(process.env.ORCA_FORK_DEV_APP === '1'),
       ...DARK_BUILD_DEFINES
     },
     resolve: {
@@ -263,6 +269,8 @@ export const electronViteConfig: UserConfig = {
     cacheDir: resolve('.cache/vite/renderer'),
     define: {
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      // Fork-only: Orca Dev's renderer hides what would touch prod's installs.
+      ORCA_FORK_DEV_APP: JSON.stringify(process.env.ORCA_FORK_DEV_APP === '1'),
       ...DARK_BUILD_DEFINES
     },
     resolve: {

@@ -31,6 +31,8 @@ import {
 import { useRelayedWslCopies } from '@/runtime/hosts/relayed-wsl-hosts/relayed-wsl-copies-in-use'
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { useWorktreeNeedsYouReader } from '../../worktree-list/listing/use-worktree-needs-you-reader'
+import { useTerminalHostState } from '../../worktree-list/listing/use-terminal-host-state'
 
 type UseVisibleWorkspaceKanbanWorktreeIdsParams = {
   repoMap: Map<string, Repo>
@@ -77,11 +79,16 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
     getSettingsFocusedExecutionHostId(settings)
   )
   const filterRepoIds = useAppStoreKey('filterRepoIds')
+  const showOnlyRunningTerminals = useAppStoreKey('showOnlyRunningTerminals')
+  const showOnlyNeedsYou = useAppStoreKey('showOnlyNeedsYou')
+  const worktreeNeedsYou = useWorktreeNeedsYouReader(showOnlyNeedsYou)
+  const terminalHostState = useTerminalHostState()
+  const needsTerminalMaps = !showSleepingWorkspaces || showOnlyRunningTerminals
   const tabsByWorktree = useAppStoreKey('tabsByWorktree', (tabsByWorktree) =>
-    !showSleepingWorkspaces ? getVisibleWorktreeTerminalActivityTabs(tabsByWorktree) : null
+    needsTerminalMaps ? getVisibleWorktreeTerminalActivityTabs(tabsByWorktree) : null
   )
   const ptyIdsByTabId = useAppStoreKey('ptyIdsByTabId', (ptyIdsByTabId) =>
-    !showSleepingWorkspaces ? ptyIdsByTabId : null
+    needsTerminalMaps ? ptyIdsByTabId : null
   )
   const browserTabsByWorktree = useAppStoreKey('browserTabsByWorktree', (browserTabsByWorktree) =>
     !showSleepingWorkspaces ? getVisibleWorktreeBrowserActivityTabs(browserTabsByWorktree) : null
@@ -116,6 +123,7 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
         showSleepingWorkspaces,
         tabsByWorktree,
         ptyIdsByTabId,
+        terminalHostState,
         browserTabsByWorktree,
         worktreeIdsWithLiveAgent,
         worktreeIdsWithStructuredChat,
@@ -133,6 +141,9 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
           ? getPairedDeviceIdsByEnvironment(runtimeEnvironments, runtimeStatusByEnvironmentId)
           : EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
         alwaysShowDefaultBranchWorkspace,
+        showOnlyRunningTerminals,
+        showOnlyNeedsYou,
+        worktreeNeedsYou,
         repoMap,
         hiddenProjects: indexHiddenProjects(repos, defaultHostId),
         workspaceHostScope,
@@ -156,14 +167,18 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
     visibleWorkspaceHostIds,
     defaultHostId,
     ptyIdsByTabId,
+    terminalHostState,
     repoMap,
     repos,
     runtimeEnvironments,
     runtimeStatusByEnvironmentId,
+    showOnlyNeedsYou,
+    showOnlyRunningTerminals,
     showSleepingWorkspaces,
     tabsByWorktree,
     worktreeIdsWithLiveAgent,
     worktreeIdsWithStructuredChat,
+    worktreeNeedsYou,
     windowOwnershipForBoard,
     thisWindowKeyForBoard,
     hidePoppedOutWorkspaces,

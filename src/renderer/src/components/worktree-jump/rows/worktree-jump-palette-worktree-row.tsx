@@ -46,8 +46,7 @@ export function WorktreeJumpPaletteWorktreeRow({
     | 'repoByHostIdentity'
     | 'activeWorktreeId'
     | 'activeWorkspaceExecutionHostId'
-    | 'hostOptions'
-    | 'hostFilterActive'
+    | 'hostBadgeContext'
     | 'hasQuery'
     | 'lastVisitedAtByWorktreeId'
     | 'paletteNowMs'
@@ -55,7 +54,7 @@ export function WorktreeJumpPaletteWorktreeRow({
   >
 }): React.JSX.Element {
   const t = useTranslate()
-  const { repoMap, activeWorktreeId, hostOptions, hostFilterActive, handleSelectItem } = controller
+  const { repoMap, activeWorktreeId, hostBadgeContext, handleSelectItem } = controller
   const worktree = entry.worktree
   const repo = resolvePaletteRepoForWorktree(worktree, repoMap, controller.repoByHostIdentity)
   const repoName = repo?.displayName ?? ''
@@ -80,7 +79,7 @@ export function WorktreeJumpPaletteWorktreeRow({
     getPaletteWorktreeExecutionHostId(worktree) ?? (repo ? getRepoExecutionHostId(repo) : null)
   const hostConnection = useWorktreeHostConnection(worktree.id, { executionHostId })
   const isSshDisconnected = hostConnection.phase === 'unavailable'
-  const hostBadge = getPaletteHostBadge(executionHostId, hostOptions, hostFilterActive)
+  const hostBadge = getPaletteHostBadge(executionHostId, hostBadgeContext)
   const ownershipIndex = useWindowOwnershipIndex()
   const markerWindowKey = getWorkspaceMarkerWindowKey(worktree.id, executionHostId, ownershipIndex)
 

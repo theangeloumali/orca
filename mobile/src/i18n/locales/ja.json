@@ -3695,7 +3695,9 @@
       "stillSaving": "まだ保存中…",
       "thisComputer": "このコンピュータ",
       "workspaceOptions": "ワークスペースのオプション",
-      "clearProjectFilter": "プロジェクトフィルターをクリア"
+      "clearProjectFilter": "プロジェクトフィルターをクリア",
+      "machines": "マシン",
+      "machinesDetail": "このスマートフォンでワークスペースをコンピューター別にまとめます"
     },
     "hostBottomBar": {
       "workspaceOptions": "ワークスペースのオプション",
@@ -3730,6 +3732,34 @@
       "trustArchiveScriptFailed": "アーカイブスクリプトの信頼設定に失敗しました。",
       "keptUnconfirmed": "Git で確認できなかったため、Orca はワークスペースを保持しました。",
       "keptListed": "Git にこのパスのチェックアウトが登録されているため、Orca はワークスペースを保持しました。"
+    },
+    "organize": {
+      "notNow": "後で",
+      "idleTitle_other": "{{count}} 件のプロジェクトが {{days}} 日以上アイドル状態",
+      "archive": "アーカイブ",
+      "clientsTitle": "{{count}} 件のプロジェクトをクライアントでグループ化",
+      "group": "グループ化"
+    },
+    "machineHeader": {
+      "online": "オンライン",
+      "offline": "オフライン",
+      "expandAll": "すべて展開",
+      "collapseAll": "すべて折りたたむ"
+    },
+    "projectActivity": {
+      "label": "作業中 {{working}} 件、対応待ち {{needsYou}} 件"
+    },
+    "quickFilters": {
+      "all": "すべて",
+      "live": "稼働中",
+      "needsYou": "要対応",
+      "thisMachine": "このマシン",
+      "label": "クイックフィルター"
+    },
+    "groupFold": {
+      "projects_other": "{{count}} 件のプロジェクト",
+      "needsYou_other": "{{count}} 件が対応待ち",
+      "hint": "長押しで中の項目をすべて折りたたむ・展開します。"
     }
   },
   "navigation": {

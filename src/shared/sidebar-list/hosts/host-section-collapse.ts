@@ -1,12 +1,29 @@
-import type { ExecutionHostId } from '../../execution-host/execution-host'
+import {
+  ALL_EXECUTION_HOSTS_SCOPE,
+  type ExecutionHostId
+} from '../../execution-host/execution-host'
 import type { Row } from '../row-types'
-import { getRowHostId, type HostSectionRow } from './host-section-rows'
+import { getRowHostId } from './host-section-row-owner'
+import type { HostSectionRow } from './host-section-rows'
 import {
   ALL_GROUP_KEY,
   PINNED_GROUP_KEY,
   isProjectGroupHeaderKey,
   isProjectSectionGroupKey
 } from '../sections/group-keys'
+
+/** Collapse is host-scoped wherever host sections can draw: any host filter, or Machines. */
+export function hasHostScopedCollapse(view: {
+  workspaceHostScope: string
+  visibleWorkspaceHostIds: readonly string[] | null
+  showHostSections?: boolean
+}): boolean {
+  return (
+    view.showHostSections === true ||
+    view.workspaceHostScope !== ALL_EXECUTION_HOSTS_SCOPE ||
+    view.visibleWorkspaceHostIds !== null
+  )
+}
 
 export function isHostLaneSectionKey(key: string): boolean {
   return (

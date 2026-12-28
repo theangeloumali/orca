@@ -36,7 +36,11 @@ import { installDaemonProvider } from './daemon-provider-state'
 import { getFullDaemonShutdownSeq, registerActiveStartupSpawner } from './daemon-provider-lazy-init'
 import { DegradedDaemonPtyProvider } from '../routing/degraded-daemon-pty-provider'
 import { reportAdoptedDaemonRuntimes } from '../../observability/daemon-runtime-health'
-import { trackDaemonAdopted } from '../../observability/daemon-adoption-telemetry-event'
+import {
+  installFolderDenialHealer,
+  trackDaemonAdopted
+} from '../../observability/daemon-adoption-telemetry-event'
+import { healTerminalServiceOnFolderDenial } from '../../heal/heal-on-folder-denial'
 import { readDaemonPidRecord } from '../../endpoint/identity/daemon-endpoint-incarnation'
 import { getMacDaemonTccAttributionHealth } from '../../permissions/daemon-tcc-attribution'
 import {
@@ -53,6 +57,8 @@ import {
 } from './daemon-failed-init'
 import { requireDaemonLaunchNonce } from './daemon-restart-teardown'
 import { DaemonSpawner, getDaemonPidPath } from '../../launch/daemon-spawner'
+import { noteDaemonLaunch } from './fresh-daemon-launch'
+import { recordBootIdentity } from '../../launch/boot-identity-record'
 import { clearSeveredDaemon, installSeveredDaemonController } from './daemon-host-image-state'
 import {
   createSeveredDaemonController,
@@ -93,6 +99,7 @@ export async function initDaemonPtyProvider(
     options.shouldKillOnAbort?.() === true ||
     getFullDaemonShutdownSeq() !== startShutdownSeq
   logDaemonMilestone('daemon-init-start')
+  installFolderDenialHealer(healTerminalServiceOnFolderDenial)
   // Exercise startup-gate timeout by making daemon init deterministically outlast it.
   const e2eInitDelayMs = Number(process.env.ORCA_E2E_DAEMON_INIT_DELAY_MS)
   if (Number.isFinite(e2eInitDelayMs) && e2eInitDelayMs > 0) {
@@ -130,6 +137,7 @@ export async function initDaemonPtyProvider(
         recheckPinnedDaemonVersions(runtimeDir)
       )
       handle = newSpawner.getHandle()
+      await noteDaemonLaunch(handle, () => recordBootIdentity(runtimeDir))
       logDaemonMilestone('daemon-current-ready')
       if (isInstallCanceled()) {
         return

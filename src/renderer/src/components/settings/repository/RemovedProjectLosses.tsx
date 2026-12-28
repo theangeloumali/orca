@@ -20,8 +20,9 @@ export function RemovedProjectLosses({
   const t = useTranslate()
   const projects = useMemo(() => setups.map(({ repoId, hostId }) => ({ repoId, hostId })), [setups])
   // As one string, so listing changes in other projects don't render this again.
-  const targetsJson = useAppStoreFields(['worktreesByRepo', 'detectedWorktreesByRepo'], (s) =>
-    JSON.stringify(projectRemovalTargets(s, projects))
+  const targetsJson = useAppStoreFields(
+    ['repos', 'worktreesByRepo', 'detectedWorktreesByRepo'],
+    (s) => JSON.stringify(projectRemovalTargets(s, projects))
   )
   const targets = useMemo((): WorktreePurgeTarget[] => JSON.parse(targetsJson), [targetsJson])
   const removedTwinIds = useRemovedTwinEntityIds(targets)

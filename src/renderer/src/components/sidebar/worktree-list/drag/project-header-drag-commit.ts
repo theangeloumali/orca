@@ -13,7 +13,10 @@ import { mapSidebarDropIndexToSiblingInsertIndex } from './sibling-insert-index'
 
 export function commitProjectHeaderDragDrop(
   args: RootProjectHeaderDrag & {
-    session: ProjectHeaderDragSession
+    session: Pick<
+      ProjectHeaderDragSession,
+      'repo' | 'bucketKey' | 'sidebarRepoHeaderIds' | 'rootProjectHeaderKeys'
+    >
     sidebarDropIndex: number
     orderedRepoIds: readonly string[]
     repoById: ReadonlyMap<string, Repo>

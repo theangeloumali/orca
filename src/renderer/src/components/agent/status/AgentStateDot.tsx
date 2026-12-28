@@ -1,10 +1,9 @@
 import React from 'react'
-import { Activity, Check, CircleCheck, CircleDashed, CircleStop } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { agentStateLabel } from '@/lib/agent-status/presentation/agent-state-label'
 import { useTranslate } from '@/i18n/use-translate'
-import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
-import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
+import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
+import { agentIconStateForListStatus } from '@/components/agent-state-icon/agent-icon-states'
 import {
   AgentProgressRing,
   formatAgentProgressPercent,
@@ -16,7 +15,7 @@ import {
 } from '@/components/agent/status/StateIndicatorTooltip'
 import type { AgentListStatus } from '../../../../../shared/agent-status/presentation/agent-list-status'
 
-// Share state glyphs across agent surfaces. Keep the agent identity icon separate; completion uses a check while sidebar StatusIndicator uses an emerald dot/tooltip.
+// Shares the animated state icon across agent surfaces. Keep the agent identity icon separate.
 
 export type AgentDotState = AgentListStatus
 
@@ -27,11 +26,14 @@ type Props = {
   /** Overrides the hover tooltip; null suppresses it for an existing tooltip. */
   title?: string | null
   tooltipSide?: StateIndicatorTooltipSide
-  /** Program-reported 0–100; live states then draw a filling ring instead of the spinner/glyph. */
+  /** Program-reported 0–100; live states then draw a filling ring instead of the state icon. */
   progress?: number
-  /** Unread completion uses an emerald CircleCheck and announces unread; read completions settle to a neutral Check. */
   unread?: boolean
+  /** The agent's current tool; a waiting agent on a non-question tool is asking for permission. */
+  toolName?: string
 }
+
+const ICON_SIZE = { sm: 12, md: 14 } as const
 
 type ProgressRing = { tone: AgentProgressRingTone; percent: number }
 
@@ -61,7 +63,7 @@ export function agentStateProgressLabel(
   return withRingPercent(baseLabel, progressRing(state, progress))
 }
 
-/** Render the compact state glyph used by agent rows and terminal tabs. */
+/** Render the compact state icon used by agent rows and terminal tabs; a progress ring replaces it. */
 export const AgentStateDot = React.memo(function AgentStateDot({
   state,
   size = 'sm',
@@ -69,16 +71,12 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   title,
   tooltipSide,
   progress,
-  unread = false
+  unread,
+  toolName
 }: Props): React.JSX.Element {
   const t = useTranslate()
-  const box = size === 'md' ? 'h-3 w-3' : 'h-2.5 w-2.5'
-  const inner = size === 'md' ? 'size-2' : 'size-1.5'
-  // The ring fills the box like the check and question glyphs; smaller it read as a blob.
-  const spinnerPx = size === 'md' ? 12 : 10
-  const icon = size === 'md' ? 'size-3' : 'size-2.5'
   const ring = progressRing(state, progress)
-  const announceUnread = unread && state === 'done'
+  const announceUnread = unread === true && state === 'done'
   // Pass t: React Compiler caches these on their inputs, so module translate() would keep the old language.
   const stateLabel = agentStateLabel(state, t)
   const label = announceUnread
@@ -88,99 +86,30 @@ export const AgentStateDot = React.memo(function AgentStateDot({
     : withRingPercent(stateLabel, ring)
   const tooltipLabel = title === null ? null : (title ?? label)
 
-  let indicator: React.JSX.Element
-
-  if (ring) {
+  const indicator = ring ? (
     // Announce the label once on the progressbar itself.
-    indicator = (
-      <span className={cn('inline-flex shrink-0 items-center justify-center', box, className)}>
-        <AgentProgressRing percent={ring.percent} tone={ring.tone} label={label} className={icon} />
-      </span>
-    )
-  } else if (state === 'working') {
-    indicator = (
-      <span
-        className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
-        aria-label={stateLabel}
-      >
-        <AgentWorkingSpinner size={spinnerPx} />
-      </span>
-    )
-  } else if (state === 'monitoring') {
-    indicator = (
-      <span
-        className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
-        aria-label={stateLabel}
-      >
-        <Activity
-          className={cn('text-agent-working-text', icon)}
-          strokeWidth={2.4}
-          aria-hidden="true"
-        />
-      </span>
-    )
-  } else if (state === 'done') {
-    // Unread completions stand out in emerald; read completions settle quietly.
-    indicator = (
-      <span
-        className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
-        aria-label={label}
-      >
-        {unread ? (
-          <CircleCheck className={cn('text-emerald-500', icon)} aria-hidden="true" />
-        ) : (
-          <Check className={cn('text-muted-foreground/75', icon)} aria-hidden="true" />
-        )}
-      </span>
-    )
-  } else if (state === 'interrupted') {
-    // User Stop is muted, not a fault or completion.
-    indicator = (
-      <span
-        className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
-        aria-label={stateLabel}
-      >
-        <CircleStop className={cn('text-muted-foreground/75', icon)} aria-hidden="true" />
-      </span>
-    )
-  } else if (state === 'unverifiable' || state === 'unconfirmed') {
-    // A dashed amber ring reports missing evidence without claiming progress or completion.
-    indicator = (
-      <span
-        className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
-        aria-label={stateLabel}
-      >
-        <CircleDashed className={cn('text-amber-500', icon)} aria-hidden="true" />
-      </span>
-    )
-  } else if (state === 'permission' || state === 'waiting' || state === 'blocked') {
-    // Blocked waits on the user like waiting/permission, so it shares the needs-you glyph; red stays for failed.
-    indicator = (
-      <span
-        className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
-        aria-label={stateLabel}
-      >
-        <AgentQuestionIcon className={icon} />
-      </span>
-    )
-  } else {
-    indicator = (
-      <span
-        className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
-        aria-label={stateLabel}
-      >
-        <span
-          className={cn(
-            'block rounded-full',
-            inner,
-            state === 'failed'
-              ? 'bg-destructive'
-              : 'border border-muted-foreground/60 bg-transparent'
-          )}
-        />
-      </span>
-    )
-  }
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center',
+        size === 'md' ? 'h-3 w-3' : 'h-2.5 w-2.5',
+        className
+      )}
+    >
+      <AgentProgressRing
+        percent={ring.percent}
+        tone={ring.tone}
+        label={label}
+        className={size === 'md' ? 'size-3' : 'size-2.5'}
+      />
+    </span>
+  ) : (
+    <AgentStateIcon
+      state={agentIconStateForListStatus(state, { unread, toolName })}
+      size={ICON_SIZE[size]}
+      label={label}
+      className={className}
+    />
+  )
 
   return (
     <StateIndicatorTooltip label={tooltipLabel} side={tooltipSide}>

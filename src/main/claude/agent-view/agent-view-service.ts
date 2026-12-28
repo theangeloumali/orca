@@ -17,6 +17,7 @@ import { reconcileClaudeAgentViewConfig } from './agent-view-config'
 import { claudeAgentViewPluginDir, ensureClaudeAgentViewPluginAsync } from './agent-view-plugin'
 import { getManagedAgentHookTarget } from '../../../shared/agent-hook-listener/configuration/managed-agent-hook-targets'
 import { detectLocalManagedAgentCliPresence } from '../../agent-hooks/installation/local-agent-cli-presence'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 
 type NavigationSettings = Partial<
   Pick<
@@ -73,6 +74,9 @@ export class ClaudeAgentViewService {
   ) {}
 
   reconcile(settings: NavigationSettings): Promise<void> {
+    if (IS_ORCA_DEV_APP) {
+      return this.tail
+    }
     const admission = settings.agentHookAdmission
     const navigation = settings.claudeSubagentNavigationEnabled !== false
     const enabled = navigation && isAgentStatusHooksEnabledForAgent(settings, 'claude')

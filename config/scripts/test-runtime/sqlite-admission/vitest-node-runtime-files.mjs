@@ -33,7 +33,12 @@ const NODE_RUNTIME_INCLUDE = [
   'src/main/persistence/**/*.test.ts',
   'src/main/persistence*.test.ts',
   'src/main/sqlite/**/*.test.ts',
+  'src/main/native-chat/agent-model-catalog/agent-model-catalog-persistence.test.ts',
+  'src/main/orcad/profile-state/orcad-new-profile-usage-sharing.test.ts',
+  'src/main/runtime/push/notifications/structured-question-recovery.performance.test.ts',
   'src/main/orca-profiles/**/*.test.ts',
+  // Copies real profile-state databases between a prod and an Orca Dev userData.
+  'src/main/startup/dev-app/orca-dev-profile-sync.test.ts',
   'src/main/managed-data-accounts/**/*.test.ts',
   'src/**/*.node-pty.test.ts',
   'src/**/node-pty-*.test.ts',

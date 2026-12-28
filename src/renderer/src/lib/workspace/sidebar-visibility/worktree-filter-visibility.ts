@@ -14,7 +14,8 @@ import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-reco
 /** Check filters without collapse/order elision; a known host must match so a visible twin cannot qualify another host. */
 export function worktreePassesSidebarFilters(
   worktreeId: string,
-  executionHostId?: ExecutionHostId
+  executionHostId?: ExecutionHostId,
+  options?: { ignoreFind?: boolean }
 ): boolean {
   const state = useAppStore.getState()
   const repoMap = getIndexedRepoMap(state.repos)
@@ -22,6 +23,7 @@ export function worktreePassesSidebarFilters(
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
   return computeVisibleWorktrees(selectWorktreesByRepo(state), [], {
     ...buildVisibleWorktreeOptionsFromState(state, readRuntimeStatuses(), repoMap),
+    ...(options?.ignoreFind ? { findQuery: '' } : {}),
     // An unused bare store is left out by the listing, not by a filter the user can clear.
     unusedBareStores: undefined
   }).some((worktree) => {

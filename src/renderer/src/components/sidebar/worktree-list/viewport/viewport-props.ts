@@ -48,6 +48,7 @@ export type VirtualizedWorktreeViewportProps = {
   projectOrderBy: ProjectOrderBy
   toggleGroup: (key: string) => void
   onToggleAllProjects?: () => void
+  onToggleProjectGroupSubtree: (groupId: string) => boolean
   // Toggle-all lives outside the viewport; it must record through the same pinned-heading anchor.
   recordSectionToggleScrollAnchorRef?: React.Ref<() => void>
   collapsedGroups: Set<string>
@@ -65,6 +66,16 @@ export type VirtualizedWorktreeViewportProps = {
   handleRemoveProjectFromGroup: (repo: Repo) => void
   handleRenameProjectGroup: (groupId: string, currentName: string, hostId?: ExecutionHostId) => void
   handleDeleteProjectGroup: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
+  handleCreateProjectSubgroup?: (
+    groupId: string,
+    groupName: string,
+    hostId?: ExecutionHostId
+  ) => void
+  handleMoveProjectGroup?: (
+    groupId: string,
+    parentGroupId: string | null,
+    hostId?: ExecutionHostId
+  ) => void
   handleRefreshProjectGroup?: (projectGroup: ProjectGroup) => void
   handleCreateFolderWorkspace: (projectGroup: ProjectGroup) => void
   pendingRevealWorktree: PendingSidebarWorktreeReveal | null

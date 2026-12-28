@@ -8,7 +8,7 @@ import { getSecretStore } from '../../shared/secure-storage/secret-store'
 import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SecretAtRestProtection } from '../../shared/secure-storage/secret-at-rest-protection'
-import { orcaUserDir } from '../credentials/orca-user-directory'
+import { orcaStateDir } from '../credentials/orca-home-state-dir'
 
 const MINIMAX_COOKIE_FILE = 'minimax-session-cookie.enc'
 export const COOKIE_ENVELOPE_PREFIX = 'orca-minimax-cookie:v1:'
@@ -21,7 +21,7 @@ type MiniMaxCookieEnvelope = {
 }
 
 export function getMiniMaxCookiePath(): string {
-  return join(orcaUserDir(), MINIMAX_COOKIE_FILE)
+  return join(orcaStateDir(), MINIMAX_COOKIE_FILE)
 }
 
 function encodeCookieEnvelope(kind: MiniMaxCookieEnvelope['kind'], payload: Buffer): string {

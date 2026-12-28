@@ -128,6 +128,7 @@ export function useWorktreeJumpPaletteStoreState({
   )
   const projects = useAppStoreKey('projects')
   const projectHostSetups = useAppStoreKey('projectHostSetups')
+  const showMachineSections = useAppStoreKey('showWorkspaceHostSections')
   const detectedWorktreesByRepo = useAppStore((state) => selectDetectedWorktreesByRepo(state))
   const pendingWorktreeCreations = useAppStoreKey('pendingWorktreeCreations')
   const pluginCommands = useRunnablePluginCommands()
@@ -223,6 +224,7 @@ export function useWorktreeJumpPaletteStoreState({
     projectGroups,
     projects,
     projectHostSetups,
+    showMachineSections,
     detectedWorktreesByRepo,
     pendingWorktreeCreations,
     pluginCommands,

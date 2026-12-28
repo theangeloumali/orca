@@ -11,7 +11,7 @@ import { getAppEnvironment, hasAppEnvironment } from '#shared/app-lifecycle/app-
 import { getOrcaCliCommandNameForPlatform } from '#shared/cli/orca-cli-command-name'
 import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'
 import { resolvePathEnvKey } from '../../../pty/environment/windows-path-segment-merge'
-import { orcaUserDir } from '../../../credentials/orca-user-directory'
+import { getOrcaHomeStateDir } from '../../../credentials/orca-home-state-dir'
 
 export type ClaudeAgentTeamsLaunchPlan = {
   command: string
@@ -99,7 +99,7 @@ export function resolveClaudeAgentTeamsShimBin(
 }
 
 function defaultShimRoot(): string {
-  return join(orcaUserDir(), 'claude-agent-teams-bin')
+  return join(getOrcaHomeStateDir(), 'claude-agent-teams-bin')
 }
 
 function findExecutableOnPath(command: string, pathValue: string | undefined): string | null {

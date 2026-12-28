@@ -15,9 +15,8 @@ import {
 } from '../runtime/rpc/callers/rpc-caller-identity'
 import { BrowserExpectedUrlMismatch } from '../../shared/browser/client-hosting/browser-expected-url'
 import { BrowserClientPageCommandError } from '../browser/client-pages/execution/browser-client-page-command-failure'
-import { startDesktopAgentHooks } from '../agent-hooks/installation/managed-agent-hook-startup'
 import { bindFirstCliLaunch } from '../agent-hooks/installation/first-cli-launch-hook-notice'
-import { shouldInstallManagedHooks } from '../startup/configure-process'
+import { startDesktopAgentHooks } from './desktop-agent-hooks-startup'
 import { installFirstWorkRenameHookSubscription } from '../agent-hooks/first-work/first-work-rename-hook-subscription'
 import { firstWorkRenameDeps } from '../agent-hooks/first-work/first-work-rename-runtime'
 import { initializeMainProcessAccountServices } from '../startup/agent-accounts/main-process-account-services'
@@ -283,7 +282,6 @@ export async function composeDesktopCore(
     store,
     providerMaintenanceReady,
     isPackaged: paths.isPackaged,
-    installManagedHooks: shouldInstallManagedHooks(!paths.isPackaged),
     isQuitting: native.isQuitting,
     resolveCodexAccountHomes: () =>
       core.codexRuntimeHome?.getManagedHostAccountHomesForSessionDiscovery() ?? [],

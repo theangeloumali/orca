@@ -65,7 +65,8 @@ export async function resolvePullRequestFields(
 export function postPullRequest<T>(
   url: URL,
   authHeaders: Record<string, string>,
-  requestBody: object
+  requestBody: object,
+  send?: (url: URL, init: RequestInit) => Promise<Response>
 ): Promise<T> {
   return requestHostedReviewJson<T>(
     url,
@@ -78,7 +79,8 @@ export function postPullRequest<T>(
       },
       body: JSON.stringify(requestBody)
     },
-    CREATE_REQUEST_TIMEOUT_MS
+    CREATE_REQUEST_TIMEOUT_MS,
+    send
   )
 }
 

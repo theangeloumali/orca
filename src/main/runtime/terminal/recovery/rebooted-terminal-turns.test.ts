@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import type { EnrichedAgentHookEventPayload } from '../../../agent-hooks/server/rows/status-row-types'
+import { claimResumedProcessContinue } from '../../agent-resume/resumed-process-continue-claim'
 import { withBoundPane } from '../layout/bind-first-pane.test-fixture'
 import {
   setupLayoutOwnerRuntime,
@@ -60,6 +61,8 @@ it('only continues the interrupted lead and restores a permission wait without i
   pane('survivor', 'working')
   pane('unknown', 'working')
   pane('fallback', 'working')
+  pane('continued', 'working')
+  claimResumedProcessContinue({ ptyId: 'new-continued', processIncarnation: 'process-continued' })
   spawn.mockImplementation(async ({ tabId }) => ({
     id: `new-${tabId}`,
     incarnationId: `process-${tabId}`,
@@ -116,7 +119,7 @@ it('only continues the interrupted lead and restores a permission wait without i
   const changed = Object.entries(session().terminalLayoutsByTabId)
     .filter(([tabId, layout]) => layout.ptyIdsByLeafId?.[layout.activeLeafId!] !== `old-${tabId}`)
     .map(([id]) => id)
-  expect(changed.sort()).toEqual(['approval', 'busy', 'fallback'])
+  expect(changed.sort()).toEqual(['approval', 'busy', 'continued', 'fallback'])
   expect(continued).toEqual([
     ['busy:11111111-1111-4111-8111-111111111110', 'new-busy', 'process-busy']
   ])

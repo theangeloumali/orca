@@ -12,6 +12,7 @@ import type { RuntimeTerminalCreate } from '#shared/terminal/runtime/runtime-ter
 import { parsePaneKey } from '#shared/workspace-layout/stable-pane-id'
 import { resolveAgentWorkspaceExecutionHostId } from '../../../agent-hooks/observations/restored-status-dead-terminal-sweep'
 import type { EnrichedAgentHookEventPayload } from '../../../agent-hooks/server/rows/status-row-types'
+import { claimResumedProcessContinue } from '../../agent-resume/resumed-process-continue-claim'
 import { sendRestartContinuePrompt } from '../../orchestration/workers/restart-resume/restart-continue-prompt'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { findPaneSleepingRecord } from '../../session-lifecycle/projection/pane-sleeping-record'
@@ -163,6 +164,9 @@ async function recoverTurn(
             !agentProviderSessionsEqual(agent, now.providerSession, providerSession))
       )
   ) {
+    return
+  }
+  if (!claimResumedProcessContinue(expectedBinding)) {
     return
   }
   await sendRestartContinuePrompt(

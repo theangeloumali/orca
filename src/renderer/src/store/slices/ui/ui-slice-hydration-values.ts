@@ -131,6 +131,8 @@ export function hydrateOneShotNoticesSeen(
 ): Pick<
   UISlice,
   | 'usageEmptyStateDismissed'
+  | 'dismissedIdleProjectsKey'
+  | 'dismissedClientSuggestionsKey'
   | 'codexTerminalServerIsolationNoticeSeen'
   | 'botFollowUpsChangeNoticeSeen'
   | 'codexSharedSettingsNoticeSeen'
@@ -143,6 +145,12 @@ export function hydrateOneShotNoticesSeen(
   return {
     // Default false so existing users still see the usage CTA.
     usageEmptyStateDismissed: ui.usageEmptyStateDismissed === true,
+    dismissedIdleProjectsKey:
+      typeof ui.dismissedIdleProjectsKey === 'string' ? ui.dismissedIdleProjectsKey : null,
+    dismissedClientSuggestionsKey:
+      typeof ui.dismissedClientSuggestionsKey === 'string'
+        ? ui.dismissedClientSuggestionsKey
+        : null,
     codexTerminalServerIsolationNoticeSeen: ui.codexTerminalServerIsolationNoticeSeen === true,
     botFollowUpsChangeNoticeSeen: ui.botFollowUpsChangeNoticeSeen === true,
     codexSharedSettingsNoticeSeen: ui.codexSharedSettingsNoticeSeen === true,

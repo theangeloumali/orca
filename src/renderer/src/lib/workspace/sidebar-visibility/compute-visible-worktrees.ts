@@ -27,9 +27,18 @@ import {
 import type { WindowOwnershipLookup } from '../../../../../shared/window-ownership/window-ownership-lookup'
 import type { SidebarLineageParentIdentities } from '../../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
 import type { BrowserActivityTab } from './visible-worktree-activity-inputs'
-import { buildDesktopWorkspaceRowFactReader } from './desktop-workspace-row-facts'
+import {
+  buildDesktopWorkspaceRowFactReader,
+  type DesktopWorkspaceRowFactInputs
+} from './desktop-workspace-row-facts'
 import { sidebarWorkspaceRowFilters } from './sidebar-filter-actions'
+import { matchesFindQuery, normalizeFindQuery } from '#shared/workspace-view/workspace-find-query'
+import { branchRefLabel } from '#shared/git/refs/branch-ref-label'
 import { getLineageAncestorIndex, getSortedWorktreeRankIndex } from './visible-worktree-indexes'
+import {
+  getProjectHeaderRevealTarget,
+  type ProjectGroupingModel
+} from '#shared/sidebar-list/sections/project-section-grouping'
 
 // Separate store binding avoids attention-slice import cycles; shared builders retain the filter rules.
 
@@ -49,6 +58,11 @@ export type VisibleWorktreeOptions = {
   hideWorkspacesFromOtherDevices: boolean
   pairedDeviceIdsByEnvironment: ReadonlyMap<string, string>
   alwaysShowDefaultBranchWorkspace?: boolean
+  showOnlyRunningTerminals: boolean
+  showOnlyNeedsYou?: boolean
+  worktreeNeedsYou?: (worktree: Worktree) => boolean
+  findQuery?: string
+  projectGrouping?: ProjectGroupingModel
   repoMap: Map<string, Repo>
   hiddenProjects: HiddenProjects
   workspaceHostScope: ExecutionHostScope
@@ -66,6 +80,7 @@ export type VisibleWorktreeOptions = {
   sleepingSweepExemptWorktreeIds?: ReadonlySet<string>
   /** Host identities listed under their bot instead of their project; not a filter, so muting and filter counts ignore it. */
   botListedWorktreeIdentities?: ReadonlySet<string>
+  terminalHostState: DesktopWorkspaceRowFactInputs['terminalHostState']
   relayedWslCopies?: RelayedWslCopies
   /** Host identities from selectUnusedBareStores; neither rows nor lineage ancestors. */
   unusedBareStores?: ReadonlySet<string>
@@ -146,14 +161,17 @@ export function computeVisibleWorktrees(
     )
   )
   const visible = selectVisibleSidebarWorktrees({
-    rows: withoutPoppedOutWorktrees(
-      unusedBareStores?.size
-        ? listedRows.filter((row) => !unusedBareStores.has(getWorktreeHostIdentity(row)))
-        : listedRows,
-      opts.hidePoppedOutWorkspaces,
-      opts.windowOwnership,
-      resolveHostId,
-      opts.thisWindowKey
+    rows: withFindQuery(
+      withoutPoppedOutWorktrees(
+        unusedBareStores?.size
+          ? listedRows.filter((row) => !unusedBareStores.has(getWorktreeHostIdentity(row)))
+          : listedRows,
+        opts.hidePoppedOutWorkspaces,
+        opts.windowOwnership,
+        resolveHostId,
+        opts.thisWindowKey
+      ),
+      opts
     ),
     ancestorByIdentity: withoutPoppedOutAncestorMap(
       getLineageAncestorIndex(worktreesByRepo, unusedBareStores),
@@ -175,6 +193,34 @@ export function computeVisibleWorktrees(
     forcedVisibleWorktreeIds: opts.forcedVisibleWorktreeIds
   })
   return withoutRelayedWslCopies(visible, getWorktreeHostIdentity, opts.relayedWslCopies)
+}
+
+type FindOptions = Pick<VisibleWorktreeOptions, 'findQuery' | 'repoMap' | 'projectGrouping'>
+
+export function worktreeMatchesSidebarFind(
+  worktree: Pick<Worktree, 'displayName' | 'branch' | 'repoId'>,
+  opts: FindOptions
+): boolean {
+  const query = normalizeFindQuery(opts.findQuery ?? '')
+  return (
+    !query ||
+    matchesFindQuery(
+      [
+        worktree.displayName,
+        branchRefLabel(worktree.branch),
+        opts.repoMap.get(worktree.repoId)?.displayName ?? '',
+        getProjectHeaderRevealTarget(worktree.repoId, opts.repoMap, opts.projectGrouping).label
+      ],
+      query
+    )
+  )
+}
+
+function withFindQuery(rows: readonly Worktree[], opts: FindOptions): readonly Worktree[] {
+  if (!normalizeFindQuery(opts.findQuery ?? '')) {
+    return rows
+  }
+  return rows.filter((worktree) => worktreeMatchesSidebarFind(worktree, opts))
 }
 
 export function computeVisibleWorktreeIds(

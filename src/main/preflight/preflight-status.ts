@@ -28,5 +28,6 @@ export type PreflightStatus = {
     tokenConfigured: boolean
     /** The login shell was still starting, so its exports are missing here: ask again. */
     loginShellPending?: boolean
+    tokenRefusedReason?: 'plain-http'
   }
 }

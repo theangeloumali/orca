@@ -11,6 +11,7 @@ import {
 } from '../../../../shared/execution-host/project-runtime-preference'
 import { hostNativeChatDefaults } from '../../../../shared/native-chat/settings/native-chat-providers'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import type { HostSectionTint } from '#shared/execution-host/host-setting-overrides'
 import {
   mergeWorkspaceCleanupRulesInput,
   type WorkspaceCleanupRules
@@ -62,7 +63,7 @@ export type RuntimeClientSettings = Pick<
   artifactSharingBlockedByTeam?: boolean
   /** Always set; older hosts omit it, so clients must not write it to them (settings.update is strict). */
   workspaceCleanupPolicy: WorkspaceCleanupRules
-  hostSettingOverrides: RuntimeHostDisplayLabelOverrides
+  hostSettingOverrides: RuntimeHostOverrides
   sourceControlAi: RuntimeClientSourceControlAi
   /** This host's Chat or CLI choice for new agents; null on a headless host nobody set one on. Absent on older hosts. */
   nativeChatDefaults: NativeChatDefaultSettings | null
@@ -176,10 +177,13 @@ export type RuntimeClientSourceControlAi = {
   actions: SourceControlAiActionDefaults
 }
 
-/** Safe paired projection: host labels only; filesystem defaults stay host-private. */
-export type RuntimeHostDisplayLabelOverrides = Partial<
-  Record<ExecutionHostId, { displayLabel: string }>
->
+/** Safe paired projection: labels and appearance; filesystem defaults stay host-private. Older phones read displayLabel only. */
+export type RuntimeHostOverride = {
+  displayLabel?: string
+  color?: string
+  sectionTint?: HostSectionTint
+}
+export type RuntimeHostOverrides = Partial<Record<ExecutionHostId, RuntimeHostOverride>>
 
 /** What `settings.update` accepts: its schema is the list. */
 export type RuntimeClientSettingsUpdate = z.output<typeof SettingsUpdate>

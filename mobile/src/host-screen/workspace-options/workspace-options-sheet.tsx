@@ -18,7 +18,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { hostScreenStylesSheet as stylesSheet } from '../host-screen-styles'
 import type { HostScreenController } from '../use-host-screen-controller'
 import { ListGroup, ListRow, SectionHeader } from '../../components/list/ListGroup'
-import { DrillRow } from './workspace-option-rows'
+import { DrillRow, SwitchRow } from './workspace-option-rows'
 import { WORKSPACE_OPTION_CONTROLS, type WorkspaceOptionProps } from './workspace-option-controls'
 import { useHostWorkspaceOptionsModel, type WorkspaceOptionsModel } from './workspace-options-model'
 import { useThemedStyles } from '../../theme/themed-styles'
@@ -267,6 +267,19 @@ function WorkspaceOptionsContent({
           </View>
         )
       })}
+      {model.machineGrouping && (
+        <ListGroup style={styles.optionGroup}>
+          <SwitchRow
+            label={t('hostScreen.workspaceOptionsSheet.machines', 'Machines')}
+            detail={t(
+              'hostScreen.workspaceOptionsSheet.machinesDetail',
+              'Group workspaces by computer on this phone'
+            )}
+            value={model.machineGrouping.enabled}
+            onChange={model.machineGrouping.onChange}
+          />
+        </ListGroup>
+      )}
     </>
   )
 

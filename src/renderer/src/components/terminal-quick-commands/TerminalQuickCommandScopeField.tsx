@@ -17,6 +17,7 @@ import RepoBadgeLabel from '@/components/repo/RepoBadgeLabel'
 import type { RepoMarkRepo } from '@/components/repo/RepoMark'
 import { QUICK_COMMAND_TOGGLE_ITEM_CLASS } from './terminal-quick-command-toggle-style'
 import { useTranslate } from '@/i18n/use-translate'
+import { RepoDeviceBadge } from '@/components/repo/RepoDeviceBadge'
 
 type TerminalQuickCommandScopeFieldProps = {
   disabled: boolean
@@ -142,6 +143,7 @@ export function TerminalQuickCommandScopeField({
                       repo={repo}
                       className="max-w-full"
                     />
+                    <RepoDeviceBadge repo={repo} />
                   </SelectItem>
                 ))}
               </SelectContent>

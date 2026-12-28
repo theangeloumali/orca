@@ -3,8 +3,14 @@ import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { useAppStore } from '@/store/index'
+import {
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator
+} from '@/components/ui/dropdown-menu'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { SidebarOptionsPopover } from './SidebarOptionsPopover'
+import { ClientGroupingSheet } from '../client-grouping/ClientGroupingSheet'
 import { useWorkspaceOptionsFilterBadge } from './use-workspace-options-filter-badge'
 
 const WorkspaceOptionsMenuItems = lazy(() =>
@@ -22,6 +28,7 @@ const LazyWorktreeCardsKeptHintContent = lazy(
 )
 
 const dismissKeptHint = (): void => useAppStore.getState().setWorktreeCardsIntroKeptHintOpen(false)
+const openClientGrouping = (): void => useAppStore.getState().setClientGroupingSheetOpen(true)
 
 type SidebarWorkspaceOptionsMenuProps = {
   preserveWorkspaceBoardOpen?: boolean
@@ -39,50 +46,69 @@ const SidebarWorkspaceOptionsMenu = React.memo(function SidebarWorkspaceOptionsM
   const keptHintOpen = useAppStoreKey('worktreeCardsIntroKeptHintOpen')
 
   return (
-    <SidebarOptionsPopover
-      ariaLabel={
-        hasAnyFilter
-          ? t(
-              'auto.components.sidebar.SidebarWorkspaceOptionsMenu.optionsActiveFilters',
-              'Workspace options ({{count}} filters active)',
-              {
-                count: activeFilterCount,
-                defaultValue_one: 'Workspace options ({{count}} filter active)'
-              }
-            )
-          : t('auto.components.sidebar.SidebarWorkspaceOptionsMenu.9919ae1082', 'Workspace options')
-      }
-      tooltip={
-        hasAnyFilter
-          ? t(
-              'auto.components.sidebar.SidebarWorkspaceOptionsMenu.optionsFilterCount',
-              'Workspace options ({{count}} filters)',
-              {
-                count: activeFilterCount,
-                defaultValue_one: 'Workspace options ({{count}} filter)'
-              }
-            )
-          : t('auto.components.sidebar.SidebarWorkspaceOptionsMenu.9919ae1082', 'Workspace options')
-      }
-      preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
-      onMenuOpenChange={onMenuOpenChange}
-      hint={{
-        open: keptHintOpen,
-        onDismiss: dismissKeptHint,
-        content: keptHintOpen ? (
-          <Suspense fallback={null}>
-            <LazyWorktreeCardsKeptHintContent />
-          </Suspense>
-        ) : null
-      }}
-    >
-      <Suspense fallback={null}>
-        <WorkspaceOptionsMenuItems
-          preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
-          showClearProjectFilter={showClearProjectFilter}
-        />
-      </Suspense>
-    </SidebarOptionsPopover>
+    // Why: mounted beside its menu item, the sheet opens even when the list shows its empty state.
+    <>
+      <SidebarOptionsPopover
+        ariaLabel={
+          hasAnyFilter
+            ? t(
+                'auto.components.sidebar.SidebarWorkspaceOptionsMenu.optionsActiveFilters',
+                'Workspace options ({{count}} filters active)',
+                {
+                  count: activeFilterCount,
+                  defaultValue_one: 'Workspace options ({{count}} filter active)'
+                }
+              )
+            : t(
+                'auto.components.sidebar.SidebarWorkspaceOptionsMenu.9919ae1082',
+                'Workspace options'
+              )
+        }
+        tooltip={
+          hasAnyFilter
+            ? t(
+                'auto.components.sidebar.SidebarWorkspaceOptionsMenu.optionsFilterCount',
+                'Workspace options ({{count}} filters)',
+                {
+                  count: activeFilterCount,
+                  defaultValue_one: 'Workspace options ({{count}} filter)'
+                }
+              )
+            : t(
+                'auto.components.sidebar.SidebarWorkspaceOptionsMenu.9919ae1082',
+                'Workspace options'
+              )
+        }
+        preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
+        onMenuOpenChange={onMenuOpenChange}
+        hint={{
+          open: keptHintOpen,
+          onDismiss: dismissKeptHint,
+          content: keptHintOpen ? (
+            <Suspense fallback={null}>
+              <LazyWorktreeCardsKeptHintContent />
+            </Suspense>
+          ) : null
+        }}
+      >
+        <Suspense fallback={null}>
+          <WorkspaceOptionsMenuItems
+            preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
+            showClearProjectFilter={showClearProjectFilter}
+          />
+        </Suspense>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={openClientGrouping}>
+            {t(
+              'auto.components.sidebar.SidebarWorkspaceOptionsMenu.groupByClient',
+              'Group by client…'
+            )}
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </SidebarOptionsPopover>
+      <ClientGroupingSheet />
+    </>
   )
 })
 

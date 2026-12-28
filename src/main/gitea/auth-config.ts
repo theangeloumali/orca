@@ -89,7 +89,11 @@ function giteaAuthConfigFrom(environment: NodeJS.ProcessEnv): GiteaAuthConfig {
   }
 }
 
-function sameHostname(configuredUrl: string, repoApiBaseUrl: string): boolean {
+export function hasEnvGiteaAuth(config: GiteaAuthConfig): boolean {
+  return config.apiBaseUrlFromEnv === true || config.token !== null
+}
+
+export function sameHostname(configuredUrl: string, repoApiBaseUrl: string): boolean {
   try {
     return new URL(configuredUrl).hostname === new URL(repoApiBaseUrl).hostname
   } catch {
@@ -133,6 +137,14 @@ export async function giteaApiBaseUrlForRepo(repo: {
   return (await configuredGiteaApiBaseUrlForHost(repo.apiBaseUrl)) ?? repo.apiBaseUrl
 }
 
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+export function isAllowedTokenTransport(url: URL): boolean {
+  return (
+    url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOSTNAMES.has(url.hostname))
+  )
+}
+
 function hasEncodedPathTraversal(pathname: string): boolean {
   for (const segment of pathname.split('/')) {
     if (!segment) {
@@ -155,6 +167,31 @@ function giteaInstanceBasePath(pathname: string): string {
   return pathname.replace(/\/+$/, '').replace(/\/api\/v1$/i, '')
 }
 
+export function isTokenAllowedForBaseUrl(baseUrl: string, configuredBaseUrl: string): boolean {
+  try {
+    const target = new URL(baseUrl)
+    const configured = new URL(configuredBaseUrl)
+    if (
+      !isAllowedTokenTransport(target) ||
+      target.origin !== configured.origin ||
+      target.username !== '' ||
+      target.password !== '' ||
+      hasEncodedPathTraversal(target.pathname)
+    ) {
+      return false
+    }
+    const configuredBase = giteaInstanceBasePath(configured.pathname)
+    const targetBase = giteaInstanceBasePath(target.pathname)
+    return (
+      configuredBase === '' ||
+      targetBase === configuredBase ||
+      targetBase.startsWith(`${configuredBase}/`)
+    )
+  } catch {
+    return false
+  }
+}
+
 // Require a configured Gitea server URL (ORCA_GITEA_API_BASE_URL or Settings) matching both origin and base-path prefix so untrusted remotes cannot harvest ORCA_GITEA_TOKEN.
 export function giteaAuthHeadersForBaseUrl(
   baseUrl: string,
@@ -164,26 +201,7 @@ export function giteaAuthHeadersForBaseUrl(
   if (!config.token || /[\r\n]/.test(config.token) || !config.apiBaseUrl) {
     return {}
   }
-  try {
-    const target = new URL(baseUrl)
-    const configured = new URL(config.apiBaseUrl)
-    if (
-      (target.protocol !== 'http:' && target.protocol !== 'https:') ||
-      target.origin !== configured.origin ||
-      target.username !== '' ||
-      target.password !== '' ||
-      hasEncodedPathTraversal(target.pathname)
-    ) {
-      return {}
-    }
-    const configuredBase = giteaInstanceBasePath(configured.pathname)
-    const targetBase = giteaInstanceBasePath(target.pathname)
-    const pathMatches =
-      configuredBase === '' ||
-      targetBase === configuredBase ||
-      targetBase.startsWith(`${configuredBase}/`)
-    return pathMatches ? { Authorization: `token ${config.token}` } : {}
-  } catch {
-    return {}
-  }
+  return isTokenAllowedForBaseUrl(baseUrl, config.apiBaseUrl)
+    ? { Authorization: `token ${config.token}` }
+    : {}
 }

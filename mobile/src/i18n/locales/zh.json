@@ -3627,7 +3627,9 @@
       "stillSaving": "仍在保存…",
       "thisComputer": "本机",
       "workspaceOptions": "工作区选项",
-      "clearProjectFilter": "清除项目筛选"
+      "clearProjectFilter": "清除项目筛选",
+      "machines": "机器",
+      "machinesDetail": "在此手机上按电脑对工作区分组"
     },
     "hostBottomBar": {
       "workspaceOptions": "工作区选项",
@@ -3662,6 +3664,37 @@
       "trustArchiveScriptFailed": "信任归档脚本失败。",
       "keptUnconfirmed": "无法通过 Git 确认，因此 Orca 保留了此工作区",
       "keptListed": "Git 在此路径下列出了一个检出目录，因此 Orca 保留了此工作区"
+    },
+    "organize": {
+      "notNow": "暂不",
+      "idleTitle_one": "1 个项目已闲置 {{days}} 天以上",
+      "idleTitle_other": "{{count}} 个项目已闲置 {{days}} 天以上",
+      "archive": "归档",
+      "clientsTitle": "将 {{count}} 个项目按客户分组",
+      "group": "分组"
+    },
+    "machineHeader": {
+      "online": "在线",
+      "offline": "离线",
+      "expandAll": "全部展开",
+      "collapseAll": "全部折叠"
+    },
+    "projectActivity": {
+      "label": "{{working}} 个工作中，{{needsYou}} 个需要你"
+    },
+    "quickFilters": {
+      "all": "全部",
+      "live": "运行中",
+      "needsYou": "需要你",
+      "thisMachine": "此机器",
+      "label": "快速筛选"
+    },
+    "groupFold": {
+      "projects_one": "{{count}} 个项目",
+      "projects_other": "{{count}} 个项目",
+      "needsYou_one": "{{count}} 个需要你",
+      "needsYou_other": "{{count}} 个需要你",
+      "hint": "长按可折叠或展开其中的所有内容。"
     }
   },
   "navigation": {

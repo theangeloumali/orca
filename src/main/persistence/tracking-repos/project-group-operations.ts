@@ -9,10 +9,11 @@ import type {
 } from '../../../shared/project/groups/project-group-types'
 import {
   createProjectGroup,
-  getProjectGroupSubtreeIds,
-  normalizeProjectGroupName
+  getProjectGroupSubtreeIds
 } from '../../../shared/project/groups/project-groups'
 import { getNextRootProjectOrder } from '../../../shared/sidebar-list/sections/root-project-order'
+import { assertValidProjectGroupParents } from './project-group-parent-validation'
+import { applyProjectGroupUpdate } from './project-group-update-application'
 import { getFolderWorkspaceHostId } from '../../../shared/folder-workspaces/folder-workspace-host-id'
 import {
   getRepoHostIdentity,
@@ -83,6 +84,16 @@ export class ProjectGroupPersistenceOperations {
     parentGroupId?: string | null
     createdFrom: ProjectGroup['createdFrom']
   }): ProjectGroup {
+    // A subgroup lives on its parent's machine: inherit the parent's SSH target when none is given.
+    const parent = (this.state.projectGroups ?? []).find((g) => g.id === input.parentGroupId)
+    input = { ...input, connectionId: input.connectionId ?? parent?.connectionId ?? null }
+    assertValidProjectGroupParents(this.state.projectGroups ?? [], [
+      {
+        groupId: null,
+        parentGroupId: input.parentGroupId ?? null,
+        connectionId: input.connectionId
+      }
+    ])
     let maxOrder = -1
     // Large persisted lists can exceed spread argument limits.
     for (const existingGroup of this.state.projectGroups ?? []) {
@@ -108,7 +119,12 @@ export class ProjectGroupPersistenceOperations {
     if (!group) {
       return null
     }
-    this.applyGroupUpdate(group, updates)
+    if (updates.parentGroupId !== undefined) {
+      assertValidProjectGroupParents(this.state.projectGroups ?? [], [
+        { groupId, parentGroupId: updates.parentGroupId }
+      ])
+    }
+    applyProjectGroupUpdate(this.state, group, updates)
     this.scheduleSave(['projectGroups'])
     return group
   }
@@ -118,9 +134,18 @@ export class ProjectGroupPersistenceOperations {
     if (mutations.some(({ groupId }) => !byId.has(groupId))) {
       return null
     }
+    // Check all moves together, before applying any, so a refused batch changes nothing.
+    assertValidProjectGroupParents(
+      this.state.projectGroups ?? [],
+      mutations.flatMap(({ groupId, updates }) =>
+        updates.parentGroupId !== undefined
+          ? [{ groupId, parentGroupId: updates.parentGroupId }]
+          : []
+      )
+    )
     const updated = mutations.map(({ groupId, updates }) => {
       const group = byId.get(groupId)!
-      this.applyGroupUpdate(group, updates)
+      applyProjectGroupUpdate(this.state, group, updates)
       return group
     })
     if (updated.length > 0) {
@@ -156,33 +181,6 @@ export class ProjectGroupPersistenceOperations {
       this.scheduleSave(['projectGroups'])
     }
     return moved
-  }
-
-  private applyGroupUpdate(group: ProjectGroup, updates: ProjectGroupUpdate): void {
-    if (updates.name !== undefined) {
-      group.name = normalizeProjectGroupName(updates.name, group.name)
-    }
-    if (updates.isCollapsed !== undefined) {
-      group.isCollapsed = updates.isCollapsed
-    }
-    if (updates.tabOrder !== undefined && Number.isFinite(updates.tabOrder)) {
-      group.tabOrder = updates.tabOrder
-    }
-    if (updates.rootProjectOrder === null) {
-      delete group.rootProjectOrder
-    } else if (
-      updates.rootProjectOrder !== undefined &&
-      Number.isFinite(updates.rootProjectOrder)
-    ) {
-      group.rootProjectOrder = updates.rootProjectOrder
-    }
-    if (updates.color !== undefined) {
-      group.color = typeof updates.color === 'string' ? updates.color : null
-    }
-    if (updates.hookSettings !== undefined) {
-      group.hookSettings = updates.hookSettings
-    }
-    group.updatedAt = Date.now()
   }
 
   deleteProjectGroup(groupId: string): boolean {

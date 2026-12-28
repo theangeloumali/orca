@@ -15,6 +15,7 @@ export type WorktreeDragUnitGroup = WorktreeDragGroup & {
 
 type WorktreeDragUnitRow =
   | { type: 'host-header'; key: string }
+  | { type: 'client-grouping-hint' }
   | { type: 'header'; key: string }
   | {
       type: 'item'
@@ -106,6 +107,7 @@ export function getWorktreeDragUnitGroups(
       continue
     }
     if (
+      row.type === 'client-grouping-hint' ||
       row.type === 'imported-worktrees-card' ||
       row.type === 'new-external-worktrees-inbox' ||
       row.type === 'pending-creation' ||

@@ -1,4 +1,4 @@
-import React, { useId } from 'react'
+import React, { useId, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { SidebarHeaderActions } from './sidebar-header-actions'
@@ -10,6 +10,9 @@ import { Popover, PopoverAnchor } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { preloadSidebarActivityList } from '@/components/activity/sidebar/sidebar-activity-list-preload'
 import { Bell } from 'lucide-react'
+import { ActiveOnlyToggle } from '../worktree-list/controls/ActiveOnlyToggle'
+import { ActiveOnlyStatusLine } from '../worktree-list/controls/ActiveOnlyStatusLine'
+import { SidebarQuickFilterBar } from '../worktree-list/controls/SidebarQuickFilterBar'
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { appStoreActions } from '@/store/actions'
@@ -95,6 +98,8 @@ const SidebarHeader = React.memo(function SidebarHeader({
     (collapsedGroups) => collapsible && collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
   )
   const toggleCollapsedGroup = appStoreActions.toggleCollapsedGroup
+  const showOnlyRunningTerminals = useAppStoreKey('showOnlyRunningTerminals')
+  const [findButtonSlot, setFindButtonSlot] = useState<HTMLDivElement | null>(null)
   const inboxShowing = !scopedWindow && activityInbox && agentsViewActive
   const sidebarTitle = inboxShowing
     ? t('appRail.activity', 'Activity')
@@ -166,7 +171,9 @@ const SidebarHeader = React.memo(function SidebarHeader({
     ? {
         collapsed: projectsCollapsed,
         label: projectsCollapsed
-          ? t('sidebar.projectsSection.expand', 'Expand {{title}}', { title: sidebarTitle })
+          ? t('sidebar.projectsSection.expand', 'Expand {{title}}', {
+              title: sidebarTitle
+            })
           : t('sidebar.projectsSection.collapse', 'Collapse {{title}}', {
               title: sidebarTitle
             }),
@@ -180,40 +187,52 @@ const SidebarHeader = React.memo(function SidebarHeader({
     : undefined
 
   return (
-    <SidebarSectionHeader
-      customizeSection={scopedWindow || agentsViewActive ? undefined : 'projects'}
-      title={sidebarTitle}
-      sectionId={inboxShowing ? 'activity' : groupBy === 'repo' ? 'projects' : 'workspaces'}
-      reorderable={reorderable ?? collapsible}
-      flushTop={flushTop}
-      fold={fold}
-      tourTarget={groupBy === 'repo' && !inboxShowing ? 'projects-collapse-all' : undefined}
-      // Removing the portal target also dismisses the collapse-all tour when folded.
-      titleAccessory={
-        projectsCollapsed ? null : (
-          <div
-            ref={projectsCollapseTarget}
-            className="relative flex shrink-0 items-center empty:hidden"
+    <>
+      <SidebarSectionHeader
+        customizeSection={scopedWindow || agentsViewActive ? undefined : 'projects'}
+        title={sidebarTitle}
+        sectionId={inboxShowing ? 'activity' : groupBy === 'repo' ? 'projects' : 'workspaces'}
+        reorderable={reorderable ?? collapsible}
+        flushTop={flushTop}
+        fold={fold}
+        tourTarget={groupBy === 'repo' && !inboxShowing ? 'projects-collapse-all' : undefined}
+        // Removing the portal target also dismisses the collapse-all tour when folded.
+        titleAccessory={
+          <>
+            <ActiveOnlyToggle />
+            <div
+              ref={setFindButtonSlot}
+              className="relative flex shrink-0 items-center empty:hidden"
+              data-sidebar-header-actions=""
+            />
+            {projectsCollapsed ? null : (
+              <div
+                ref={projectsCollapseTarget}
+                className="relative flex shrink-0 items-center empty:hidden"
+              />
+            )}
+          </>
+        }
+        summary={
+          inboxShowing ? (
+            <span ref={activityCountTarget} className="flex shrink-0 items-center empty:hidden" />
+          ) : undefined
+        }
+        actions={
+          <SidebarHeaderActions
+            onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
+            agentsViewActive={agentsViewActive}
+            inboxShowing={inboxShowing}
+            activityOptionsTarget={activityOptionsTarget}
+            projectScoped={projectScoped}
+            windowScoped={scopedWindow}
+            activityBell={activityBell}
           />
-        )
-      }
-      summary={
-        inboxShowing ? (
-          <span ref={activityCountTarget} className="flex shrink-0 items-center empty:hidden" />
-        ) : undefined
-      }
-      actions={
-        <SidebarHeaderActions
-          onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
-          agentsViewActive={agentsViewActive}
-          inboxShowing={inboxShowing}
-          activityOptionsTarget={activityOptionsTarget}
-          projectScoped={projectScoped}
-          windowScoped={scopedWindow}
-          activityBell={activityBell}
-        />
-      }
-    />
+        }
+      />
+      {showOnlyRunningTerminals && !projectsCollapsed && <ActiveOnlyStatusLine />}
+      {!projectsCollapsed && <SidebarQuickFilterBar findButtonTarget={findButtonSlot} />}
+    </>
   )
 })
 

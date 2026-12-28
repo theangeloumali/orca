@@ -1,5 +1,6 @@
 import type { InstallReadiness, QuitAndInstallAdmission } from '#shared/updater/update-status-types'
 import type { UpdateCheckRun } from '../checks/update-check-run'
+import { OFFICIAL_UPDATES_DISABLED } from '../fork-build-updates'
 import type { AvailableUpdate } from '../lifecycle/available-update'
 import type { TeamUpdateRules } from '../lifecycle/team-update-rules'
 import type { UpdateStatusPublisher } from '../lifecycle/update-status-publisher'
@@ -46,6 +47,9 @@ export class InstallRequests {
   ): QuitAndInstallAdmission {
     const { feed, available, check, status, teamRules, handoff, preparation, quitTimeInstall } =
       this.updater
+    if (OFFICIAL_UPDATES_DISABLED) {
+      return { accepted: false, reason: 'unsupported-install' }
+    }
     if (feed.isSelectingBuild) {
       return { accepted: false, reason: 'busy' }
     }

@@ -1,9 +1,13 @@
 import type { AgentStatusHooksSettings } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { isAgentStatusHooksEnabledForAgent } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { openCode2HookService, openCodeHookService } from './hook-service'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 
 // Refresh running OpenCode 2 services on upgrade without waiting for a pane to rewrite the plugin.
 export function refreshInstalledOpenCodeStatusPlugins(settings: AgentStatusHooksSettings): void {
+  if (IS_ORCA_DEV_APP) {
+    return
+  }
   for (const [agent, service] of [
     ['opencode', openCodeHookService],
     ['opencode2', openCode2HookService]

@@ -11,6 +11,31 @@ import type { OrderedGroupEntry } from './worktree-group-entry'
 import { appendWorktreeRows } from './row-builders'
 import { getFolderLaneSectionKey } from '../folders/folder-workspace-occurrences'
 import { walkProjectGroupTree } from './project-group-tree'
+import type { WorktreeGroupBy } from '../row-types'
+import {
+  NO_HIDDEN_PROJECTS,
+  withoutHiddenFilterRepoIds,
+  type HiddenProjects
+} from '../../project/catalog/hidden-projects'
+
+/** A project filter or the Active filter drops groups with nothing listed under them. */
+export function shouldHideEmptyProjectGroups(inputs: {
+  groupBy: WorktreeGroupBy
+  projectGroups: readonly unknown[]
+  filterRepoIds: readonly string[]
+  hiddenProjects?: HiddenProjects
+  hideEmptyProjectGroups?: boolean
+}): boolean {
+  if (inputs.hideEmptyProjectGroups === true) {
+    return true
+  }
+  const hidden = inputs.hiddenProjects ?? NO_HIDDEN_PROJECTS
+  return (
+    inputs.groupBy === 'repo' &&
+    inputs.projectGroups.length > 0 &&
+    withoutHiddenFilterRepoIds(inputs.filterRepoIds, hidden).length > 0
+  )
+}
 
 export function appendProjectGroupSections(
   ctx: SectionAppendContext,

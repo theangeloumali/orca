@@ -16,7 +16,13 @@ const LazyHostSectionHeaderMenuBody = lazyWithRetry(
   { reloadKey: 'host-section-header-menu-body' }
 )
 
-export function HostSectionHeaderMenu({ row }: { row: HostHeaderRow }): React.JSX.Element {
+export function HostSectionHeaderMenu({
+  row,
+  hostColor
+}: {
+  row: HostHeaderRow
+  hostColor?: string
+}): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -55,7 +61,7 @@ export function HostSectionHeaderMenu({ row }: { row: HostHeaderRow }): React.JS
       </Tooltip>
       {hasOpened ? (
         <React.Suspense fallback={null}>
-          <LazyHostSectionHeaderMenuBody row={row} onBusyChange={setBusy} />
+          <LazyHostSectionHeaderMenuBody row={row} hostColor={hostColor} onBusyChange={setBusy} />
         </React.Suspense>
       ) : null}
     </DropdownMenu>

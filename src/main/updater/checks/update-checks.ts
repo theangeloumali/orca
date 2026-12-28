@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { withUpdaterSpan } from '../../observability/instrumentation'
 import type { UpdateCheckOptions } from '../../../shared/updater/update-status-types'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
+import { OFFICIAL_UPDATES_DISABLED } from '../fork-build-updates'
 import type { InstallHandoff } from '../install/install-handoff'
 import type { MacStagingWatch } from '../install/mac-staging-watch'
 import type { TeamUpdateRules } from '../lifecycle/team-update-rules'
@@ -89,6 +90,10 @@ export class UpdateChecks {
     if (!feed.isRoutine && !teamRules.hold(status.pendingInstallVersion(), false)) {
       return false
     }
+    if (OFFICIAL_UPDATES_DISABLED) {
+      schedule.clearTeamPolicyCheckPending()
+      return false
+    }
     if (!app.isPackaged) {
       status.send({ state: 'not-available' })
       return false
@@ -164,7 +169,7 @@ export class UpdateChecks {
     ) {
       return
     }
-    if (!app.isPackaged) {
+    if (!app.isPackaged || OFFICIAL_UPDATES_DISABLED) {
       status.send({ state: 'not-available', userInitiated: true })
       return
     }

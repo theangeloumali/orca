@@ -114,7 +114,11 @@ export function runOrcadInternalReadReadinessPid(readinessPath: string | undefin
 export function runOrcadInternalOwnerAdmission(ownersJson: string | undefined): void {
   let owners: { name: string; path: string }[]
   try {
-    owners = JSON.parse(ownersJson ?? '[]')
+    const parsedOwners: unknown = JSON.parse(ownersJson ?? '[]')
+    if (!Array.isArray(parsedOwners)) {
+      throw new Error('owner list is not an array')
+    }
+    owners = parsedOwners
   } catch {
     process.stdout.write('UNVERIFIABLE owner-list\n', () => process.exit(0))
     return

@@ -6,12 +6,22 @@ import {
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 import { computeUnmountedSidebarRows } from './visible-worktrees'
 
+export { areAllProjectsCollapsed } from '#shared/sidebar-list/sections/projects-collapsed'
+
+function hidesNestedHeaders(key: string): boolean {
+  return key.startsWith('host:') || isProjectGroupHeaderKey(key)
+}
+
 export function getRenderedProjectCollapseKeys(
   rows: readonly HostSectionRow[],
   visibleKeys?: readonly string[]
 ): string[] {
   const keys = new Set(visibleKeys)
   for (const row of rows) {
+    if (row.type === 'host-header') {
+      keys.add(row.key)
+      continue
+    }
     if (row.type !== 'header') {
       continue
     }
@@ -23,13 +33,6 @@ export function getRenderedProjectCollapseKeys(
   return [...keys]
 }
 
-export function areAllProjectsCollapsed(
-  projectKeys: readonly string[],
-  collapsedGroups: ReadonlySet<string>
-): boolean {
-  return projectKeys.length > 0 && projectKeys.every((key) => collapsedGroups.has(key))
-}
-
 export function setAllProjectsCollapsed(
   collapsedGroups: ReadonlySet<string>,
   projectKeys: readonly string[],
@@ -37,8 +40,8 @@ export function setAllProjectsCollapsed(
 ): Set<string> {
   let keys = projectKeys
   // Reveal nested headers without lifting host or workspace filters.
-  if (!collapsed && projectKeys.some(isProjectGroupHeaderKey)) {
-    const expanded = new Set([...collapsedGroups].filter((key) => !isProjectGroupHeaderKey(key)))
+  if (!collapsed && projectKeys.some(hidesNestedHeaders)) {
+    const expanded = new Set([...collapsedGroups].filter((key) => !hidesNestedHeaders(key)))
     keys = getRenderedProjectCollapseKeys(computeUnmountedSidebarRows(expanded), projectKeys)
   }
   const next = new Set(collapsedGroups)

@@ -1,6 +1,4 @@
 import { useMemo } from 'react'
-import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
 import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import {
   filterCollapsedGroupsForProjectWindow,
@@ -60,6 +58,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     visibleWorktrees: rawVisibleWorktrees,
     pairedDeviceIdsByEnvironment,
     botListedWorktreeIdentities,
+    lineageParentIdentities,
+    workspaceNeedsYou,
     relayedWslCopies
   } = useVisibleSidebarWorktrees({
     filterState: effectiveFilterState,
@@ -69,12 +69,12 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     worktreeLineageById: args.worktreeLineageById,
     defaultHostId,
     agentSendTargetWorktreeId: args.agentSendTargetWorktreeId,
+    projectGrouping: args.projectGrouping,
     ignoreBotListed: skipBotHiddenFilter,
     ignoreHiddenProjects: isTabScope,
     ignoreRelayedWslCopies: projectWindowScope !== undefined
   })
   const repoOf = useMemo(() => createHostScopedRepoOf(repos, repoMap), [repos, repoMap])
-  const lineageParentIdentities = useAppStoreWithHostStatuses(selectSidebarLineageParentIdentities)
   const visibleWorktrees = useMemo(
     () =>
       scopeWorktreesForProjectWindow({
@@ -118,6 +118,9 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     folderWorkspaces: scopedFolderWorkspaces,
     pairedDeviceIdsByEnvironment,
     botListedWorktreeIdentities: skipBotHiddenFilter ? undefined : botListedWorktreeIdentities,
+    listedWorktrees: visibleWorktrees,
+    lineageParentIdentities,
+    workspaceNeedsYou,
     relayedWslCopies
   })
   const { visibleReposForRows, visibleFolderWorkspacesForRows } = visibleScope

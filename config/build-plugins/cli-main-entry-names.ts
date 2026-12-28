@@ -7,7 +7,6 @@ export const CLI_MAIN_ENTRY_NAMES = [
   'agent-hooks/installation/managed-agent-hook-controls',
   'gitlab/projects/project-ref-parser',
   'orca-profiles/profile-index-store',
-  'claude-accounts/runtime-auth/keychain',
   // The CLI checks a relocated runtime socket dir before it sends the auth token.
   'daemon/endpoint/publication/daemon-socket-endpoint-path',
   // Plugin checks on a Bun server run on the Node server beside it.
@@ -42,6 +41,8 @@ export const CLI_MAIN_ENTRY_NAMES = [
   'startup/network-compatibility/http1-compatibility-marker',
   // The CLI's own app environment, so main-process hook removers can resolve profile paths.
   'backend/node-service-environment',
+  // Vite defines ORCA_FORK_DEV_APP here; tsc-emitted CLI code never sees build defines.
+  'startup/dev-app/orca-dev-app',
   // `orca mcp connect` gets the MCP SDK (a devDependency) bundled in; the packaged CLI can't resolve it.
   'mcp-servers/agent-files/mcp-connect-bridge'
 ] as const

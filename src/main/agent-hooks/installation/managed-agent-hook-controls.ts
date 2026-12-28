@@ -20,6 +20,8 @@ import {
 import { errorMessage } from '../../../shared/errors/error-message'
 import { probeClaudeHookInstall } from '../../claude/hooks/windows-hook-files'
 import { detectLocalManagedAgentCliPresence } from './local-agent-cli-presence'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
+import { orcaDevSkippedHookStatus } from './orca-dev-hook-skip'
 import {
   MANAGED_AGENT_HOOK_ASYNC_REMOVERS,
   selectedInstallers,
@@ -112,6 +114,9 @@ async function refreshScripts(
   options: RefreshOptions,
   settings: ManagedHookSettings
 ): Promise<void> {
+  if (IS_ORCA_DEV_APP) {
+    return
+  }
   const allowed = options.agents ? new Set(options.agents) : null
   for (const [agent, refresh] of MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS) {
     if (
@@ -139,6 +144,11 @@ async function installHooks(
   settings: ManagedHookSettings,
   options: InstallOptions
 ): Promise<AgentHookInstallStatus[]> {
+  if (IS_ORCA_DEV_APP) {
+    return selectedInstallers({ agents: options.agents?.filter(isManagedAgentHookTarget) }).map(
+      ([agent]) => orcaDevSkippedHookStatus(agent)
+    )
+  }
   await refreshScripts(options, settings)
   const disabled = new Set(normalizeDisabledTuiAgents(settings?.disabledTuiAgents))
   const admitted = readAgentHookAdmissionPhase(settings) !== null
@@ -240,6 +250,10 @@ async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStat
     if (allowed !== null && !allowed.has(agent)) {
       continue
     }
+    if (IS_ORCA_DEV_APP) {
+      results.push(orcaDevSkippedHookStatus(agent))
+      continue
+    }
     try {
       results.push(observeRemoveStatus(agent, await remove({ launchSettings }), false))
     } catch (error) {
@@ -257,6 +271,9 @@ export async function removeManagedAgentHooksAsync(
     MANAGED_AGENT_HOOK_ASYNC_REMOVERS.filter(
       ([agent]) => allowed === null || allowed.has(agent)
     ).map(async ([agent, remove]) => {
+      if (IS_ORCA_DEV_APP) {
+        return orcaDevSkippedHookStatus(agent)
+      }
       try {
         return observeRemoveStatus(agent, await remove())
       } catch (error) {

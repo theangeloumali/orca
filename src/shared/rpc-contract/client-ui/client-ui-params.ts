@@ -22,7 +22,7 @@ import {
 } from '../../agent-status/presentation/agents-view-thread-filters'
 import { isReleaseChannel } from '../../updater/release-channel'
 import type { ReleaseChannel } from '../../updater/release-channel'
-import { ClientUiWorkspaceFilterFields } from './client-ui-workspace-filter-fields-params'
+import { ClientUiForkSidebarFields } from './client-ui-fork-sidebar-fields-params'
 import { TaskResumeState } from './task-resume-state-params'
 import { WorkspaceCleanup } from '../workspace-cleanup/workspace-cleanup-ui-params'
 import {
@@ -179,7 +179,7 @@ export const UiUpdateFields = lazyZodSchema(() =>
       manualRepoOrder: z
         .array(z.object({ hostId: z.string(), repoId: z.string() }).strict())
         .optional(),
-      ...ClientUiWorkspaceFilterFields,
+      ...ClientUiForkSidebarFields,
       // Part of App.tsx’s debounced writer; missing fields reject the whole paired-client payload.
       explorerDisplayRootByWorktree: z.record(z.string(), z.string()).optional(),
       gitGraphFiltersByWorktree: z

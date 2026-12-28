@@ -20,7 +20,7 @@ export type ClaudeThemeOwnership = {
 
 type OwnershipByConfigDir = Map<string, ClaudeThemeOwnership>
 
-// Why under ~/.orca, not userData: every Orca build on this machine must agree on what it replaced.
+// Shared ~/.orca, Orca Dev included: every Orca build on this machine must agree on what it replaced.
 function ownershipPath(): string {
   return join(orcaUserDir(), 'claude-theme-sync.json')
 }

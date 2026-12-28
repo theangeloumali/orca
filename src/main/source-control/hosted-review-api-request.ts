@@ -24,10 +24,11 @@ async function readResponseText(response: Response): Promise<string> {
 export async function requestHostedReviewJson<T>(
   url: URL,
   init: Omit<RequestInit, 'signal'>,
-  timeoutMs: number
+  timeoutMs: number,
+  send: (url: URL, init: RequestInit) => Promise<Response> = mainSessionFetch
 ): Promise<T> {
   try {
-    const response = await mainSessionFetch(url, {
+    const response = await send(url, {
       ...init,
       signal: AbortSignal.timeout(timeoutMs)
     })

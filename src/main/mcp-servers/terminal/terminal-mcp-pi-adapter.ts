@@ -2,6 +2,7 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import { piMcpServersConfig, piMcpServersExtensionSource } from '../../bots/tools/bot-tools-pi'
 import { expandLeadingHomePath } from '../../filesystem/home-path-expansion'
 import {
@@ -81,7 +82,8 @@ export const pi: TerminalMcpAdapter = {
     if (refused && !refused.delivered && refused.agentWide) {
       return refused
     }
-    if (launch.wsl) {
+    // Orca Dev leaves Pi's agent folder to prod; its launch file sits in Dev's own userData.
+    if (launch.wsl || IS_ORCA_DEV_APP) {
       const path = await launchTextFilePath(
         launch,
         'pi',

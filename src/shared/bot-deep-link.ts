@@ -1,6 +1,6 @@
 import { ACCESS_REQUEST_TOKEN_PATTERN } from './connector-bot-access-contract'
 import {
-  parseConnectorLinkUrl,
+  parseConnectorLinkUrl as parseOrcaSchemeConnectorLinkUrl,
   type ConnectorLinkDeepLink,
   type ConnectorLinkSource
 } from './connectors/connector-return-link-url'
@@ -17,7 +17,18 @@ export type BotDeepLink = {
   botItem?: number
 }
 
-export { parseConnectorLinkUrl, type ConnectorLinkDeepLink, type ConnectorLinkSource }
+export type { ConnectorLinkDeepLink, ConnectorLinkSource }
+
+export function parseConnectorLinkUrl(
+  value: string,
+  scheme = 'orca'
+): ConnectorLinkDeepLink | null {
+  const trimmed = value.trim()
+  const prefix = `${scheme}:`
+  return trimmed.slice(0, prefix.length).toLowerCase() === prefix
+    ? parseOrcaSchemeConnectorLinkUrl(`orca:${trimmed.slice(prefix.length)}`)
+    : null
+}
 
 /** `orca://bot/access-request?t=<token>`, the owner's "Review in Orca" on a request for access to a bot. */
 export type BotAccessRequestDeepLink = { token: string }

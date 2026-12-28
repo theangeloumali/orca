@@ -63,6 +63,8 @@ import type { MainWindowOpenOptions } from '../../window/main-window/main-window
 import { installedBundleRestart } from '../quit/installed-bundle-restart'
 import { isCrashReportReason } from '../../../shared/crash-reporting/crash-reporting'
 import { argvRequestsBackgroundOpen } from '../../../shared/app-lifecycle/launch/background-open-argv'
+import { markOrcaDevLaunchedOnWindowLoad } from '../dev-app/orca-dev-app-launch-marker'
+import { markForkLaunchedOnWindowLoad } from '../../updater/fork/fork-launch-marker'
 
 const TRAY_CREATE_FALLBACK_MS = 12_000
 const AGENT_STATE_CRASH_BREADCRUMB_MIN_INTERVAL_MS = 30_000
@@ -235,6 +237,8 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
     }
   }
   window.webContents.on('did-finish-load', onFirstWindowLoad)
+  markOrcaDevLaunchedOnWindowLoad(window.webContents)
+  markForkLaunchedOnWindowLoad(window.webContents)
   state.hasOpenedMainWindow = true
   window.on('closed', () => {
     // The registry already dropped this window; a replacement or a pop-out window may still be open.

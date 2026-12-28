@@ -4,7 +4,6 @@ import {
 } from '../../../../../shared/status-bar/status-bar-usage-format'
 import type { UISlice } from './ui-slice-contract'
 import { normalizeUsageMachine } from '../../../../../shared/agent-usage/display/usage-machine'
-import { workspaceHostScopeForVisibleHosts } from '../../../../../shared/workspace-view/workspace-host-visibility'
 import { createAgentsViewPreferenceActions } from './ui-slice-agents-view-preference-actions'
 import {
   DEFAULT_AGENT_ACTIVITY_DISPLAY_MODE,
@@ -25,11 +24,7 @@ import {
   DEFAULT_STATUS_BAR_USAGE_MODE,
   normalizeStatusBarUsageMode
 } from '../../../../../shared/status-bar/status-bar-usage-mode'
-import {
-  normalizeExecutionHostOrder,
-  normalizeExecutionHostScope,
-  normalizeVisibleExecutionHostIds
-} from '../../../../../shared/execution-host/execution-host'
+import { normalizeExecutionHostOrder } from '../../../../../shared/execution-host/execution-host'
 import {
   ALL_AUTOMATION_HOSTS_FILTER,
   toPersistedAutomationHostFilter
@@ -43,6 +38,7 @@ import {
 } from '../../../../../shared/workspace/status/workspace-statuses'
 import { createHostWorkspaceStatusActions } from './ui-slice-host-workspace-statuses'
 import { createUiBotPreferenceActions } from './ui-slice-bot-preference-actions'
+import { createUiQuickFilterActions } from './ui-slice-quick-filter-actions'
 import { createGroupPreferenceActions } from './collapsed-group-toggle'
 import { createLazyActionGroup } from '../worktrees/lazy-core-slice-actions'
 import type { AppStoreGet, AppStoreSet } from '../../types'
@@ -77,21 +73,6 @@ export function createUiPreferenceActions(set: AppStoreSet, get: AppStoreGet): P
     showSleepingWorkspaces: DEFAULT_SHOW_SLEEPING_WORKSPACES,
     setShowSleepingWorkspaces: (v) => set({ showSleepingWorkspaces: v }),
 
-    workspaceHostScope: 'all',
-    // Why: host scope is presentation/filtering only — must never trigger resource teardown (terminals, browser pages).
-    setWorkspaceHostScope: (scope) => {
-      const normalized = normalizeExecutionHostScope(scope)
-      const visibleWorkspaceHostIds = normalized === 'all' ? null : [normalized]
-      set({ workspaceHostScope: normalized, visibleWorkspaceHostIds })
-    },
-    visibleWorkspaceHostIds: null,
-    setVisibleWorkspaceHostIds: (ids) => {
-      const normalized = normalizeVisibleExecutionHostIds(ids)
-      set({
-        visibleWorkspaceHostIds: normalized,
-        workspaceHostScope: workspaceHostScopeForVisibleHosts(normalized, get().workspaceHostScope)
-      })
-    },
     workspaceHostOrder: [],
     setWorkspaceHostOrder: (ids) => {
       const workspaceHostOrder = normalizeExecutionHostOrder(ids)
@@ -121,6 +102,9 @@ export function createUiPreferenceActions(set: AppStoreSet, get: AppStoreGet): P
     setHidePoppedOutWorkspaces: (v) => set({ hidePoppedOutWorkspaces: v }),
     alwaysShowDefaultBranchWorkspace: true,
     setAlwaysShowDefaultBranchWorkspace: (v) => set({ alwaysShowDefaultBranchWorkspace: v }),
+    showOnlyRunningTerminals: false,
+    setShowOnlyRunningTerminals: (v) => set({ showOnlyRunningTerminals: v }),
+    ...createUiQuickFilterActions(set, get),
     ...createUiBotPreferenceActions(set, get),
 
     explorerDisplayRootByWorktree: {},
@@ -221,6 +205,11 @@ export function createUiPreferenceActions(set: AppStoreSet, get: AppStoreGet): P
     setShowAgentModels: (show) => {
       set({ showAgentModels: show })
       window.api.ui.set({ showAgentModels: show }).catch(console.error)
+    },
+    showWorkspaceHostSections: true,
+    setShowWorkspaceHostSections: (show) => {
+      set({ showWorkspaceHostSections: show })
+      window.api.ui.set({ showWorkspaceHostSections: show }).catch(console.error)
     },
     agentActivityDisplayMode: DEFAULT_AGENT_ACTIVITY_DISPLAY_MODE,
     setAgentActivityDisplayMode: (mode) => {

@@ -2,14 +2,16 @@ import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/m
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { getSettingsFocusedExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { getWorktreeIdsWithLiveAgent } from '@/lib/workspace/activity/worktree-activity-state'
-import type { useAppStore } from '@/store/index'
+import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
+import { SIDEBAR_FILTER_KEYS } from './sidebar-filter-actions'
 import { getWorktreeIdsWithStructuredChat } from './visible-worktree-activity-inputs'
 import {
   EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
   getPairedDeviceIdsByEnvironment
 } from '../../../../../shared/workspace-view/workspace-creator-visibility'
 import type { VisibleWorktreeOptions } from './compute-visible-worktrees'
+import { createWorktreeNeedsYouReader } from './desktop-workspace-row-facts'
 import { selectUnusedBareStores } from './unused-bare-stores'
 import { MAIN_WINDOW_KEY } from '../../../../../shared/window-ownership/window-claims'
 import {
@@ -18,10 +20,38 @@ import {
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { getWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import { indexHiddenProjects } from '../../../../../shared/project/catalog/hidden-projects'
+import { getSidebarProjectGroupingFromState } from '@/components/sidebar/worktree-list/listing/sidebar-project-grouping'
+
+export const SEAM_VISIBLE_WORKTREE_OPTIONS_FIELDS = [
+  ...SIDEBAR_FILTER_KEYS,
+  'agentStatusByPaneKey',
+  'agentStatusEpoch',
+  'browserTabsByWorktree',
+  'crossStoreLineageByStoreKey',
+  'folderWorkspaces',
+  'ownLineageInstallationId',
+  'pendingSidebarParents',
+  'projectHostSetups',
+  'projects',
+  'ptyIdsByTabId',
+  'removedRuntimeEnvironmentIds',
+  'repos',
+  'runtimeEnvironments',
+  'settings',
+  'showWorkspaceHostSections',
+  'sortBy',
+  'structuredChatSleptAtByPaneKey',
+  'tabsByWorktree',
+  'unifiedTabsByWorktree',
+  'workspaceLineageByChildKey',
+  'worktreeLineageById',
+  'worktreesByRepo',
+  'wslHostStatuses'
+] as const satisfies readonly (keyof AppState)[]
 
 /** Isolate store reads so sidebar, palette and keyboard shortcuts can share the pure visibility filter. */
 export function buildVisibleWorktreeOptionsFromState(
-  state: ReturnType<typeof useAppStore.getState>,
+  state: Pick<AppState, (typeof SEAM_VISIBLE_WORKTREE_OPTIONS_FIELDS)[number]>,
   statuses: RuntimeStatuses,
   repoMap: Map<string, Repo>
 ): VisibleWorktreeOptions {
@@ -59,6 +89,14 @@ export function buildVisibleWorktreeOptionsFromState(
       ? getPairedDeviceIdsByEnvironment(state.runtimeEnvironments, statuses)
       : EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
     alwaysShowDefaultBranchWorkspace: state.alwaysShowDefaultBranchWorkspace,
+    showOnlyRunningTerminals: state.showOnlyRunningTerminals,
+    terminalHostState: state,
+    showOnlyNeedsYou: state.showOnlyNeedsYou,
+    worktreeNeedsYou: state.showOnlyNeedsYou
+      ? createWorktreeNeedsYouReader(state.agentStatusByPaneKey.projection, Date.now())
+      : undefined,
+    findQuery: state.sidebarFindQuery,
+    projectGrouping: getSidebarProjectGroupingFromState(state),
     repoMap,
     hiddenProjects: indexHiddenProjects(state.repos, defaultHostId),
     workspaceHostScope: state.workspaceHostScope,

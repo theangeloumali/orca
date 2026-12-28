@@ -17,6 +17,7 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { OrcaUninstallSection } from './uninstall/OrcaUninstallSection'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import { DeleteAccountSection } from './account-deletion/DeleteAccountSection'
 
 type AdvancedPaneProps = {
@@ -156,17 +157,19 @@ export function AdvancedPane({ settings, updateSettings }: AdvancedPaneProps): R
       </SettingsGroup>
 
       {/* Hidden, not unmounted, so filtering mid-run keeps the run's progress. */}
-      <SettingsGroup
-        id="advanced-uninstall"
-        title={t('settings.uninstall.groupTitle', 'Uninstall')}
-        className={
-          matchesSettingsSearch(searchQuery, [getAdvancedSearchEntry().uninstall])
-            ? undefined
-            : 'hidden'
-        }
-      >
-        <OrcaUninstallSection />
-      </SettingsGroup>
+      {IS_ORCA_DEV_APP ? null : (
+        <SettingsGroup
+          id="advanced-uninstall"
+          title={t('settings.uninstall.groupTitle', 'Uninstall')}
+          className={
+            matchesSettingsSearch(searchQuery, [getAdvancedSearchEntry().uninstall])
+              ? undefined
+              : 'hidden'
+          }
+        >
+          <OrcaUninstallSection />
+        </SettingsGroup>
+      )}
 
       {showAccountDeletion ? (
         <SettingsGroup

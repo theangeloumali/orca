@@ -1,8 +1,20 @@
 import { findLastVisitedLiveWorkspaceId } from './workspace-navigation-history'
 import type { UISlice } from './ui-slice-contract'
 import { getSetupScriptPromptDismissalKey } from '../../../runtime/repo-hooks/setup-script-prompt'
+import { unionDismissalKeys } from '#shared/collections/dismissal-key-union'
 import { createOrcaHookTrustActions } from './ui-slice-orca-hook-trust-actions'
 import type { AppStoreGet, AppStoreSet } from '../../types'
+
+// Why: every window writes the same persisted set, so union with its latest value or a peer's dismissal is lost.
+async function persistClientSuggestionDismissal(set: AppStoreSet, get: AppStoreGet): Promise<void> {
+  const persisted = await window.api.ui.get()
+  const merged = unionDismissalKeys(
+    persisted.dismissedClientSuggestionsKey,
+    get().dismissedClientSuggestionsKey
+  )
+  set({ dismissedClientSuggestionsKey: merged })
+  await window.api.ui.set({ dismissedClientSuggestionsKey: merged })
+}
 
 export function createUiTrustActions(set: AppStoreSet, get: AppStoreGet): Partial<UISlice> {
   return {
@@ -101,6 +113,25 @@ export function createUiTrustActions(set: AppStoreSet, get: AppStoreGet): Partia
         window.api.ui.set({ statusBarCompactChangeNoticeDismissed: true }).catch(console.error)
         return { statusBarCompactChangeNoticeDismissed: true }
       }),
+    dismissedIdleProjectsKey: null,
+    dismissIdleProjects: (idleProjectsKey) => {
+      // Union like main does, so this window and the saved profile agree before a restart.
+      const merged = unionDismissalKeys(get().dismissedIdleProjectsKey, idleProjectsKey)
+      set({ dismissedIdleProjectsKey: merged })
+      window.api.ui.set({ dismissedIdleProjectsKey: merged }).catch(console.error)
+    },
+    dismissedClientSuggestionsKey: null,
+    dismissClientSuggestions: (suggestionsKey) => {
+      set((s) => ({
+        dismissedClientSuggestionsKey: unionDismissalKeys(
+          s.dismissedClientSuggestionsKey,
+          suggestionsKey
+        )
+      }))
+      persistClientSuggestionDismissal(set, get).catch(console.error)
+    },
+    clientGroupingSheetOpen: false,
+    setClientGroupingSheetOpen: (open) => set({ clientGroupingSheetOpen: open }),
     // Why default false: no later nudge may show before hydration reads the persisted flag.
     onboardingSettled: false,
     usageEmptyStateDismissed: false,

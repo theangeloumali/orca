@@ -13,6 +13,7 @@ import { getVersionManagerBinPaths } from '../codex-cli/command'
 import { isWindowsAppendOnlySeedDir } from '../../shared/shell/command-resolution/windows-append-only-seed-dirs'
 import { applyWindowsAppPath } from '../pty/environment/windows-app-path'
 import { getMainE2EConfig } from './testing/e2e-config'
+import { getOrcaDevAppUserDataPath, IS_ORCA_DEV_APP } from './dev-app/orca-dev-app'
 import { isDesktopCoreOwnerBackend } from '../../shared/backend/desktop-core-owner-switch'
 import { disabledChromiumFeatures } from './chromium-policy/disabled-chromium-features'
 import { readHttp1CompatibilityMarker } from './network-compatibility/http1-compatibility-marker'
@@ -224,6 +225,11 @@ export function configureDevUserDataPath(isDev: boolean): void {
     return
   }
 
+  if (IS_ORCA_DEV_APP) {
+    // Packaged Electron would otherwise default to `appData/orca`, which is prod's live profile.
+    app.setPath('userData', getOrcaDevAppUserDataPath(app.getPath('appData')))
+    return
+  }
   if (!isDev) {
     return
   }
@@ -264,12 +270,6 @@ export function configureOrcaUserDataPathEnv(): void {
   process.env.ORCA_USER_DATA_PATH = userDataPath
   // An Orca launched from another Orca terminal must own its CLI children.
   stampRuntimeSourceEnv(process.env, null)
-}
-
-export function shouldInstallManagedHooks(isDev: boolean): boolean {
-  void isDev
-  // Codex hooks now target Orca-owned homes; retain installation until every agent has its own seam.
-  return true
 }
 
 export function installDevParentDisconnectQuit(isDev: boolean): void {

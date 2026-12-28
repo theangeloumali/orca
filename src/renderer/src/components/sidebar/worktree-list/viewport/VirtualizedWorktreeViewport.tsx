@@ -35,6 +35,7 @@ import type { WorktreeSidebarScrollSuppression } from './use-scroll-suppression'
 import { EMPTY_PROJECT_GROUPS, type VirtualizedWorktreeViewportProps } from './viewport-props'
 import { useWorktreeDropCommitContext } from '../drag/use-drop-commit-context'
 import { buildWorktreeVirtualRowContext } from './virtual-row-context'
+import { useRowAppearance } from '../rows/use-row-appearance'
 import { useRepoHeaderProjectActions } from './use-repo-header-project-actions'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
 import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
@@ -310,6 +311,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     projection,
     activeFamilyRoots,
     renderRows,
+    rowAppearance: useRowAppearance(renderRows, props.hostOptions),
     firstHeaderIndex,
     virtualization,
     measureVirtualRowElement,

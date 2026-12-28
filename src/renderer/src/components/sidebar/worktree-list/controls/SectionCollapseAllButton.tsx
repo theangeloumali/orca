@@ -10,7 +10,7 @@ import {
   SIDEBAR_HEADER_FOLD_REVEAL_CLASS
 } from '../../sidebar-header-reveal'
 
-/** A section header's collapse-all toggle, revealed together with the header's fold chevron. */
+/** A section header's collapse-all toggle, revealed with the fold chevron unless always visible. */
 export function SectionCollapseAllButton({
   allCollapsed,
   onToggle,
@@ -18,6 +18,7 @@ export function SectionCollapseAllButton({
   expandLabel,
   shortcut,
   announcing = false,
+  alwaysVisible = false,
   toggleAttributes
 }: {
   allCollapsed: boolean
@@ -28,6 +29,8 @@ export function SectionCollapseAllButton({
   shortcut?: ShortcutKeyComboDetails
   /** A tour points at it, so it stays shown without hover. */
   announcing?: boolean
+  /** Shown at full width regardless of hover, for headers whose toggle is a primary control. */
+  alwaysVisible?: boolean
   /** Marks the wrapper for tours and tests, e.g. `{ 'data-projects-collapse-toggle': '' }`. */
   toggleAttributes?: Record<`data-${string}`, string>
 }): React.JSX.Element {
@@ -44,7 +47,7 @@ export function SectionCollapseAllButton({
           className={cn(
             // Why: the slot keeps its width at rest so revealing it on hover never shifts the title.
             'flex w-6 shrink-0 text-muted-foreground/80 transition-opacity duration-200 ease-out motion-reduce:transition-none can-hover:group-hover/sidebar-header:duration-300',
-            SIDEBAR_HEADER_FOLD_REVEAL_CLASS
+            !alwaysVisible && SIDEBAR_HEADER_FOLD_REVEAL_CLASS
           )}
         >
           <TooltipTrigger asChild>
