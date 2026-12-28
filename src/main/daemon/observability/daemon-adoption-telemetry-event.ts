@@ -184,11 +184,11 @@ export async function reportDaemonPtyCwdVerdict(args: {
     const cwdClass = classifyDaemonPtyCwd(cwd, homedir())
     const tccFolderClass =
       process.platform === 'darwin' && isMacTccFolderClass(cwdClass) ? cwdClass : null
-    const helperClass = `${args.daemonIdentity?.pid}:${args.daemonIdentity?.launchNonce}:${cwdClass}`
     const accessScope = tccFolderClass ?? cwd
+    const pendingDenialKey = `${args.daemonIdentity?.pid}:${args.daemonIdentity?.launchNonce}:${accessScope}`
     const reportingDaemonPid = findDaemonPid(args.daemonIdentity, args.pidPath)
     if (args.cwdReadableByDaemon === true) {
-      for (const denial of pendingDenials.get(helperClass) ?? []) {
+      for (const denial of pendingDenials.get(pendingDenialKey) ?? []) {
         denial.reallowed = true
       }
       clearDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
@@ -200,7 +200,7 @@ export async function reportDaemonPtyCwdVerdict(args: {
       }
       return
     }
-    const { denial, settle } = trackPendingDenial(helperClass)
+    const { denial, settle } = trackPendingDenial(pendingDenialKey)
     let capture: Awaited<ReturnType<typeof prepareTccDenialCapture>> | null = null
     let diverged = false
     try {

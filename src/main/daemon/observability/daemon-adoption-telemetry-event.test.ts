@@ -145,6 +145,28 @@ describe('reportDaemonPtyCwdVerdict folder-denial heal', () => {
     expect(isStillDenied?.()).toBe(false)
   })
 
+  it.each([
+    ['still heals when an unrelated folder', '/tmp', 1],
+    ['does not heal when the same folder', '/Volumes/NAS/project', 0]
+  ])(
+    '%s is readable while the denial is being checked',
+    async (_case, readableCwd, expectedHeals) => {
+      const report = (cwd: string, cwdReadableByDaemon: boolean) =>
+        reportDaemonPtyCwdVerdict({
+          cwd,
+          cwdReadableByDaemon,
+          pidPath: null,
+          daemonIdentity: { pid: 8181, startedAtMs: 1, launchNonce: 'checking' }
+        })
+      vi.mocked(enumerateDirectoryOnce).mockImplementationOnce(async () => {
+        await report(readableCwd, true)
+        return 'ok'
+      })
+      await report('/Volumes/NAS/project', false)
+      expect(healTerminalServiceOnFolderDenial).toHaveBeenCalledTimes(expectedHeals)
+    }
+  )
+
   it('notices the recovery of a service whose denial came without its identity', async () => {
     vi.mocked(readDaemonPidRecordAsync).mockResolvedValueOnce(daemonRecord(7171))
     const report = (cwdReadableByDaemon: boolean, launchNonce: string | null) =>
