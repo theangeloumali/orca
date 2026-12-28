@@ -74,7 +74,10 @@ describe('a server that shares its address with others', () => {
     'https://shared.example/gitea2/api/v1/user',
     'https://shared.example/user/login',
     'https://shared.example/gitea/..%2Fother/api/v1/user',
-    'https://shared.example/gitea/%2e%2e%2Fother/api/v1/user'
+    'https://shared.example/gitea/%2e%2e%2Fother/api/v1/user',
+    'https://shared.example/gitea/..%5Cother/api/v1/user',
+    'https://shared.example/other/..%2Fgitea/api/v1/user',
+    'https://shared.example/gitea%2Fapi/v1/user'
   ])('never sends the token on a redirect to %s', async (location) => {
     const sent = serveRedirects(302, location, `${sharedBaseUrl}/user`)
     await requestJsonAtBase(sharedBaseUrl, '/user', { authConfig: sharedAuth })

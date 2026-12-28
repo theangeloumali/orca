@@ -140,27 +140,20 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
     const automatic = reason !== 'remote_request'
     healInFlight = true
     try {
-      const expectedDaemonPid =
-        request.expectedDaemonPid ??
-        request.record?.pid ??
-        (automatic ? (await deps.readDaemonRecord())?.pid : undefined)
-      if (automatic && expectedDaemonPid === undefined) {
-        return skipped('not_stale')
-      }
-      if (automatic && (await chatWait.stillWorking())) {
-        // The retry rereads the pid record, so a service replaced meanwhile is skipped.
-        chatWait.retryLater(() => heal(reason, { expectedDaemonPid }))
-        return skipped('chats_working')
-      }
       const record = request.record ?? (await deps.readDaemonRecord())
       if (record?.startedAtMs == null) {
         return skipped('not_stale')
       }
-      if (expectedDaemonPid !== undefined && record.pid !== expectedDaemonPid) {
+      if (request.expectedDaemonPid !== undefined && record.pid !== request.expectedDaemonPid) {
         return skipped('service_replaced')
       }
       if (automatic && healedDaemonPids.has(record.pid)) {
         return skipped('rate_limited')
+      }
+      if (automatic && (await chatWait.stillWorking(record.pid))) {
+        // The retry rereads the pid record, so a service replaced meanwhile is skipped.
+        chatWait.retryLater(record.pid, () => heal(reason, { expectedDaemonPid: record.pid }))
+        return skipped('chats_working')
       }
       // Agents active since the oldest shell resume, including ones in an adopted terminal host.
       const startedAtMs =

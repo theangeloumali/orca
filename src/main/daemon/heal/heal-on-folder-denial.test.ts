@@ -40,10 +40,14 @@ describe('healTerminalServiceOnFolderDenial', () => {
     })
   })
 
-  it('heals the current service when the denying daemon is unknown', async () => {
+  it('leaves the current service alone when nothing says which one denied the folder', async () => {
     const deps = fakeDeps(async () => 'ok')
-    await healTerminalServiceOnFolderDenial(CWD, undefined, deps)
-    expect(deps.heal).toHaveBeenCalledWith('folder_access_denied', { expectedDaemonPid: undefined })
+    await expect(healTerminalServiceOnFolderDenial(CWD, undefined, deps)).resolves.toEqual({
+      status: 'skipped',
+      reason: 'no_service'
+    })
+    expect(deps.probe).not.toHaveBeenCalled()
+    expect(deps.heal).not.toHaveBeenCalled()
   })
 
   it('skips the probe when no heal could run now anyway', async () => {

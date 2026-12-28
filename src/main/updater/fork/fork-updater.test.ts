@@ -123,12 +123,13 @@ describe('ForkUpdater install', () => {
     expect(deps.quit).toHaveBeenCalledOnce()
   })
 
-  it('refuses a second Restart while the first install is under way', async () => {
+  it('joins a second Restart to the install that is under way', async () => {
     const { forkUpdater, deps } = updater()
     await forkUpdater.check(false)
     const [first, second] = await Promise.all([forkUpdater.install(), forkUpdater.install()])
-    expect([first, second]).toEqual([true, false])
+    expect([first, second]).toEqual([true, true])
     expect(deps.spawnDetached).toHaveBeenCalledOnce()
+    expect(deps.onInstallStopped).not.toHaveBeenCalled()
   })
 
   it('does not install a download that changed on disk since it was checked', async () => {

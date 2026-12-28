@@ -167,16 +167,20 @@ function giteaInstanceBasePath(pathname: string): string {
   return pathname.replace(/\/+$/, '').replace(/\/api\/v1$/i, '')
 }
 
-export function isTokenAllowedForBaseUrl(baseUrl: string, configuredBaseUrl: string): boolean {
+function isInsideGiteaInstance(
+  url: string,
+  configuredBaseUrl: string,
+  hasPathTraversal: (pathname: string) => boolean
+): boolean {
   try {
-    const target = new URL(baseUrl)
+    const target = new URL(url)
     const configured = new URL(configuredBaseUrl)
     if (
       !isAllowedTokenTransport(target) ||
       target.origin !== configured.origin ||
       target.username !== '' ||
       target.password !== '' ||
-      hasEncodedPathTraversal(target.pathname)
+      hasPathTraversal(target.pathname)
     ) {
       return false
     }
@@ -192,10 +196,14 @@ export function isTokenAllowedForBaseUrl(baseUrl: string, configuredBaseUrl: str
   }
 }
 
+export function isTokenAllowedForBaseUrl(baseUrl: string, configuredBaseUrl: string): boolean {
+  return isInsideGiteaInstance(baseUrl, configuredBaseUrl, hasEncodedPathTraversal)
+}
+
 export function isTokenAllowedForRedirect(target: URL, configuredBaseUrl: string): boolean {
-  const asServerDecodes = new URL(target)
-  asServerDecodes.pathname = target.pathname.replace(/%2f/gi, '/')
-  return isTokenAllowedForBaseUrl(asServerDecodes.href, configuredBaseUrl)
+  return isInsideGiteaInstance(target.href, configuredBaseUrl, (pathname) =>
+    hasEncodedPathTraversal(pathname.replace(/%2f/gi, '/'))
+  )
 }
 
 // Require a configured Gitea server URL (ORCA_GITEA_API_BASE_URL or Settings) matching both origin and base-path prefix so untrusted remotes cannot harvest ORCA_GITEA_TOKEN.

@@ -18,6 +18,8 @@ vi.mock('../endpoint/identity/daemon-endpoint-incarnation', () => ({
   readDaemonPidRecordAsync: vi.fn(async () => null)
 }))
 
+import { readDaemonPidRecordAsync } from '../endpoint/identity/daemon-endpoint-incarnation'
+import { enumerateDirectoryOnce } from '../permissions/directory-enumeration-probe'
 import { recordDaemonFolderAccessMismatch } from '../permissions/daemon-folder-access-mismatch'
 import {
   installFolderDenialHealer,
@@ -57,6 +59,33 @@ describe('reportDaemonPtyCwdVerdict folder-denial heal', () => {
       pidPath: null,
       daemonIdentity: { pid: 4242, startedAtMs: 1, launchNonce: 'nonce' }
     })
+    expect(healTerminalServiceOnFolderDenial).toHaveBeenCalledWith(DENIED_CWD, 4242)
+  })
+
+  it('names the service that was running at the denial when it is too old to identify itself', async () => {
+    const recordOf = (pid: number) => ({
+      pid,
+      startedAtMs: 1,
+      entryPath: null,
+      appVersion: null,
+      launchNonce: null,
+      linuxStartTicks: null,
+      bootId: null,
+      spawnerExecPath: null,
+      cgroupUnit: null
+    })
+    vi.mocked(readDaemonPidRecordAsync).mockResolvedValue(recordOf(4242))
+    vi.mocked(enumerateDirectoryOnce).mockImplementationOnce(async () => {
+      vi.mocked(readDaemonPidRecordAsync).mockResolvedValue(recordOf(9999))
+      return 'ok'
+    })
+    await reportDaemonPtyCwdVerdict({
+      cwd: DENIED_CWD,
+      cwdReadableByDaemon: false,
+      pidPath: '/tmp/orca-heal-daemon.pid',
+      daemonIdentity: null
+    })
+    vi.mocked(readDaemonPidRecordAsync).mockResolvedValue(null)
     expect(healTerminalServiceOnFolderDenial).toHaveBeenCalledWith(DENIED_CWD, 4242)
   })
 

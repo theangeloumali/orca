@@ -125,8 +125,11 @@ export class ForkUpdater {
 
   /** Quits Orca and hands the verified build to a step that outlives it; false when nothing started. */
   async install(trigger: UpdateInstallTrigger = 'manual'): Promise<boolean> {
+    if (this.installing) {
+      return true
+    }
     const prepared = this.prepared
-    if (!prepared || this.installing || this.busy) {
+    if (!prepared || this.busy) {
       return false
     }
     this.installing = true

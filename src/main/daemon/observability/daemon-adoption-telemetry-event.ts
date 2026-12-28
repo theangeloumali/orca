@@ -131,6 +131,13 @@ export async function trackDaemonPtyCwdVerdict(
   }
 }
 
+async function findDenyingDaemonPid(
+  daemonIdentity: DaemonEndpointIdentity | null,
+  pidPath: string | null
+): Promise<number | undefined> {
+  return daemonIdentity?.pid ?? (await readDaemonPidRecordAsync(pidPath))?.pid
+}
+
 type PendingDenial = { reallowed: boolean }
 
 // A denial's app-side read can finish after the same helper read that folder class again; only
@@ -182,6 +189,7 @@ export async function reportDaemonPtyCwdVerdict(args: {
       return
     }
     const { denial, settle } = trackPendingDenial(helperClass)
+    const denyingDaemonPid = findDenyingDaemonPid(args.daemonIdentity, args.pidPath)
     let capture: Awaited<ReturnType<typeof prepareTccDenialCapture>> | null = null
     let diverged = false
     try {
@@ -202,7 +210,7 @@ export async function reportDaemonPtyCwdVerdict(args: {
     }
     // Show the notice before waiting for the codesign probe.
     recordDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
-    void folderDenialHealer?.(cwd, args.daemonIdentity?.pid).catch((error: unknown) => {
+    void folderDenialHealer?.(cwd, await denyingDaemonPid).catch((error: unknown) => {
       console.warn('[daemon] terminal service heal after folder denial failed', error)
     })
     if (capture) {

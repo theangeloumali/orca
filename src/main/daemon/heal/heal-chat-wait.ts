@@ -38,32 +38,33 @@ export type HealChatWaitDeps = {
 
 /** An automatic heal waits for chats under the service to finish their reply, up to a limit. */
 export function createHealChatWait(deps: HealChatWaitDeps) {
-  let waitStartedAtMs: number | null = null
-  let retryPending = false
+  let wait: { daemonPid: number; startedAtMs: number } | null = null
+  const daemonPidsWithPendingRetry = new Set<number>()
   return {
-    stillWorking: async (): Promise<boolean> => {
+    stillWorking: async (daemonPid: number): Promise<boolean> => {
       if (!(await deps.chatsWorking().catch(() => UNKNOWN_COUNTS_AS_WORKING))) {
-        waitStartedAtMs = null
+        wait = null
         return false
       }
-      waitStartedAtMs ??= deps.now()
-      if (deps.now() - waitStartedAtMs < CHAT_WAIT_LIMIT_MS) {
+      if (wait?.daemonPid !== daemonPid) {
+        wait = { daemonPid, startedAtMs: deps.now() }
+      }
+      if (deps.now() - wait.startedAtMs < CHAT_WAIT_LIMIT_MS) {
         return true
       }
       // This heal goes ahead; a later one waits its own full time.
-      waitStartedAtMs = null
+      wait = null
       return false
     },
-    /** One retry at a time, after a pause. */
-    retryLater: (retry: () => Promise<unknown>): void => {
-      if (retryPending) {
+    retryLater: (daemonPid: number, retry: () => Promise<unknown>): void => {
+      if (daemonPidsWithPendingRetry.has(daemonPid)) {
         return
       }
-      retryPending = true
+      daemonPidsWithPendingRetry.add(daemonPid)
       void deps
         .sleep(CHAT_RETRY_MS)
         .then(() => {
-          retryPending = false
+          daemonPidsWithPendingRetry.delete(daemonPid)
           return retry()
         })
         .then(

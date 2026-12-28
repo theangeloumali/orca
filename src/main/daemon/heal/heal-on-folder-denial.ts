@@ -17,10 +17,12 @@ const REAL_DEPS: FolderDenialHealDeps = {
 /** Replaces the denying service only when a fresh one could read the folder; otherwise the Fix notice stays. */
 export async function healTerminalServiceOnFolderDenial(
   cwd: string,
-  // Unknown for a daemon too old to report its identity: then the current service is healed.
   denyingDaemonPid: number | undefined,
   deps: FolderDenialHealDeps = REAL_DEPS
 ): Promise<TerminalServiceHealResult> {
+  if (denyingDaemonPid === undefined) {
+    return { status: 'skipped', reason: 'no_service' }
+  }
   // The probe spawns a helper process: skip it while no heal could run anyway.
   const blocked = deps.blockedReason('folder_access_denied')
   if (blocked) {
