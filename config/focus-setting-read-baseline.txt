@@ -9,7 +9,6 @@
 1 src/renderer/src/app-shell/ipc-events/runtime-events/runtime-environment-subscription-selection.ts
 1 src/renderer/src/app-shell/ipc-events/terminal/terminal-request-ipc-bridge.ts
 1 src/renderer/src/app-shell/ipc-events/useIpcEvents.ts
-1 src/renderer/src/attention/unread/UnreadDockBadgeSync.tsx # Dock count follows the sidebar's default host
 3 src/renderer/src/attention/unread/unread-badge-count-selector.ts # Dock count follows the sidebar's default host
 1 src/renderer/src/component-fixtures/component-fixture-explorer.tsx # dev-only fixture page seeds default settings
 1 src/renderer/src/components/activity/ActivityPrototypePage.tsx
