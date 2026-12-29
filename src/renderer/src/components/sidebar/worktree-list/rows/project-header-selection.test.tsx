@@ -13,6 +13,7 @@ import type { GroupHeaderRow, WorktreeGroupBy } from '#shared/sidebar-list/row-t
 import { ProjectHeaderSelectionScope, SelectableProjectHeader } from './project-header-selection'
 import { ProjectHeaderSelectionStateContext } from './project-header-selection-context'
 import {
+  RepoHeaderMenuScope,
   RepoHeaderProjectActionsMenu,
   type RepoHeaderProjectActions
 } from './repo-header-project-actions'
@@ -76,6 +77,7 @@ function Harness({
   groupBy = 'repo',
   setNameDialog = vi.fn(),
   menuFor,
+  rightClickFor,
   onSelectionRender
 }: {
   projects: Repo[]
@@ -83,6 +85,7 @@ function Harness({
   groupBy?: WorktreeGroupBy
   setNameDialog?: React.ComponentProps<typeof ProjectHeaderSelectionScope>['setNameDialog']
   menuFor?: Repo
+  rightClickFor?: Repo
   onSelectionRender?: (keys: ReadonlySet<string>) => void
 }): React.JSX.Element {
   const rows: HostSectionRow[] = projects.map(header)
@@ -123,6 +126,22 @@ function Harness({
               projectGroups={useAppStore.getState().projectGroups}
               actions={noopMenuActions}
             />
+          ) : null}
+          {rightClickFor ? (
+            <RepoHeaderMenuScope
+              repo={rightClickFor}
+              label={rightClickFor.displayName}
+              projectGroups={useAppStore.getState().projectGroups}
+              actions={noopMenuActions}
+            >
+              <span>{`right-click ${rightClickFor.displayName}`}</span>
+              <RepoHeaderProjectActionsMenu
+                repo={rightClickFor}
+                label={rightClickFor.displayName}
+                projectGroups={useAppStore.getState().projectGroups}
+                actions={noopMenuActions}
+              />
+            </RepoHeaderMenuScope>
           ) : null}
           {onSelectionRender ? <SelectionProbe onRender={onSelectionRender} /> : null}
         </ProjectHeaderSelectionScope>
@@ -300,6 +319,22 @@ describe('project header multi-select', () => {
     fireEvent.pointerDown(infra, { button: 0, pointerType: 'mouse' })
     expect(isSelected('alpha')).toBe(false)
     fireEvent.click(infra)
+    await vi.waitFor(() => expect(moveProjectToGroup).toHaveBeenCalledTimes(2))
+    expect(moveProjectToGroup.mock.calls.map(([repo]) => repo.id)).toEqual(['alpha', 'beta'])
+  })
+
+  it.each([
+    ['mouse', { clientX: 5, clientY: 5 }],
+    ['keyboard', { clientX: 0, clientY: 0 }]
+  ])("groups the whole selection from a header's menu opened by %s", async (_, position) => {
+    const moveProjectToGroup = vi.fn().mockResolvedValue(true)
+    useAppStore.setState({ projectGroups: [localGroup], moveProjectToGroup })
+    render(<Harness projects={[alpha, beta]} onToggle={vi.fn()} rightClickFor={alpha} />)
+    fireEvent.click(headerFor('alpha'), { metaKey: true })
+    fireEvent.click(headerFor('beta'), { metaKey: true })
+    fireEvent.contextMenu(screen.getByText('right-click alpha'), position)
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Group 2 selected…' }))
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Infra' }))
     await vi.waitFor(() => expect(moveProjectToGroup).toHaveBeenCalledTimes(2))
     expect(moveProjectToGroup.mock.calls.map(([repo]) => repo.id)).toEqual(['alpha', 'beta'])
   })

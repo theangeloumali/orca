@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -10,7 +10,6 @@ import {
   readHiddenVmCheckouts,
   subscribeHiddenVmCheckouts
 } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import { selectHidesEmptyProjectGroups } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
 
 /** Repos that get an empty project header; hidden ones never do, and a filter naming only hidden ones is ignored. */
 export function useEmptyProjectPlaceholderRepoIds(args: {
@@ -21,6 +20,7 @@ export function useEmptyProjectPlaceholderRepoIds(args: {
   visibleWorktrees: readonly Worktree[]
   filterRepoIds: readonly string[]
   sweepsSleepingMainWorktrees: boolean
+  hideEmptyProjects: boolean
   defaultHostId: ExecutionHostId
 }): Set<string> {
   const {
@@ -30,14 +30,11 @@ export function useEmptyProjectPlaceholderRepoIds(args: {
     visibleWorktrees,
     filterRepoIds,
     sweepsSleepingMainWorktrees,
+    hideEmptyProjects,
     defaultHostId
   } = args
   const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
-  const hideEmptyProjects = useAppStoreFields(
-    ['showOnlyRunningTerminals', 'showOnlyNeedsYou', 'sidebarFindQuery'],
-    selectHidesEmptyProjectGroups
-  )
   return useMemo(
     () =>
       getEmptyProjectPlaceholderRepoIds({

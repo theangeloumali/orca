@@ -75,7 +75,7 @@ export class RebootResume {
   }: RebootContinueRequest): Promise<void> {
     const { host, mobileTerminals } = this.deps
     const { service } = host
-    const handle = service.getTerminalHandleForPaneKey(paneKey)
+    const handle = service.parts.records.getTerminalHandleForPaneKey(paneKey)
     if (!handle) {
       return
     }
@@ -85,7 +85,7 @@ export class RebootResume {
       agent,
       requestId: `${paneKey}:${sessionId}:reboot-continue`,
       stillWanted: () =>
-        service.getTerminalHandleForPaneKey(paneKey) === handle &&
+        service.parts.records.getTerminalHandleForPaneKey(paneKey) === handle &&
         rebootContinueStillWanted({
           rows: host.inputs.getAgentProviderSessionRowsForPane?.(paneKey) ?? [],
           conversation: terminals.paneConversation(paneKey, sessionId),

@@ -56,7 +56,7 @@ async function healAfterDenial() {
 describe('a folder heal while the connection to the service is down', () => {
   beforeEach(() => {
     listRelays.mockResolvedValue(new Map([['chat-1', { exit: null }]]))
-    restartDaemon.mockResolvedValue({ killedCount: 1 })
+    restartDaemon.mockResolvedValue({ status: 'restarted', killedCount: 1 })
   })
   afterEach(() => {
     vi.clearAllMocks()

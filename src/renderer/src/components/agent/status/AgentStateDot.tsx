@@ -19,9 +19,15 @@ import type { AgentListStatus } from '../../../../../shared/agent-status/present
 
 export type AgentDotState = AgentListStatus
 
+const SIZES = {
+  sm: { ringClass: 'size-2.5', iconPx: 12 },
+  md: { ringClass: 'size-3', iconPx: 14 },
+  lg: { ringClass: 'size-3.5', iconPx: 16 }
+}
+
 type Props = {
   state: AgentDotState
-  size?: 'sm' | 'md'
+  size?: keyof typeof SIZES
   className?: string
   /** Overrides the hover tooltip; null suppresses it for an existing tooltip. */
   title?: string | null
@@ -32,8 +38,6 @@ type Props = {
   /** The agent's current tool; a waiting agent on a non-question tool is asking for permission. */
   toolName?: string
 }
-
-const ICON_SIZE = { sm: 12, md: 14 } as const
 
 type ProgressRing = { tone: AgentProgressRingTone; percent: number }
 
@@ -75,6 +79,7 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   toolName
 }: Props): React.JSX.Element {
   const t = useTranslate()
+  const { ringClass, iconPx } = SIZES[size]
   const ring = progressRing(state, progress)
   const announceUnread = unread === true && state === 'done'
   // Pass t: React Compiler caches these on their inputs, so module translate() would keep the old language.
@@ -88,24 +93,18 @@ export const AgentStateDot = React.memo(function AgentStateDot({
 
   const indicator = ring ? (
     // Announce the label once on the progressbar itself.
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center',
-        size === 'md' ? 'h-3 w-3' : 'h-2.5 w-2.5',
-        className
-      )}
-    >
+    <span className={cn('inline-flex shrink-0 items-center justify-center', ringClass, className)}>
       <AgentProgressRing
         percent={ring.percent}
         tone={ring.tone}
         label={label}
-        className={size === 'md' ? 'size-3' : 'size-2.5'}
+        className={ringClass}
       />
     </span>
   ) : (
     <AgentStateIcon
       state={agentIconStateForListStatus(state, { unread, toolName })}
-      size={ICON_SIZE[size]}
+      size={iconPx}
       label={label}
       className={className}
     />

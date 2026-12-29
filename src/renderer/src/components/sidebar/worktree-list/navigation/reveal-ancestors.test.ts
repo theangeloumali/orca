@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import type { Repo } from '#shared/repository/repo-types'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
-import { getSidebarProjectGrouping } from '../listing/sidebar-project-grouping'
+import { getSidebarProjectGrouping } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 import { getSidebarRowRevealAncestorKeys } from './reveal-ancestors'
 
 const group = (id: string, executionHostId?: ProjectGroup['executionHostId']): ProjectGroup => ({

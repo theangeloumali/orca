@@ -60,3 +60,31 @@ describe('group custom color dialog', () => {
     expect(toggleGroup).not.toHaveBeenCalled()
   })
 })
+
+describe('group menu in a list that draws neither colors nor collapse-all', () => {
+  it('offers only what that list can do', async () => {
+    render(
+      <TooltipProvider>
+        <ProjectGroupHeaderMenu
+          groupId="clients"
+          label="Clients"
+          projectGroup={null}
+          onRename={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+
+    expect(
+      screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))
+    ).toEqual(['Group actions for Clients'])
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Group actions for Clients' }), {
+      key: 'Enter'
+    })
+    await screen.findByRole('menuitem', { name: 'Rename group' })
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Rename group',
+      'Delete group'
+    ])
+  })
+})

@@ -21,7 +21,7 @@ import type { Translate } from '@/i18n/use-translate'
 import { getProjectGroupHeaderKey } from '../../../../shared/sidebar-list/sections/group-keys'
 import { getDistinctProjectGroups } from '../../../../shared/project/groups/project-groups'
 import { getProjectHeaderRevealTarget } from '../../../../shared/sidebar-list/sections/project-section-grouping'
-import { getSidebarProjectGrouping } from '@/components/sidebar/worktree-list/listing/sidebar-project-grouping'
+import { getSidebarProjectGrouping } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 
 export type CmdJProjectGroupResult = {
   id: string

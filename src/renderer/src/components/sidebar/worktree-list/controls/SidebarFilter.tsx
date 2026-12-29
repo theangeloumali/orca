@@ -16,7 +16,6 @@ import { canHidePoppedOut } from '@/lib/workspace/ownership/window-ownership-cli
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Button } from '@/components/ui/button'
-import { Collapse } from '@/components/ui/collapse'
 import {
   Command,
   CommandEmpty,
@@ -219,7 +218,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
           shortcutLabel={isUnassignedShortcutLabel(sleepingShortcut) ? undefined : sleepingShortcut}
         />
         {/* Show the exemption only while its parent sleeping-workspace filter can use it. */}
-        <Collapse open={!showSleepingWorkspaces}>
+        {!showSleepingWorkspaces && (
           <FilterToggleRow
             indented
             icon={<GitBranch className="size-3.5" />}
@@ -234,7 +233,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
             checked={alwaysShowDefaultBranchWorkspace}
             onChange={setAlwaysShowDefaultBranchWorkspace}
           />
-        </Collapse>
+        )}
         <FilterToggleRow
           icon={<GitBranch className="size-3.5" />}
           label={t('auto.components.sidebar.SidebarFilter.e5cb32a898', 'Hide default branch')}

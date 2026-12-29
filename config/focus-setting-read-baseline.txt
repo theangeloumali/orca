@@ -58,7 +58,7 @@
 1 src/renderer/src/components/new-workspace/source-search/use-smart-workspace-secondary-searches.ts
 6 src/renderer/src/components/new-workspace/source-search/use-work-item-source-foundation.ts
 1 src/renderer/src/components/new-workspace/source-search/use-work-item-source-search.ts
-1 src/renderer/src/components/onboarding/landing/Landing.tsx
+1 src/renderer/src/components/onboarding/landing/LandingSetupIssues.tsx
 1 src/renderer/src/components/onboarding/landing/landing-preflight-runtime.ts
 2 src/renderer/src/components/right-sidebar/checks-panel/review-actions/checks-panel-hosted-review-click-routing.ts
 1 src/renderer/src/components/right-sidebar/hosted-review/creation/use-create-pull-request-base-ref-discovery.ts
@@ -300,7 +300,7 @@
 1 src/renderer/src/store/terminals/tabs/presentation/terminal-tab-appearance.ts
 1 src/renderer/src/web/preload-api/app/web-app-api.ts
 4 src/renderer/src/web/preload-api/preferences/web-preference-normalization.ts # fork: mergeRuntimeSettings keeps this browser's per-host overrides
-11 src/renderer/src/web/preload-api/preferences/web-preferences-store.ts
+10 src/renderer/src/web/preload-api/preferences/web-preferences-store.ts
 13 src/renderer/src/web/preload-api/preferences/web-settings-api.ts
 7 src/renderer/src/web/preload-api/preferences/web-settings-storage.ts # fork: split out of web-preferences-store.ts, which drops from 18 to 11
 8 src/renderer/src/web/preload-api/preferences/web-ui-api.ts

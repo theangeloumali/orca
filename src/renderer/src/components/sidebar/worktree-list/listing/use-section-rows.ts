@@ -41,6 +41,10 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   // Why: manual header order is bound to state.repos; Recent/Smart derive order from the sorted worktree stream.
   const allRepoIds = useMemo(() => repos.map((r) => r.id), [repos])
   const repoOrder = useMemo(() => getLogicalRepoOrderRankById(allRepoIds), [allRepoIds])
+  const hideEmptyProjectGroups = useAppStoreFields(
+    ['showOnlyRunningTerminals', 'showOnlyNeedsYou', 'sidebarFindQuery'],
+    selectHidesEmptyProjectGroups
+  )
   const placeholderRepoIds = useEmptyProjectPlaceholderRepoIds({
     groupBy: args.groupBy,
     repos,
@@ -48,6 +52,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     visibleWorktrees: worktrees,
     filterRepoIds: args.filterRepoIds,
     sweepsSleepingMainWorktrees: args.sweepsSleepingMainWorktrees,
+    hideEmptyProjects: hideEmptyProjectGroups,
     defaultHostId
   })
 
@@ -72,10 +77,6 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   )
   const hostLabelById = selectHostLabels(hostOptions)
   const showMachineSections = useAppStoreKey('showWorkspaceHostSections')
-  const hideEmptyProjectGroups = useAppStoreFields(
-    ['showOnlyRunningTerminals', 'showOnlyNeedsYou', 'sidebarFindQuery'],
-    selectHidesEmptyProjectGroups
-  )
 
   // Machine sections draw per-host lanes, so lane collapse is per host there too.
   const hostScopedGroups = hasHostScopedCollapse({ ...args, showHostSections: showMachineSections })

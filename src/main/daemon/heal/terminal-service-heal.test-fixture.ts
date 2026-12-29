@@ -19,7 +19,10 @@ export function fakeDeps(
     readTerminalHostStartedAtMs: vi.fn<TerminalServiceHealDeps['readTerminalHostStartedAtMs']>(
       async () => null
     ),
-    restart: vi.fn<TerminalServiceHealDeps['restart']>(async () => ({ killedCount: 3 })),
+    restart: vi.fn<TerminalServiceHealDeps['restart']>(async () => ({
+      status: 'restarted',
+      killedCount: 3
+    })),
     openResumeWindow: vi.fn<TerminalServiceHealDeps['openResumeWindow']>(),
     chatsWorking: vi.fn<TerminalServiceHealDeps['chatsWorking']>(async () => false),
     sleep: vi.fn<TerminalServiceHealDeps['sleep']>(() => new Promise<void>(() => {}))

@@ -3,7 +3,7 @@ import { getProjectHostSetupProjectionFromState } from '@/store/projects/project
 import type { Repo } from '#shared/repository/repo-types'
 import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { getProjectHeaderRevealTarget } from '#shared/sidebar-list/sections/project-section-grouping'
-import { getSidebarProjectGrouping } from './sidebar-project-grouping'
+import { getSidebarProjectGrouping } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 import {
   getProjectGroupSubtreeCollapseKeys,
   toggleProjectGroupSubtreeCollapsed

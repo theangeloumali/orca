@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { daemonRuntimeDirFor } from '../daemon/endpoint/publication/daemon-runtime-dir'
@@ -42,6 +42,8 @@ import { installHostDaemonProviderRelayRoute } from './host-daemon-provider-rela
 import type { ProviderRelayWorkMarkers } from './provider-relay-agent-markers'
 
 const describeUnix = process.platform === 'win32' ? describe.skip : describe
+
+afterAll(() => vi.resetModules())
 
 const ECHO_AGENT_SCRIPT = `
 const readline = require('node:readline')

@@ -28,7 +28,7 @@ import {
 } from '../../../../shared/execution-host/managed-orcad-execution-host'
 import { buildPaletteFilterOptionSearchText } from './palette-filter-option-list'
 import { withDeviceLabel } from '#shared/sidebar-list/hosts/device-sections'
-import { getSidebarProjectGrouping } from '@/components/sidebar/worktree-list/listing/sidebar-project-grouping'
+import { getSidebarProjectGrouping } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 
 export type PaletteFilterOption = {
   id: string

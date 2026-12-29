@@ -31,7 +31,7 @@ function isForgejoWithHeadFilter(version: string): boolean {
   return major !== undefined && Number(major) >= FIRST_FORGEJO_MAJOR_WITH_HEAD_FILTER
 }
 
-function supportsHeadFilter(request: GiteaRequestTarget): Promise<boolean> {
+export function supportsHeadFilter(request: GiteaRequestTarget): Promise<boolean> {
   const known = supportByApiBase.get(request.baseUrl)
   if (known && Date.now() < known.expiresAt) {
     return known.isSupported

@@ -10,6 +10,10 @@ import {
   getDaemonEndpointFacts,
   getDaemonProvider
 } from '../providers/lifecycle/daemon-provider-state'
+import {
+  DaemonRestartConflictError,
+  type RestartDaemonResult
+} from '../providers/lifecycle/daemon-restart-state'
 import { openAgentResumeWindow } from '../resume-window/agent-resume-window'
 import { isDaemonOlderThanBundleInstall } from './bundle-install-staleness'
 import { oldestServiceStart, readTerminalHostStartedAtMs } from './terminal-host-start'
@@ -43,7 +47,7 @@ export type TerminalServiceHealDeps = {
   readDaemonRecord: () => Promise<DaemonRecord | null>
   isOlderThanBundleInstall: (daemonStartedAtMs: number | null) => Promise<boolean>
   readTerminalHostStartedAtMs: (daemon: DaemonRecord) => Promise<number | null>
-  restart: (expectedDaemonPid: number) => Promise<{ killedCount: number }>
+  restart: (expectedDaemonPid: number) => Promise<RestartDaemonResult>
   openResumeWindow: typeof openAgentResumeWindow
 } & HealChatWaitDeps
 
@@ -177,7 +181,10 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       if (automatic) {
         lastAutomaticAttemptAtMs = lastAttemptAtMs
       }
-      const { killedCount } = await runHealRestart(() => deps.restart(record.pid))
+      const { status, killedCount } = await runHealRestart(() => deps.restart(record.pid))
+      if (status !== 'restarted') {
+        throw new DaemonRestartConflictError(`The terminal service was not replaced: ${status}`)
+      }
       healedDaemonPids.add(record.pid)
       deps.openResumeWindow({
         reason: 'heal',

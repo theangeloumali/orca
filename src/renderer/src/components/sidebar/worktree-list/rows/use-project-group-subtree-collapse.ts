@@ -14,7 +14,7 @@ import {
   getProjectGroupingSettings,
   type ProjectGroupingClientSettings
 } from '#shared/project/grouping/project-grouping-settings'
-import { getSidebarProjectGrouping } from '../listing/sidebar-project-grouping'
+import { getSidebarProjectGrouping } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 import { areAllProjectsCollapsed } from '../listing/project-collapse-all'
 import { getProjectGroupSubtreeCollapseKeys } from '../listing/project-group-subtree-collapse'
 import { getProjectGroupSubtreeProjectKeys } from '#shared/sidebar-list/sections/project-group-tree'

@@ -20,7 +20,7 @@ import {
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { getWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
 import { indexHiddenProjects } from '../../../../../shared/project/catalog/hidden-projects'
-import { getSidebarProjectGroupingFromState } from '@/components/sidebar/worktree-list/listing/sidebar-project-grouping'
+import { getSidebarProjectGroupingFromState } from './sidebar-project-grouping'
 
 export const SEAM_VISIBLE_WORKTREE_OPTIONS_FIELDS = [
   ...SIDEBAR_FILTER_KEYS,

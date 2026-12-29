@@ -55,6 +55,7 @@ type RepoHeaderMenuContextValue = {
   readonly buttonMenuOpen: boolean
   readonly onButtonOpenChange: (open: boolean) => void
   readonly resolvedWindowEntries: readonly ResolvedProjectWindowEntry[] | null
+  readonly menuSelection: readonly Repo[] | null
 }
 
 const RepoHeaderMenuContext = createContext<RepoHeaderMenuContextValue | null>(null)
@@ -81,6 +82,8 @@ export function RepoHeaderMenuScope({
   const [resolvedWindowEntries, setResolvedWindowEntries] = useState<
     readonly ResolvedProjectWindowEntry[] | null
   >(null)
+  const [menuSelection, setMenuSelection] = useState<readonly Repo[] | null>(null)
+  const selectionActions = use(ProjectHeaderSelectionActionsContext)
   const hasOpenedContextMenu = useLatchedOpen(open && anchorPoint !== null)
 
   const requestOpen = useCallback(
@@ -89,10 +92,11 @@ export function RepoHeaderMenuScope({
         return
       }
       setResolvedWindowEntries(getProjectHeaderWindowEntries(repo, hostRepos))
+      setMenuSelection(selectionActions?.getMenuSelection(repo) ?? null)
       setAnchorPoint(point)
       setOpen(true)
     },
-    [hostRepos, repo]
+    [hostRepos, repo, selectionActions]
   )
 
   const handleOpenChange = useCallback(
@@ -101,6 +105,7 @@ export function RepoHeaderMenuScope({
         setOpen(false)
         setAnchorPoint(null)
         setResolvedWindowEntries(null)
+        setMenuSelection(null)
         return
       }
       requestOpen(null)
@@ -113,9 +118,10 @@ export function RepoHeaderMenuScope({
     () => ({
       buttonMenuOpen,
       onButtonOpenChange: handleOpenChange,
-      resolvedWindowEntries
+      resolvedWindowEntries,
+      menuSelection
     }),
-    [buttonMenuOpen, handleOpenChange, resolvedWindowEntries]
+    [buttonMenuOpen, handleOpenChange, resolvedWindowEntries, menuSelection]
   )
 
   if (!repo) {
@@ -156,6 +162,7 @@ export function RepoHeaderMenuScope({
                 hostRepos={hostRepos}
                 label={label}
                 projectGroups={projectGroups}
+                menuSelection={menuSelection}
                 actions={actions}
                 resolvedWindowEntries={resolvedWindowEntries}
                 align="start"
@@ -193,34 +200,29 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
   const [localResolved, setLocalResolved] = useState<readonly ResolvedProjectWindowEntry[] | null>(
     null
   )
+  const selectionActions = use(ProjectHeaderSelectionActionsContext)
+  const [localSelection, setLocalSelection] = useState<readonly Repo[] | null>(null)
 
   const handleLocalOpenChange = (nextOpen: boolean): void => {
     if (!nextOpen) {
       setLocalOpen(false)
       setLocalResolved(null)
+      setLocalSelection(null)
       return
     }
     setLocalResolved(getProjectHeaderWindowEntries(repo, hostRepos))
+    setLocalSelection(selectionActions?.getMenuSelection(repo) ?? null)
     setLocalOpen(true)
   }
 
   const open = scope ? scope.buttonMenuOpen : localOpen
   const onOpenChange = scope ? scope.onButtonOpenChange : handleLocalOpenChange
   const resolvedWindowEntries = scope ? scope.resolvedWindowEntries : localResolved
+  const menuSelection = scope ? scope.menuSelection : localSelection
   const hasOpened = useLatchedOpen(open)
-  const selectionActions = use(ProjectHeaderSelectionActionsContext)
-  // Snapshot on open: clicking into the portaled menu clears the live selection.
-  const [menuSelection, setMenuSelection] = useState<readonly Repo[] | null>(null)
 
   return (
-    <DropdownMenu
-      modal={false}
-      open={open}
-      onOpenChange={(next) => {
-        setMenuSelection(next ? (selectionActions?.getMenuSelection(repo) ?? null) : null)
-        onOpenChange(next)
-      }}
-    >
+    <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>

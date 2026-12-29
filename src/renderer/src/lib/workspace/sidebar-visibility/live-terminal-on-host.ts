@@ -14,10 +14,7 @@ import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace
 import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { getFolderWorkspaceExecutionHostIdForRows } from '#shared/sidebar-list/hosts/host-filtering'
 import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
-import {
-  isWslHostStopped,
-  ptyOutlivesStoppedHost
-} from '@/components/sidebar/workspace-card/activity/stopped-workspace-host'
+import { isWslHostStopped, ptyOutlivesStoppedHost } from './stopped-workspace-host'
 
 export type TerminalHostState = Parameters<typeof isExecutionHostForWorktree>[0] &
   Pick<AppState, 'wslHostStatuses'>

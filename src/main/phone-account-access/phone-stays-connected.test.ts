@@ -207,7 +207,7 @@ describe('a phone opened by sign-in, once connected', () => {
     for (let left = ms; left > 0; left -= MINUTE_MS / 2) {
       await vi.advanceTimersByTimeAsync(Math.min(left, MINUTE_MS / 2))
       // Heartbeats are answered in between, so nothing else closes a connection.
-      await realDelay(2)
+      await realDelay(15)
     }
   }
   const register = async () => {
@@ -449,7 +449,7 @@ describe('a phone opened by sign-in, once connected', () => {
         }))
       }
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the share checks read only a bot's id and shares.
-      vi.spyOn(runtime.bots, 'list').mockReturnValue([bot] as unknown as Bot[])
+      vi.spyOn(runtime.parts.bots.records, 'list').mockReturnValue([bot] as unknown as Bot[])
     })
     const bobs = (over: Record<string, unknown> = {}) =>
       pass({ sub: 'bob', sid: 'rtf_bob', ...over })
@@ -476,7 +476,7 @@ describe('a phone opened by sign-in, once connected', () => {
       })
       await acceptBotShare(
         {
-          bots: runtime.bots,
+          bots: runtime.parts.bots.records,
           mintOffer: (ask) => server.mintBotShareOffer(ask),
           revokeDevices: async () => true,
           putOffer: async (_bot, _share, { sealedOffer }) => {

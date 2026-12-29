@@ -11,7 +11,7 @@ describe('healTerminalService around running work', () => {
     let duringRestart: boolean | null = null
     deps.restart.mockImplementation(async () => {
       duringRestart = restartExitRespawnsPane(true)
-      return { killedCount: 1 }
+      return { status: 'restarted', killedCount: 1 }
     })
     const healer = await startedHealer(deps)
 

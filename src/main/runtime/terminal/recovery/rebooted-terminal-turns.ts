@@ -36,8 +36,8 @@ export async function recoverRebootedTerminalTurns(
   if (!store.getSettings().nativeChatResumeWorkOnRestart) {
     return
   }
-  await runtime.startupWorkerAuthority.wait([], 120_000)
-  if (runtime.startupWorkerAuthority.isPending()) {
+  await runtime.parts.orchestration.startupWorkerAuthority.wait([], 120_000)
+  if (runtime.parts.orchestration.startupWorkerAuthority.isPending()) {
     return
   }
   await forEachWithConcurrency(turns, 3, async (row) => {
@@ -80,7 +80,9 @@ async function recoverTurn(
     storedPaneBindingIn(runtime.parts.sessions.getWorkspaceSessionForWorktree(worktreeId), pane)
   const allowed = () =>
     store.getSettings().nativeChatResumeWorkOnRestart === true &&
-    !runtime.getExistingOrchestrationDb()?.dispatchLookup.getActiveDispatchForPane(paneKey)
+    !runtime.parts.orchestration
+      .getExistingOrchestrationDb()
+      ?.dispatchLookup.getActiveDispatchForPane(paneKey)
   const saved = findPaneSleepingRecord(
     runtime.parts.sessions.getWorkspaceSessionForWorktree(worktreeId),
     worktreeId,
@@ -147,7 +149,11 @@ async function recoverTurn(
     creation: created,
     timeoutMs: ORCHESTRATION_READINESS_TIMEOUT_MS
   })
-  if (!ready.satisfied || !allowed() || runtime.getTerminalPaneKey(handle) !== paneKey) {
+  if (
+    !ready.satisfied ||
+    !allowed() ||
+    runtime.parts.records.getTerminalPaneKey(handle) !== paneKey
+  ) {
     return
   }
   // A new turn, a permission request, or a different conversation supersedes the cut turn.

@@ -15,7 +15,7 @@ describe('healTerminalService', () => {
     const { deps, advance } = fakeDeps()
     deps.restart.mockImplementation(async () => {
       advance(2_000)
-      return { killedCount: 3 }
+      return { status: 'restarted', killedCount: 3 }
     })
     const healer = await startedHealer(deps)
 
@@ -153,7 +153,7 @@ describe('healTerminalService', () => {
     deps.restart.mockImplementation(
       () =>
         new Promise((resolve) => {
-          finishRestart = () => resolve({ killedCount: 1 })
+          finishRestart = () => resolve({ status: 'restarted', killedCount: 1 })
         })
     )
     const healer = await startedHealer(deps)
@@ -165,6 +165,25 @@ describe('healTerminalService', () => {
     await vi.waitFor(() => expect(deps.restart).toHaveBeenCalledTimes(1))
     finishRestart()
     await expect(first).resolves.toEqual({ status: 'healed', restartedTerminals: 1 })
+  })
+
+  it('does not count a restart that replaced nothing as healed', async () => {
+    const { deps, advance } = fakeDeps()
+    deps.restart.mockResolvedValueOnce({
+      status: 'confirmation-required',
+      killedCount: 0,
+      adopted: undefined
+    })
+    const healer = await startedHealer(deps)
+
+    await expect(healer.healTerminalService('folder_access_denied')).rejects.toThrow(
+      'confirmation-required'
+    )
+    expect(deps.openResumeWindow).not.toHaveBeenCalled()
+    advance(TEN_MINUTES_MS)
+    await expect(healer.healTerminalService('folder_access_denied')).resolves.toMatchObject({
+      status: 'healed'
+    })
   })
 
   it('does not count a failed restart, clears in-flight, and retries after the bound', async () => {

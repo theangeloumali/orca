@@ -34,7 +34,7 @@ import {
   getWorktreeIdsWithStructuredChat
 } from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
 import { selectListedFolderWorkspaces } from '../listing/listed-folder-workspaces'
-import { getSidebarProjectGroupingFromState } from '../listing/sidebar-project-grouping'
+import { getSidebarProjectGroupingFromState } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 import { selectSidebarFilterState } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
 import { sweepsSleepingMainWorktrees } from '#shared/workspace-view/workspace-row-filters'
 import { summarizeActiveOnly, type ActiveOnlySummary } from './active-only-project-summary'
