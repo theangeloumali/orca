@@ -231,6 +231,7 @@ export function createWorkParts(
     agents,
     bots,
     mail,
+    tabs,
     threads,
     registry: later.registry
   })
