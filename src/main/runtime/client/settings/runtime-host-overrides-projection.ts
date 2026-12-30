@@ -1,11 +1,10 @@
 import {
   getHostDisplayLabelOverrides,
   type HostSettingOverrides
-} from '../../../../shared/execution-host/host-setting-overrides'
-import { pickHostAppearance } from '../../../../shared/execution-host/host-appearance'
-import type { RuntimeHostOverride } from './runtime-client-settings-shape'
+} from '#shared/execution-host/host-setting-overrides'
+import { pickHostAppearance } from '#shared/execution-host/host-appearance'
+import type { RuntimeHostOverride } from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
 
-/** Labels, colors and tints only; defaultWorktreeLocation stays host-private. */
 export function projectRuntimeHostOverrides(
   overrides: Readonly<Record<string, HostSettingOverrides | undefined>> | undefined
 ): Record<string, RuntimeHostOverride> {

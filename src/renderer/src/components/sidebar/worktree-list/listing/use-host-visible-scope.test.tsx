@@ -4,18 +4,22 @@ import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import { makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
-import { selectSidebarFilterState } from '../controls/sidebar-filter-actions'
-import { folder } from '../parity/sidebar-list-golden-factories.test-fixture'
+import { selectSidebarFilterState } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
+import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { worktree } from '../grouping/worktree-list-groups-test-fixtures'
 import { useSidebarHostVisibleScope } from './use-host-visible-scope'
-import { getFolderWorkspaceHostIdentity } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
-import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
-import type { Worktree } from '../../../../../../shared/worktree/types'
-import { toAppSshPtyId } from '../../../../../../shared/remote-runtime/ssh/ssh-pty-id'
+import { getFolderWorkspaceHostIdentity } from '#shared/folder-workspaces/folder-workspace-worktree'
+import { getWorktreeHostIdentity } from '#shared/worktree/host-qualified-identity'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import type { Worktree } from '#shared/worktree/types'
+import { toAppSshPtyId } from '#shared/remote-runtime/ssh/ssh-pty-id'
 
-const runningFolder = folder('fw-running', 'pg-1')
-const idleFolder = folder('fw-idle', 'pg-1')
+const runningFolder = makeFolderWorkspace({
+  id: 'fw-running',
+  name: 'fw-running',
+  projectGroupId: 'pg-1'
+})
+const idleFolder = makeFolderWorkspace({ id: 'fw-idle', name: 'fw-idle', projectGroupId: 'pg-1' })
 const NO_PAIRED_DEVICES = new Map<string, string>()
 
 function visibleFolderIds(
@@ -28,6 +32,8 @@ function visibleFolderIds(
       filterState: selectSidebarFilterState(useAppStore.getState()),
       defaultHostId: 'local',
       repos: [],
+      repoMap: new Map(),
+      worktrees: listedWorktrees,
       projectGroups: [],
       folderWorkspaces: [runningFolder, idleFolder],
       pairedDeviceIdsByEnvironment: NO_PAIRED_DEVICES,

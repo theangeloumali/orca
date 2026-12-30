@@ -12,10 +12,14 @@ import {
   SheetTitle
 } from '@/components/ui/sheet'
 import { useTranslate } from '@/i18n/use-translate'
-import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
+import {
+  EXECUTION_HOST_LABEL_FIELDS,
+  selectExecutionHostDisplayLabel
+} from '@/runtime/hosts/display/execution-host-display-label'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAppStore } from '@/store'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
-import type { MachineClientSuggestions } from '../../../../../../shared/project/groups/client-suggestions'
+import type { MachineClientSuggestions } from '#shared/sidebar-list/project-groups/client-suggestions'
 import {
   applyClientGroups,
   recheckClientGroupPlans,
@@ -46,7 +50,7 @@ function buildPlans(
 /** Review sheet for client groups per machine; nothing moves until Apply. */
 export function ClientGroupingSheet(): React.JSX.Element {
   const t = useTranslate()
-  const open = useAppStore((state) => state.clientGroupingSheetOpen)
+  const open = useAppStoreKey('clientGroupingSheetOpen')
   const setOpen = appStoreActions.setClientGroupingSheetOpen
   const liveSections = useClientSuggestions()
   // Why a snapshot: each applied move regroups a project, which would drop it from live suggestions.
@@ -63,7 +67,8 @@ export function ClientGroupingSheet(): React.JSX.Element {
       setSelected(getAllSuggestedIdentities(liveSections))
     }
   }
-  const machineLabels = useAppStore(
+  const machineLabels = useAppStoreFields(
+    EXECUTION_HOST_LABEL_FIELDS,
     useShallow((state) =>
       sections.map((section) => selectExecutionHostDisplayLabel(state, section.hostId))
     )

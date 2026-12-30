@@ -4,9 +4,9 @@ import { useListMultiSelection } from '@/lib/list-interaction/use-list-multi-sel
 import { getSelectionIntent } from '@/lib/list-interaction/list-multi-selection'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import { useAppStore } from '@/store'
-import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { HostSectionRow } from '#shared/sidebar-list/hosts/host-section-rows'
+import type { WorktreeGroupBy } from '#shared/sidebar-list/row-types'
+import type { Repo } from '#shared/repository/repo-types'
 import { isRepoHeaderActionTarget } from '../drag/project-header-drag-contract'
 import { moveReposToGroup, splitSelectionByMachine } from './project-group-batch'
 import type {

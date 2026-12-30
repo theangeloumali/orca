@@ -6,23 +6,30 @@ import { Button } from '@/components/ui/button'
 import { RepoMark } from '@/components/repo/RepoMark'
 import { cn } from '@/lib/class-names'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
-import { getIdleDays } from '../../../../../shared/project/catalog/idle-projects'
-import type { Repo } from '../../../../../shared/repository/repo-types'
+import { getIdleDays } from '#shared/project/catalog/idle-projects'
+import type { Repo } from '#shared/repository/repo-types'
 import { IDLE_AGE_TICK_MS } from './archive-model'
-import { setProjectHidden } from './set-project-hidden'
+import { hiddenProjectLabel } from './hidden-project-label'
+import { showHiddenProjectInSidebar } from './set-project-hidden'
 
 const TOGGLE_CLASS =
   'flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left text-[11px] leading-none text-muted-foreground transition-colors hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring'
+
+function revealFirstProject(list: HTMLUListElement | null): void {
+  list?.firstElementChild?.scrollIntoView({ block: 'nearest' })
+}
 
 /** One machine's folded Archive; `machineLabel` is omitted when this computer is the only one. */
 export function ArchiveGroupSection({
   repos,
   machineLabel,
-  lastActiveAtByRow
+  lastActiveAtByRow,
+  repoLabels
 }: {
   repos: readonly Repo[]
   machineLabel: string | null
   lastActiveAtByRow: Readonly<Record<string, number>>
+  repoLabels: ReadonlyMap<string, string>
 }): React.JSX.Element {
   const t = useTranslate()
   const listId = useId()
@@ -32,7 +39,7 @@ export function ArchiveGroupSection({
 
   const restore = async (repo: Repo, key: string): Promise<void> => {
     setPendingKeys((previous) => new Set(previous).add(key))
-    await setProjectHidden([repo], false, repo.displayName)
+    await showHiddenProjectInSidebar(repo)
     setPendingKeys((previous) => {
       const next = new Set(previous)
       next.delete(key)
@@ -73,10 +80,16 @@ export function ArchiveGroupSection({
           <p className="px-1.5 pb-1 pl-6 text-[11px] leading-4 text-muted-foreground">
             {t('auto.components.sidebar.hiddenProjects.archiveNote', 'Nothing is deleted.')}
           </p>
-          <ul id={listId} className="flex flex-col pb-1" aria-label={title}>
+          <ul
+            id={listId}
+            ref={revealFirstProject}
+            className="flex flex-col pb-1"
+            aria-label={title}
+          >
             {repos.map((repo) => {
               // The full row identity: paired-server twins share id and host, differing by SSH target.
               const key = getRepoRowIdentity(repo)
+              const label = hiddenProjectLabel(repo, repoLabels)
               const idleDays = getIdleDays(lastActiveAtByRow[key] ?? repo.addedAt, now)
               return (
                 <li
@@ -86,7 +99,7 @@ export function ArchiveGroupSection({
                 >
                   <RepoMark repo={repo} size="md" />
                   <span className="min-w-0 flex-1 truncate text-[13px] leading-4 text-muted-foreground">
-                    {repo.displayName}
+                    {label}
                   </span>
                   <span
                     className="shrink-0 text-[10px] leading-none tabular-nums text-muted-foreground"
@@ -113,7 +126,7 @@ export function ArchiveGroupSection({
                         'auto.components.sidebar.hiddenProjects.restoreAriaLabel',
                         'Restore {{name}}',
                         {
-                          name: repo.displayName
+                          name: label
                         }
                       )}
                       onClick={() => void restore(repo, key)}

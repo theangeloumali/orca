@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  UNGROUPED_PROJECT_GROUP_KEY,
-  getProjectGroupHeaderKey,
-  parseProjectGroupHeaderKey
-} from './group-keys'
+import { UNGROUPED_PROJECT_GROUP_KEY } from '../../project/groups/project-groups'
+import { getProjectGroupHeaderKey, parseProjectGroupHeaderKey } from './group-keys'
 
 describe('parseProjectGroupHeaderKey', () => {
   it('inverts getProjectGroupHeaderKey for a group', () => {

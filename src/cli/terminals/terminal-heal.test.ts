@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { TerminalServiceHealResult } from '#shared/terminal/daemon/terminal-service-heal-result'
 import { RuntimeClient } from '../runtime/client'
-import { terminalHealHandler, type TerminalHealResult } from './terminal-heal'
+import { terminalHealHandler } from './terminal-heal'
 
-function runHeal(result: TerminalHealResult, json = false) {
+function runHeal(result: TerminalServiceHealResult, json = false) {
   const client = new RuntimeClient(process.cwd())
   const call = vi.spyOn(client, 'call').mockResolvedValue({
     id: 'call',
@@ -25,7 +26,7 @@ describe('orca terminal heal', () => {
   it('asks the host to heal its terminal service and reports the restart count', async () => {
     const { call, printed } = await runHeal({ status: 'healed', restartedTerminals: 3 })
 
-    expect(call.mock.calls).toEqual([['terminal.healService', {}]])
+    expect(call.mock.calls).toEqual([['terminal.healService']])
     expect(printed).toEqual(['Terminal service restarted (3 terminals restarted).'])
   })
 

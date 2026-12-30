@@ -1,4 +1,4 @@
-import type { AgentHookInstallStatus } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
+import type { AgentHookInstallStatus } from '#shared/agent-hook-listener/configuration/agent-hook-types'
 import { orcaDevSkippedHookStatus } from '../../../agent-hooks/installation/orca-dev-hook-skip'
 import type { CodexLaunchConfigPreparation } from './codex-hook-launch-preparation'
 import { CodexHookService } from './codex-hook-service-implementation'

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useSidebarContrastPaletteStore } from '@/store/appearance/sidebar-contrast-palette'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { buildGroupRowAppearance, type GroupRowAppearance } from './group-row-appearance'
 import type { HostRowAppearance } from './host-row-appearance'
 import { useHostRowAppearance } from './use-host-row-appearance'
@@ -22,8 +22,8 @@ export function useRowAppearance(
   orderedHosts?: readonly { id: string }[]
 ): RowAppearance {
   const host = useHostRowAppearance(renderRows, orderedHosts)
-  const projectGroups = useAppStore((s) => s.projectGroups ?? NO_GROUPS)
-  const projectGroupTints = useAppStore((s) => s.settings?.projectGroupTints)
+  const projectGroups = useAppStoreKey('projectGroups', (groups) => groups ?? NO_GROUPS)
+  const projectGroupTints = useAppStoreKey('settings', (settings) => settings?.projectGroupTints)
   const palettes = useSidebarContrastPaletteStore((s) => s.palettes)
   const group = useMemo(
     () => buildGroupRowAppearance(renderRows, projectGroups, projectGroupTints, palettes),

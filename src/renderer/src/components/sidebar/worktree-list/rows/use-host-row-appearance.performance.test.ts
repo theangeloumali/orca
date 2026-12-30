@@ -2,25 +2,35 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
-import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import {
   ALL_EXECUTION_HOSTS_SCOPE,
   getRepoExecutionHostIdOrDefault
-} from '../../../../../../shared/execution-host/execution-host'
+} from '#shared/execution-host/execution-host'
 import {
   addHostSectionRows,
   type HostSectionOption
-} from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-import type { Row } from '../../../../../../shared/sidebar-list/row-types'
+} from '#shared/sidebar-list/hosts/host-section-rows'
+import type { Row } from '#shared/sidebar-list/row-types'
 import { makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
 import { useClientGroupingHintRows } from '../client-grouping/use-client-suggestions'
-import {
-  remoteRepo,
-  remoteWorktree,
-  repo,
-  worktree
-} from '../grouping/worktree-list-groups-test-fixtures'
+import { repo, worktree } from '../grouping/worktree-list-groups-test-fixtures'
 import { useHostRowAppearance } from './use-host-row-appearance'
+
+const remoteRepo: typeof repo = {
+  ...repo,
+  id: 'repo-remote',
+  path: '/home/alice/orca',
+  displayName: 'orca',
+  connectionId: 'gpu-vm'
+}
+const remoteWorktree: typeof worktree = {
+  ...worktree,
+  id: 'wt-remote',
+  repoId: remoteRepo.id,
+  path: '/home/alice/orca-feature',
+  displayName: 'remote feature'
+}
 
 const REMOTE_HOST_ID = getRepoExecutionHostIdOrDefault(remoteRepo, 'local')
 const HOSTS: HostSectionOption[] = [

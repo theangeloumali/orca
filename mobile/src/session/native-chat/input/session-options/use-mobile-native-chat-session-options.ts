@@ -1,4 +1,5 @@
 import type { AgentSessionConversationCommand } from '../../../../../../src/shared/agent-session/conversation-context/agent-session-conversation-command'
+import type { StructuredAgentSessionComposerOptions } from '../../../../../../src/shared/agent-session/view/structured-agent-session-composer'
 import {
   useCallback,
   useEffect,
@@ -38,6 +39,11 @@ import { nativeChatCommandOpensTerminal } from '../../../../../../src/shared/nat
 import { mobileNativeChatSessionOptionSay } from './native-chat-session-option-copy'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import type { Translate } from '../../../../i18n/mobile-i18n'
+import {
+  forgetMobileNativeChatAppliedSessionOptionFill,
+  useMobileNativeChatAppliedSessionOptionSeed
+} from './use-mobile-native-chat-applied-session-option-seed'
+import { subscribeToNothing } from '../../../../../../src/shared/collections/subscribe-to-nothing'
 
 export type MobileNativeChatSessionOptionsController = {
   optionSurface?: SessionOptionsSurface
@@ -50,7 +56,7 @@ export type MobileNativeChatSessionOptionsController = {
   appliesOnAttach?: boolean
   /** A pick waits for the chat to attach. */
   heldPick?: boolean
-  setOption: (id: string, value: SessionOptionValue) => Promise<boolean>
+  setOption: StructuredAgentSessionComposerOptions['setOption']
   invokeAction: (id: string) => Promise<boolean>
   recordCommand: (command: string) => void
 }
@@ -68,6 +74,7 @@ type SurfaceEntry = {
 type HookArgs = {
   agent: string | null
   scopeKey: string | null
+  appliedSessionOptions?: Record<string, SessionOptionValue>
   reportedModel: string | null
   reportedEffort?: string
   reportingSessionId?: string
@@ -83,7 +90,6 @@ type HookArgs = {
 }
 
 const EMPTY_SNAPSHOT: SessionOptionDescriptor[] = []
-const subscribeEmpty = (): (() => void) => () => {}
 const getEmptySnapshot = (): SessionOptionDescriptor[] => EMPTY_SNAPSHOT
 
 // Kept across remounts: the same session repeating its model and effort is not fresh evidence, and reapplying it would revert a newer pick.
@@ -95,6 +101,7 @@ function startScopeOverForAgent(scopeKey: string, agent: string): void {
   if (cachedAgent !== undefined && cachedAgent !== agent) {
     writeNativeChatSessionOptionCache(scopeKey, createNativeChatSessionOptionRecord(agent))
     appliedReportByScope.delete(scopeKey)
+    forgetMobileNativeChatAppliedSessionOptionFill(`${scopeKey}\0${agent}`)
   }
 }
 
@@ -221,6 +228,7 @@ export function useMobileNativeChatSessionOptions(
     return created
   }, [agent, canSwitchOmpModel, identity, scopeKey, surfaces, t])
   const surface = entry?.surface ?? null
+  useMobileNativeChatAppliedSessionOptionSeed(surface, identity, args.appliedSessionOptions)
 
   useLayoutEffect(() => {
     if (entry && discoveredModels && entry.models !== discoveredModels) {
@@ -230,7 +238,7 @@ export function useMobileNativeChatSessionOptions(
   }, [discoveredModels, entry])
 
   useEffect(() => {
-    if (!surface || !scopeKey || !agent || !catalog || !reportedModel) {
+    if (!surface || !scopeKey || !agent || !catalog || (!reportedModel && !reportedEffort)) {
       return
     }
     const currentModelDescriptor = surface.getSnapshot().find((row) => row.id === 'model')
@@ -264,7 +272,7 @@ export function useMobileNativeChatSessionOptions(
   ])
 
   const snapshot = useSyncExternalStore(
-    surface?.subscribe ?? subscribeEmpty,
+    surface?.subscribe ?? subscribeToNothing,
     surface?.getSnapshot ?? getEmptySnapshot,
     surface?.getSnapshot ?? getEmptySnapshot
   )

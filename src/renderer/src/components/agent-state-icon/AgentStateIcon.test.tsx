@@ -4,7 +4,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
-import type { WorktreeStatus } from '../../../../shared/worktree/row-display/worktree-status-rollup'
+import type { WorktreeStatus } from '#shared/worktree/row-display/worktree-status-rollup'
 import { AgentStateIcon } from './AgentStateIcon'
 import {
   agentIconStateForListStatus,

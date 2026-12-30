@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 
 // ctime is the install time: extraction backdates mtime and birthtime, and nothing in user space sets ctime.
 const INSTALL_MARGIN_MS = 5_000

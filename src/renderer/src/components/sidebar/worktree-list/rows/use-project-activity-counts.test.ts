@@ -4,16 +4,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { makeLayout, makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
-import type { AgentStatusEntry } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
 import {
   toRuntimeExecutionHostId,
   type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { composeWorktreeId } from '../../../../../../shared/worktree/id'
-import { toRemoteRuntimePtyId } from '../../../../../../shared/remote-runtime/remote-runtime-pty-id'
-import type { WslHostConnectionState } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
-import { toAppSshPtyId } from '../../../../../../shared/remote-runtime/ssh/ssh-pty-id'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+} from '#shared/execution-host/execution-host'
+import { composeWorktreeId } from '#shared/worktree/id'
+import { toRemoteRuntimePtyId } from '#shared/remote-runtime/remote-runtime-pty-id'
+import type { WslHostConnectionState } from '#shared/remote-runtime/wsl-hosts/wsl-host-types'
+import { toAppSshPtyId } from '#shared/remote-runtime/ssh/ssh-pty-id'
+import type { Repo } from '#shared/repository/repo-types'
 import { repo, worktree } from '../grouping/worktree-list-groups-test-fixtures'
 import {
   countHeaderActivity,

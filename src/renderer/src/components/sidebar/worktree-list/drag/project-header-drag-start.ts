@@ -18,8 +18,8 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
   canonicalExecutionHostId,
   getRepoExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { sharesProjectGroupCatalog } from '../../../../../../shared/project/groups/project-group-device-targets'
+} from '#shared/execution-host/execution-host'
+import { sharesProjectGroupCatalog } from '#shared/sidebar-list/project-groups/project-group-device-targets'
 
 type ProjectHostFields = Pick<Repo, 'connectionId' | 'executionHostId'>
 
@@ -86,6 +86,7 @@ export function createProjectHeaderDragSession(args: {
   event: PointerEvent<HTMLElement>
   repo: Repo
   registration: Repo
+  canReorder: boolean
   sidebarRepoHeaderIdsByBucket: ReadonlyMap<ProjectHeaderDragBucketKey, readonly string[]>
   rootProjectHeaderKeys?: readonly string[]
   /** With a group in its catalog to file into, a project alone in its bucket still has somewhere to go. */
@@ -112,10 +113,12 @@ export function createProjectHeaderDragSession(args: {
   )
   const sidebarRepoHeaderIds =
     rootProjectHeaderKeys ?? args.sidebarRepoHeaderIdsByBucket.get(bucketKey) ?? []
-  // A lone project cannot move within its bucket; preserve the collapse click instead.
+  // A project with nowhere to go keeps its collapse click.
   if (
-    sidebarRepoHeaderIds.length <= 1 &&
-    !hasProjectGroupInCatalog(args.projectGroupOwnerHostIdByGroupId, args.registration)
+    (!args.canReorder ||
+      (sidebarRepoHeaderIds.length <= 1 &&
+        !hasProjectGroupInCatalog(args.projectGroupOwnerHostIdByGroupId, args.registration))) &&
+    !window.api?.ownership?.dropTarget
   ) {
     return null
   }
@@ -150,7 +153,7 @@ export function createProjectHeaderDragSession(args: {
     handleEl,
     startX: args.event.clientX,
     startY: args.event.clientY,
-    latestPointerY: args.event.clientY,
+    latestPoint: args.event.nativeEvent,
     promoted: false
   }
 }

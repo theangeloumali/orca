@@ -2,10 +2,10 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { ProjectGroupUpdate } from '../../../../shared/project/groups/project-group-types'
-import { PROJECT_GROUP_PARENT_UPDATE_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
-import { getProjectGroupHeaderKey } from '../../../../shared/sidebar-list/sections/group-keys'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { ProjectGroupUpdate } from '#shared/project/groups/project-group-types'
+import { PROJECT_GROUP_PARENT_UPDATE_RUNTIME_CAPABILITY } from '#shared/remote-runtime/protocol/worktree-runtime-capabilities'
+import { getProjectGroupHeaderKey } from '#shared/sidebar-list/sections/group-keys'
 
 type UpdateProjectGroup = (
   groupId: string,

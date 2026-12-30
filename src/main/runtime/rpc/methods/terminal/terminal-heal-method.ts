@@ -8,6 +8,7 @@ export const TERMINAL_HEAL_METHODS = [
     // It ends every terminal on the host, as terminalDaemon.restartSevered does.
     permission: 'host-admin',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: null,
     handler: async () => await healTerminalService('remote_request')
   })

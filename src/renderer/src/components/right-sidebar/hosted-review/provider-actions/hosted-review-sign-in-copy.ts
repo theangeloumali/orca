@@ -35,6 +35,12 @@ export function authRequiredDetail(
       { providerName: copy.providerName, command: SIGN_IN_COMMANDS[provider] }
     )
   }
+  if (provider === 'azure-devops') {
+    return t(
+      'sourceControl.createReviewFailure.authRequiredAzureDevOps',
+      'Azure DevOps is not authenticated. Next step: set ORCA_AZURE_DEVOPS_TOKEN in this environment (and ORCA_AZURE_DEVOPS_API_BASE_URL for self-hosted servers).'
+    )
+  }
   return t(
     'sourceControl.createReviewFailure.authRequiredVariable',
     '{{providerName}} is not authenticated. Next step: set {{variable}} in this environment.',
@@ -65,6 +71,12 @@ export function hostedReviewSignInHint(
       'sourceControl.createReviewFailure.signInHintCommand',
       'Run {{command}} in this environment',
       { command: SIGN_IN_COMMANDS[supported] }
+    )
+  }
+  if (supported === 'azure-devops') {
+    return t(
+      'sourceControl.createReviewFailure.signInHintAzureDevOps',
+      'Set ORCA_AZURE_DEVOPS_TOKEN (and ORCA_AZURE_DEVOPS_API_BASE_URL for self-hosted servers)'
     )
   }
   return t(

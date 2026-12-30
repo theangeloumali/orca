@@ -1,11 +1,8 @@
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
-import {
-  getRepoExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { isRepoHidden } from '../../../../../../shared/project/catalog/hidden-projects'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import { getRepoExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
+import { isRepoHidden } from '#shared/project/catalog/hidden-projects'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import type { Repo } from '#shared/repository/repo-types'
 import { moveReposToGroup } from '../rows/project-group-batch'
 
 export type ClientGroupPlan = {

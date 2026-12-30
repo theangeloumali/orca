@@ -1,11 +1,11 @@
 import { recordCollapsedGroupChanges } from '@/store/slices/ui/collapsed-group-toggle'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
-import { getProjectGroupHeaderKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
-import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
-import { getProjectGroupSubtreeProjectKeys } from '../../../../../../shared/sidebar-list/sections/project-group-tree'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import type { Repo } from '#shared/repository/repo-types'
+import { getProjectGroupHeaderKey } from '#shared/sidebar-list/sections/group-keys'
+import type { ProjectGroupingModel } from '#shared/sidebar-list/sections/project-section-grouping'
+import { getProjectGroupSubtreeProjectKeys } from '#shared/sidebar-list/sections/project-group-tree'
 import { areAllProjectsCollapsed } from './project-collapse-all'
-import { getDescendantGroupIds } from '../../../../../../shared/project/groups/project-group-descendants'
+import { getDescendantGroupIds } from '#shared/project/groups/project-group-descendants'
 
 /** Collapse keys beneath a group as drawn; empty when it has neither subgroups nor listed projects. */
 export function getProjectGroupSubtreeCollapseKeys(

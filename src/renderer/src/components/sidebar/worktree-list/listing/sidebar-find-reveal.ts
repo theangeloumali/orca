@@ -5,14 +5,17 @@ import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
-import { folderMatchesSidebarFind } from '../../../../../../shared/sidebar-list/folders/visible-folder-workspaces'
-import { folderIdOfSelector } from '../../../../../../shared/workspace/identity/workspace-scope'
-import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
-import type { Worktree } from '../../../../../../shared/worktree/types'
-import { sidebarFindIsActive } from '../controls/sidebar-filter-actions'
-import { computeVisibleWorktrees, worktreeMatchesSidebarFind } from './compute-visible-worktrees'
+import { folderMatchesSidebarFind } from '#shared/sidebar-list/folders/visible-folder-workspaces'
+import { folderIdOfSelector } from '#shared/workspace/identity/workspace-scope'
+import { getWorktreeHostIdentity } from '#shared/worktree/host-qualified-identity'
+import type { Worktree } from '#shared/worktree/types'
+import { sidebarFindIsActive } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
+import {
+  computeVisibleWorktrees,
+  worktreeMatchesSidebarFind
+} from '@/lib/workspace/sidebar-visibility/compute-visible-worktrees'
 import { selectListedFolderWorkspaces } from './listed-folder-workspaces'
-import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options-from-state'
+import { buildVisibleWorktreeOptionsFromState } from '@/lib/workspace/sidebar-visibility/visible-worktree-options-from-state'
 import { getVisibleWorkspaceHostIdSet } from './visible-worktree-host-scope'
 
 /** Find has no per-row switch, so revealing a row it hides clears it. Reads the store fresh so filters

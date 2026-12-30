@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createTestStore } from '@/store/testing/app-store-test-fixture'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { Worktree } from '../../../../../../shared/worktree/types'
-import { computeRenderedSidebarWorktreeOrder } from './rendered-sidebar-worktree-order'
+import type { Repo } from '#shared/repository/repo-types'
+import type { Worktree } from '#shared/worktree/types'
+import type { AppState } from '@/store/types'
+import { computeRenderedSidebarRows } from './rendered-sidebar-worktree-order'
 
 function repoOn(id: string, executionHostId?: Repo['executionHostId']): Repo {
   return { id, path: `/${id}`, displayName: id, badgeColor: '#737373', addedAt: 1, executionHostId }
@@ -32,7 +33,13 @@ function completedWorktree(repo: Repo): Worktree {
   }
 }
 
-describe('computeRenderedSidebarWorktreeOrder with machine sections', () => {
+function listedWorktreeIds(state: AppState, worktrees: readonly Worktree[]): string[] {
+  return computeRenderedSidebarRows(state, new Map(), worktrees).flatMap((row) =>
+    row.type === 'item' ? [row.worktree.id] : []
+  )
+}
+
+describe('computeRenderedSidebarRows with machine sections', () => {
   it('skips a status lane only on the machine where it is collapsed', () => {
     const onM5 = repoOn('on-m5')
     const onM1 = repoOn('on-m1', 'runtime:m1')
@@ -44,7 +51,7 @@ describe('computeRenderedSidebarWorktreeOrder with machine sections', () => {
       collapsedGroups: new Set(['workspace-status:completed:host:runtime:m1'])
     })
 
-    const order = computeRenderedSidebarWorktreeOrder(store.getState(), new Map(), [
+    const order = listedWorktreeIds(store.getState(), [
       completedWorktree(onM5),
       completedWorktree(onM1)
     ])
@@ -53,7 +60,7 @@ describe('computeRenderedSidebarWorktreeOrder with machine sections', () => {
   })
 })
 
-describe('computeRenderedSidebarWorktreeOrder under filters', () => {
+describe('computeRenderedSidebarRows under filters', () => {
   it('under Live, the next-workspace shortcut reaches a row inside a project whose saved state is collapsed', () => {
     const project = repoOn('on-m5')
     const store = createTestStore()
@@ -62,8 +69,7 @@ describe('computeRenderedSidebarWorktreeOrder under filters', () => {
       groupBy: 'repo',
       collapsedGroups: new Set(['project:repo:on-m5'])
     })
-    const order = () =>
-      computeRenderedSidebarWorktreeOrder(store.getState(), new Map(), [completedWorktree(project)])
+    const order = () => listedWorktreeIds(store.getState(), [completedWorktree(project)])
     expect(order()).toEqual([])
 
     store.setState({ showOnlyRunningTerminals: true })

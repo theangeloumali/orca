@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { translateMain } from '../i18n/main-i18n'
-import { IS_ORCA_DEV_APP } from '../startup/dev-app/orca-dev-app'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 
 /** Orca Dev never self-updates; its launch sync pulls from Orca, so refreshing is a relaunch. */
 // Generic so the tray's item keeps its own type; the spread keeps the id it looks rows up by.

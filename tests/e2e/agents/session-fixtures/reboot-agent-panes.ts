@@ -4,9 +4,9 @@ import path from 'node:path'
 import { expect, type Page } from '@stablyai/playwright-test'
 import { switchToWorktree } from '../../desktop/renderer-probes/store'
 import { readPersistedProfileState } from '../../desktop/electron-fixtures/persisted-profile-state'
-import { isRecord } from '../../../../src/shared/agent-status/child-work/agent-status-child-work-value-guards'
+import { isPlainRecord } from '../../../../src/shared/validation/plain-record'
 
-const recordOf = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {})
+const recordOf = (value: unknown): Record<string, unknown> => (isPlainRecord(value) ? value : {})
 
 export type AgentPane = { paneKey: string; ptyId: string; sessionId: string }
 
@@ -81,7 +81,8 @@ export async function createWorktree(page: Page, name: string): Promise<string> 
     if (!repoId) {
       throw new Error('seed repo was not loaded')
     }
-    return (await state.createWorktree(repoId, worktreeName, undefined, 'skip')).worktree.id
+    return (await state.createWorktree({ repoId, name: worktreeName, setupDecision: 'skip' }))
+      .worktree.id
   }, name)
 }
 

@@ -1,7 +1,6 @@
-import { runEnclosingWorktreeRemoval } from '@/store/workspaces/selection/active-worktree-deselection-intent'
+import { withoutTextsOfRemovedWorkspaces } from '../../lib/workspace/persistence/stranded-editor-drafts'
 import { isRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
-import type { StateCreator } from 'zustand'
-import type { AppState } from '../types'
+import type { AppStoreGet, AppStoreSet } from '../types'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 import {
   getWorktreeVisitKey,
@@ -9,10 +8,12 @@ import {
 } from '@/lib/workspace/activation/worktree-visit-recency'
 import { omitSparsePresetsForRepos } from '../slices/worktrees/create/sparse-presets'
 import { repoMatchesHostIdentity } from './repo-host-identity'
-import { createRepoWorktreeHostMatcher, getOwnedRepoWorktreeIds } from './repo-worktree-ownership'
+import { getOwnedRepoWorktreeIds } from './repo-worktree-ids'
+import { createRepoWorktreeHostMatcher } from './repo-worktree-ownership'
 import { removeRepoOnOwner } from './repo-owner-removal'
 import { hasRuntimeRpcErrorCode } from '../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 import { ipcOrRuntimeTargetForHostId } from '../../runtime/rpc/targets/runtime-client-target'
+import { evictCachedPairedHostOrcaHookTrust } from '../../runtime/repo-hooks/remote-orca-hook-trust'
 // oxfmt-ignore
 import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID, normalizeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { destroyRecipeVmBeforeProjectRemoval } from './recipe-vm-project-removal'
@@ -27,6 +28,7 @@ import { twinSelectionPatch } from './repo-removal-host-twin-attribution'
 import * as chatDrafts from '../slices/worktrees/teardown/removed-worktree-chat-drafts'
 import {
   flushPurgedWorkspaceEdits,
+  holdConfirmedDiscards,
   noticeRemovedUnsavedFiles
 } from '../slices/worktrees/teardown/removed-workspace-unsaved-files'
 import { worktreePurgeClosedFileIds } from '../slices/worktrees/teardown/worktree-purge-closed-files'
@@ -37,17 +39,18 @@ import {
 import { toastProjectRemovalFailure } from './repo-removal-failure-toast'
 import { replayPendingRuntimeRepoRemovalsIfReady } from './pending-runtime-repo-removal-replay'
 import { isRuntimeEnvironmentRegistered } from './runtime-environment-registration'
+import { replaceKeptWorktreeIdsOfHost } from '../slices/worktrees/listing/kept-worktree-ids-by-host'
 
-// Re-exported: dialogs and settings import these alongside removeProject.
-export { countOpenRepoTerminalTabs, getKnownRepoWorktreeIds } from './repo-worktree-ownership'
-
-export function createRepoRemovalActions(
-  set: Parameters<StateCreator<AppState>>[0],
-  get: Parameters<StateCreator<AppState>>[1]
+/** removeProject body; createRepoSlice keeps the enclosing-removal scope eager and loads this on first use. */
+export function createRemoveProjectBody(
+  set: AppStoreSet,
+  get: AppStoreGet,
+  removedSshProjects?: Promise<ReadonlySet<string>>
 ): Pick<RepoSlice, 'removeProject'> {
   const actions: Pick<RepoSlice, 'removeProject'> = {
     removeProject: async (projectId, options) => {
       let hostUnreachable = false
+      const releaseDiscards = holdConfirmedDiscards(options.confirmedDiscards)
       try {
         // Why: exact host match only; the unique-candidate/focused fallbacks could pick another host's row (#13071).
         const ownerRepo = get().repos.find((repo) =>
@@ -60,14 +63,11 @@ export function createRepoRemovalActions(
         // Why snapshot: a repos:changed refetch during the awaits below can drop this row first.
         const ownsWorktree = createRepoWorktreeHostMatcher(get().repos, projectId, ownerHostId)
         const ownedWorktreeIds = (): string[] =>
-          getOwnedRepoWorktreeIds(get(), projectId, ownsWorktree)
+          getOwnedRepoWorktreeIds(get(), projectId, ownsWorktree, ownerHostId)
         // Why only awaited for a VM: concurrent removals of one row must reach the host together.
-        const vmDestroy = destroyRecipeVmBeforeProjectRemoval(
-          get(),
-          ownerRepo,
-          ownerHostId,
-          ownedWorktreeIds()
-        )
+        const vmDestroy = removedSshProjects
+          ? false
+          : destroyRecipeVmBeforeProjectRemoval(get(), ownerRepo, ownerHostId, ownedWorktreeIds())
         const vmServerDestroyed = vmDestroy !== false && (await vmDestroy)
         // Why: derive the target from the owner row's host so an SSH host removal never routes repo.rm to the focused runtime.
         const target = ipcOrRuntimeTargetForHostId(ownerHostId)
@@ -110,7 +110,17 @@ export function createRepoRemovalActions(
         }
         try {
           // Why: destroying the VM took its server, and the catalog holding this row, with it.
-          if (!vmServerDestroyed && !hostGone) {
+          if (removedSshProjects) {
+            if (!(await removedSshProjects).has(projectId)) {
+              return
+            }
+            const live = get().repos.find((repo) =>
+              repoMatchesHostIdentity(repo, projectId, ownerHostId)
+            )
+            if (live && (live.addedAt !== ownerRepo.addedAt || live.path !== ownerRepo.path)) {
+              return
+            }
+          } else if (!vmServerDestroyed && !hostGone) {
             // Why: always host-scoped; this catalog may be stale and miss a same-id row on another host (#13071).
             await removeRepoOnOwner(target, projectId, ownerHostId)
           }
@@ -136,14 +146,23 @@ export function createRepoRemovalActions(
           }
         }
 
-        get().clearOrcaHookTrustForRepo(projectId)
-        const repoPath = get().repos.find((repo) =>
-          repoMatchesHostIdentity(repo, projectId, ownerHostId)
-        )?.path
-        get().evictGitHubRepoCaches(projectId, repoPath, ownerHostId)
-        const { clearRepoSlugCacheEntry } =
-          await import('../../lib/workspace/catalog/repo-slug-index')
-        clearRepoSlugCacheEntry(projectId)
+        if (target.kind === 'environment' && (removeLocallyOnly || vmServerDestroyed || hostGone)) {
+          evictCachedPairedHostOrcaHookTrust(ownerHostId, projectId)
+        } else {
+          get().clearOrcaHookTrustForRepo(projectId, ownerHostId, { silent: true })
+        }
+        const evictCaches = async () => {
+          get().evictGitHubRepoCaches(projectId, ownerRepo.path, ownerHostId)
+          const { clearRepoSlugCacheEntry } =
+            await import('../../lib/workspace/catalog/repo-slug-index')
+          clearRepoSlugCacheEntry(projectId)
+        }
+        // SSH cleanup is committed. Retire drafts before tab teardown and cache invalidation can fail.
+        if (removedSshProjects) {
+          chatDrafts.deleteWorkspaceChatDrafts(chatDraftKeys)
+        } else {
+          await evictCaches()
+        }
 
         // Live, no await until the set: with no other row left, unstamped leftovers have no owner.
         const isLastRow = !get().repos.some(
@@ -154,7 +173,7 @@ export function createRepoRemovalActions(
         const worktreeIds = [
           ...new Set([
             ...knownWorktreeIds,
-            ...getOwnedRepoWorktreeIds(get(), projectId, removesWorktree)
+            ...getOwnedRepoWorktreeIds(get(), projectId, removesWorktree, ownerHostId)
           ])
         ]
         // Why rechecked: a concurrent removal of the other copy leaves no survivor to share with.
@@ -192,7 +211,9 @@ export function createRepoRemovalActions(
         )
         closeRemovedHostTwinState(get, set, twins, preCallTwins, keepEditorBuffer)
         get().purgeWorktreeTerminalState(exclusiveWorktreeIds)
-        chatDrafts.deleteWorkspaceChatDrafts(chatDraftKeys)
+        if (!removedSshProjects) {
+          chatDrafts.deleteWorkspaceChatDrafts(chatDraftKeys)
+        }
         get().clearLocalDetectedAgentContextsForProjects(localAgentContextProjectIds)
 
         set((s) => {
@@ -212,7 +233,11 @@ export function createRepoRemovalActions(
               (worktree) => !removesWorktree(worktree)
             )
             if (remainingDetected.length > 0) {
-              nextDetectedWorktrees[projectId] = { ...detected, worktrees: remainingDetected }
+              nextDetectedWorktrees[projectId] = {
+                ...detected,
+                ...replaceKeptWorktreeIdsOfHost(detected, ownerHostId, null),
+                worktrees: remainingDetected
+              }
             } else {
               delete nextDetectedWorktrees[projectId]
             }
@@ -234,12 +259,10 @@ export function createRepoRemovalActions(
               (!ownerHostId && worktreeIdSet.has(rawId)) ||
               (repoIdFullyRemoved && getRepoIdFromWorktreeId(rawId) === projectId)
           )
-          const survivingRepoIds = new Set(nextRepos.map((r) => r.id))
-          const removedRepoIds = s.repos.filter((r) => !survivingRepoIds.has(r.id)).map((r) => r.id)
           return {
             repos: nextRepos,
             // Why: drop removed repos' sparse-preset maps so they don't outlive the repo for the whole session.
-            ...omitSparsePresetsForRepos(s, removedRepoIds),
+            ...omitSparsePresetsForRepos(s, nextRepos),
             ...mergeProjectCompatibilityForHostRepoChange({
               previous: { projects: s.projects, projectHostSetups: s.projectHostSetups },
               nextRepos,
@@ -251,6 +274,10 @@ export function createRepoRemovalActions(
             worktreesByRepo: nextWorktrees,
             detectedWorktreesByRepo: nextDetectedWorktrees,
             lastVisitedAtByWorktreeId: nextLastVisitedAtByWorktreeId,
+            strandedEditorDrafts: withoutTextsOfRemovedWorkspaces(
+              s.strandedEditorDrafts,
+              (key) => repoIdFullyRemoved && getRepoIdFromWorktreeId(key) === projectId
+            ),
             folderWorkspacePathStatuses: {},
             sortEpoch: s.sortEpoch + 1,
             // Why: removing the last repo must reset activeView + clear activeWorktreeId so App renders Landing, not an empty settings/terminal pane.
@@ -265,6 +292,9 @@ export function createRepoRemovalActions(
               : {})
           }
         })
+        if (removedSshProjects) {
+          await evictCaches()
+        }
       } catch (err) {
         console.error('Failed to remove repo:', err)
         // Why: bulk and background callers aggregate their own failures, so only opted-in single-project entry points toast (#11994).
@@ -275,14 +305,10 @@ export function createRepoRemovalActions(
               void get().removeProject(projectId, { ...options, localOnly: true })
           })
         }
+      } finally {
+        releaseDiscards()
       }
     }
   }
-  return {
-    removeProject: (projectId, options) =>
-      runEnclosingWorktreeRemoval(
-        options.automaticCleanup ? null : { hostId: options.hostId, repoId: projectId },
-        () => actions.removeProject(projectId, options)
-      )
-  }
+  return actions
 }

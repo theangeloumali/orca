@@ -1,48 +1,72 @@
-import type { UpdateCheckOptions, UpdateStatus } from '../../../shared/updater/update-status-types'
-import { UpdaterDownloadInstall } from './updater-download-install'
+import type { UpdateCheckOptions, UpdateStatus } from '#shared/updater/update-status-types'
+import { updaterCodedMessage } from '#shared/updater/updater-failure-copy'
+import type { UpdaterCollaborators } from '../updater-collaborators'
+import type { RemoteUpdateActions } from './remote-server-updates'
+import type { UpdateInstallTrigger } from './updater-state'
+import { wslMoveInstallHold } from './updater-wsl-move-install-hold'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
 
-type ForkRemoteUpdateRoutes = { check: () => void; download: () => void; install: () => void }
+type ForkRemoteUpdateRoutes = {
+  isActive: () => boolean
+  check: () => void
+  download: () => void
+  install: (trigger: UpdateInstallTrigger) => void
+}
 
-// The seams the fork's own updater (../fork) drives; kept out of updater-setup.ts so upstream syncs merge cleanly.
-export abstract class UpdaterForkHooks extends UpdaterDownloadInstall {
-  protected windowsInstallDirectory: string | undefined
+export class UpdaterForkHooks {
+  private windowsInstallDirectory: string | undefined
   private forkRemoteUpdateRoutes: ForkRemoteUpdateRoutes | undefined
 
-  /** Sends paired clients' check, download and install requests to the fork updater. */
+  constructor(
+    private readonly updater: Pick<
+      UpdaterCollaborators,
+      'status' | 'handoff' | 'preparation' | 'checks' | 'downloads' | 'installs'
+    >
+  ) {}
+
   routeRemoteUpdatesToFork(routes: ForkRemoteUpdateRoutes): void {
     this.forkRemoteUpdateRoutes = routes
   }
 
-  protected override startRemoteCheck(options?: UpdateCheckOptions): void {
-    // The fork only offers its latest release; pinned and local-build checks keep the official answer.
-    const latestOnly =
-      !options?.targetTag && !options?.localBuild && !options?.includePerfPrerelease
-    if (this.forkRemoteUpdateRoutes && latestOnly) {
-      this.forkRemoteUpdateRoutes.check()
-      return
-    }
-    super.startRemoteCheck(options)
+  canServeRemoteUpdates(): boolean {
+    return this.forkRemoteUpdateRoutes?.isActive() ?? true
   }
 
-  protected override startRemoteDownload(): void {
-    if (this.forkRemoteUpdateRoutes) {
-      this.forkRemoteUpdateRoutes.download()
-      return
+  remoteUpdateActions(): RemoteUpdateActions {
+    const { checks, downloads, installs } = this.updater
+    return {
+      checks: {
+        checkFromMenu: (options) => {
+          if (this.forkRemoteUpdateRoutes && isLatestReleaseCheck(options)) {
+            this.forkRemoteUpdateRoutes.check()
+            return
+          }
+          checks.checkFromMenu(options)
+        }
+      },
+      downloads: {
+        download: () => {
+          if (this.forkRemoteUpdateRoutes) {
+            this.forkRemoteUpdateRoutes.download()
+            return
+          }
+          downloads.download()
+        }
+      },
+      installs: {
+        request: (trigger) => {
+          if (this.forkRemoteUpdateRoutes) {
+            this.forkRemoteUpdateRoutes.install(trigger)
+            return { accepted: true }
+          }
+          return installs.request(trigger)
+        },
+        selfInstallablePackageType: () => installs.selfInstallablePackageType()
+      }
     }
-    super.startRemoteDownload()
   }
 
-  protected override startRemoteInstall(): void {
-    if (this.forkRemoteUpdateRoutes) {
-      this.forkRemoteUpdateRoutes.install()
-      return
-    }
-    super.startRemoteInstall()
-  }
-
-  /** Resolves the running Windows install folder at setup and keeps it for the fork updater. */
-  protected rememberWindowsInstallDirectory(): string | undefined {
+  rememberWindowsInstallDirectory(): string | undefined {
     this.windowsInstallDirectory = resolveWindowsUpdateInstallDirectory(
       process.platform,
       process.execPath
@@ -50,23 +74,43 @@ export abstract class UpdaterForkHooks extends UpdaterDownloadInstall {
     return this.windowsInstallDirectory
   }
 
-  /** Lets the fork updater drive the same status the update UI already renders. */
-  publishExternalStatus(status: UpdateStatus): void {
-    this.sendStatus(status, { force: true })
-  }
-
-  /** The running Windows install folder found at setup, for installers that must update it in place. */
   getWindowsInstallDirectory(): string | undefined {
     return this.windowsInstallDirectory
   }
 
-  /** The same pre-quit cleanup an official update runs, for the fork updater. */
-  async runForkPreInstallCleanup(): Promise<void> {
-    await this.runBeforeUpdateQuitCleanup()
+  publishExternalStatus(status: UpdateStatus): void {
+    this.updater.status.send(status, { force: true })
   }
 
-  /** Tells a window waiting to restart for an update that the install did not start. */
-  notifyQuitAndInstallAborted(): void {
-    this.sendToMainWindow('updater:quitAndInstallAborted')
+  async prepareForkInstall(trigger: UpdateInstallTrigger): Promise<void> {
+    const { preparation, status } = this.updater
+    refuseDuringWslMove()
+    await preparation.runBeforeQuitCleanup()
+    if (
+      trigger !== 'manual' &&
+      !(await preparation.prepareRenderer(status.pendingInstallVersion()))
+    ) {
+      throw new Error(updaterCodedMessage('automaticInstallCheckpointFailed').message)
+    }
+    refuseDuringWslMove()
   }
+
+  releasePreparedWindow(): void {
+    this.updater.handoff.reset()
+  }
+
+  notifyQuitAndInstallAborted(): void {
+    this.updater.status.notifyWindow('updater:quitAndInstallAborted')
+  }
+}
+
+function refuseDuringWslMove(): void {
+  const hold = wslMoveInstallHold()
+  if (hold) {
+    throw new Error(hold.message)
+  }
+}
+
+function isLatestReleaseCheck(options: UpdateCheckOptions | undefined): boolean {
+  return !options?.targetTag && !options?.localBuild && !options?.includePerfPrerelease
 }

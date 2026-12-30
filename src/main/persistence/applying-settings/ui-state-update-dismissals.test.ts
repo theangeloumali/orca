@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getDefaultPersistedState } from '../../../shared/orca-profiles/constants'
+import { getDefaultPersistedState } from '#shared/orca-profiles/constants'
 import { updatePersistedUI, type UIUpdateOperations } from './ui-state-update'
 
 function createOperations(): UIUpdateOperations & { saves: number } {

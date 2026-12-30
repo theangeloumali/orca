@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
-import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { Repo } from '#shared/repository/repo-types'
 import { setProjectHidden } from './set-project-hidden'
 
 /** One-line offer to archive every idle project at once; it only ever acts on a click. */

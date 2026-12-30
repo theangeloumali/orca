@@ -7,14 +7,14 @@ import {
   readProfileStateDomainsWithRevisionFromDatabase
 } from '../../persistence/profile-state/documents/profile-state-domain-reader'
 import { writeProfileStateDomains } from '../../persistence/profile-state/documents/profile-state-domain-writes'
-import { isRecord } from '../../persistence/profile-state/documents/profile-state-document-validation'
+import { isPlainRecord } from '#shared/validation/plain-record'
 import { hasMissingProfileStateDatabaseWithRetainedAuthority } from '../network-compatibility/http1-compatibility-profile-state'
 import {
   getOrcaProfileDataFile,
   getOrcaProfileStateDatabaseFile
-} from '../../../shared/orca-profiles/profile-state-storage-paths'
+} from '#shared/orca-profiles/profile-state-storage-paths'
 import { ORCA_DEV_OWNED_DOMAINS, withOrcaDevOwnedFields } from './orca-dev-owned-fields'
-import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
+import type { WorkspaceSessionState } from '#shared/workspace-session/workspace-session-state-types'
 import { importedTabIds, mergedOrcaDevSession } from './orca-dev-session-merge'
 import {
   ORCA_DEV_SESSION_DOMAIN,
@@ -72,11 +72,13 @@ type ProfileIndexFile = {
 function readProfileIndex(indexPath: string): ProfileIndexFile | null {
   try {
     const parsed: unknown = JSON.parse(readFileSync(indexPath, 'utf8'))
-    if (!isRecord(parsed) || !Array.isArray(parsed.profiles)) {
+    if (!isPlainRecord(parsed) || !Array.isArray(parsed.profiles)) {
       return null
     }
     const profiles = parsed.profiles.flatMap((profile: unknown) =>
-      isRecord(profile) && typeof profile.id === 'string' && PROFILE_ID_PATTERN.test(profile.id)
+      isPlainRecord(profile) &&
+      typeof profile.id === 'string' &&
+      PROFILE_ID_PATTERN.test(profile.id)
         ? [{ ...profile, id: profile.id }]
         : []
     )

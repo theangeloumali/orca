@@ -1,8 +1,8 @@
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import {
   indexExecutionHostsById,
   pickerExecutionHosts
-} from '../../../../shared/execution-host/managed-orcad-execution-host'
+} from '#shared/execution-host/managed-orcad-execution-host'
 import type { SidebarHostOption } from '../sidebar/worktree-list/controls/sidebar-host-options'
 
 /** Machines holding projects or workspaces, plus paired runtimes; configured-only SSH targets don't count.

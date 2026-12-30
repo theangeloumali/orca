@@ -39,8 +39,7 @@ export type MachineGroupingInputs = {
   sections: readonly Section[]
   collapsedGroups: ReadonlySet<string>
   hostIdOfItem: (item: WorkspaceListItem) => ExecutionHostId
-  /** Where a section with no rows (an empty project) belongs. */
-  hostIdOfSection: (section: Section) => ExecutionHostId
+  hostIdsOfHeader: (section: Section) => readonly ExecutionHostId[]
   labelOf: (hostId: ExecutionHostId) => string
   statusOf: (hostId: ExecutionHostId) => MachineStatus
   overrides: ReadonlyMap<ExecutionHostId, HostAppearanceOverride>
@@ -64,15 +63,17 @@ function emptyCollapsed(section: Section, sourceKey: string, collapsed: Readonly
 }
 
 function sliceByHost(section: Section, inputs: MachineGroupingInputs): Slice[] {
-  if (section.data.length === 0) {
-    return [{ hostId: inputs.hostIdOfSection(section), section, items: [] }]
-  }
-  const byHost = groupByExecutionHost({
+  const slices: Slice[] = groupByExecutionHost({
     items: section.data,
     getHostId: inputs.hostIdOfItem,
     hostOrder: []
-  })
-  return byHost.map(({ hostId, items }) => ({ hostId, section, items }))
+  }).map(({ hostId, items }) => ({ hostId, section, items }))
+  if (slices.length > 0 && !section.isProjectGroup) {
+    return slices
+  }
+  const hostsWithItems = new Set(slices.map(({ hostId }) => hostId))
+  const headerOnly = inputs.hostIdsOfHeader(section).filter((hostId) => !hostsWithItems.has(hostId))
+  return [...slices, ...headerOnly.map((hostId) => ({ hostId, section, items: [] }))]
 }
 
 function machineHeader(
@@ -105,10 +106,10 @@ function machineHeader(
 export function groupSectionsByMachine(inputs: MachineGroupingInputs): ShownSections | null {
   const { collapsedGroups } = inputs
   const slices = inputs.sections.flatMap((section) => sliceByHost(section, inputs))
-  const hostsWithRows = new Set(
-    slices.flatMap((slice) => (slice.items.length ? [slice.hostId] : []))
+  const hostsWithRows = [...new Set(slices.map(({ hostId }) => hostId))].filter(
+    (hostId) => inputs.rowCountOf(hostId) > 0
   )
-  if (hostsWithRows.size < 2) {
+  if (hostsWithRows.length < 2) {
     return null
   }
   const labelById = new Map(slices.map(({ hostId }) => [hostId, inputs.labelOf(hostId)]))

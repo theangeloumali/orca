@@ -1,5 +1,5 @@
 import { parentPort, workerData } from 'node:worker_threads'
-import { isRecord } from '../../persistence/profile-state/documents/profile-state-document-validation'
+import { isPlainRecord } from '#shared/validation/plain-record'
 import { installWorkerSendLedger } from '../../worker-threads/worker-send-ledger'
 import { syncOrcaDevProfilesFromProd } from './orca-dev-profile-sync'
 
@@ -11,7 +11,7 @@ if (!parentPort) {
 const port = parentPort
 const request: unknown = workerData
 if (
-  !isRecord(request) ||
+  !isPlainRecord(request) ||
   typeof request.prodUserDataPath !== 'string' ||
   typeof request.devUserDataPath !== 'string'
 ) {

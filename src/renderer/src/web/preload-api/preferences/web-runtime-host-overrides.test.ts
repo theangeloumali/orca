@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import { mergeRuntimeSettings } from './web-preference-normalization'
 
 const mergeIntoLocal = (runtime: Partial<GlobalSettings>): GlobalSettings =>

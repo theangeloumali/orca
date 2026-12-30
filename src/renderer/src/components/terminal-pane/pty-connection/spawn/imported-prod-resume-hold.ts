@@ -1,4 +1,4 @@
-import type { SpawnDeferralReason } from '../../../../../../shared/terminal/pty/admission/spawn-admission-contract'
+import type { SpawnDeferralReason } from '#shared/terminal/pty/admission/spawn-admission-contract'
 import type {
   ColdRestoreAgentResumeStartup,
   FreshSpawnOptions,

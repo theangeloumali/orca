@@ -1,6 +1,5 @@
 import { ACCESS_REQUEST_TOKEN_PATTERN } from './connector-bot-access-contract'
 import {
-  CONNECTOR_LINK_TOKEN_PATTERN,
   parseConnectorLinkUrl as parseOrcaSchemeConnectorLinkUrl,
   type ConnectorLinkDeepLink,
   type ConnectorLinkSource
@@ -18,9 +17,8 @@ export type BotDeepLink = {
   botItem?: number
 }
 
-export { CONNECTOR_LINK_TOKEN_PATTERN, type ConnectorLinkDeepLink, type ConnectorLinkSource }
+export type { ConnectorLinkDeepLink, ConnectorLinkSource }
 
-/** Fork: Orca Dev claims only its own scheme; the shared parser reads `orca:`, so re-point the scheme first. */
 export function parseConnectorLinkUrl(
   value: string,
   scheme = 'orca'
@@ -35,6 +33,9 @@ export function parseConnectorLinkUrl(
 /** `orca://bot/access-request?t=<token>`, the owner's "Review in Orca" on a request for access to a bot. */
 export type BotAccessRequestDeepLink = { token: string }
 
+/** `orca://teams/connect?p=<sealed>`, "It's me" in Microsoft Teams: whom it was made for, which only the cloud reads. */
+export type TeamsItsMeDeepLink = { pressed: string }
+
 /** A pulled bot link: main focused its terminal, the renderer opens its chat, or it is gone. */
 export type BotDeepLinkOutcome =
   | { kind: 'chat'; workspaceId: string; sessionId: string; itemId?: string }
@@ -43,6 +44,7 @@ export type BotDeepLinkOutcome =
   | { kind: 'missing' }
   | ({ kind: 'connector-link' } & ConnectorLinkDeepLink)
   | ({ kind: 'access-request' } & BotAccessRequestDeepLink)
+  | ({ kind: 'teams-its-me' } & TeamsItsMeDeepLink)
   | { kind: 'bot-share'; shareId: string }
   | { kind: 'bot-item'; botId: string; botItem: number }
 
@@ -146,4 +148,22 @@ export function parseBotAccessRequestDeepLink(value: string): BotAccessRequestDe
 
 export function formatBotAccessRequestDeepLink({ token }: BotAccessRequestDeepLink): string {
   return `orca://bot/${ACCESS_REQUEST_PATH}?t=${encodeURIComponent(token)}`
+}
+
+const TEAMS_PRESSED_PATTERN = /^[A-Za-z0-9_-]{1,1024}$/
+
+export function parseTeamsItsMeDeepLink(value: string): TeamsItsMeDeepLink | null {
+  const url = URL.parse(value.trim())
+  const pressed = url?.searchParams.get('p')
+  return url?.protocol === 'orca:' &&
+    url.host === 'teams' &&
+    /^\/connect\/?$/.test(url.pathname) &&
+    pressed &&
+    TEAMS_PRESSED_PATTERN.test(pressed)
+    ? { pressed }
+    : null
+}
+
+export function formatTeamsItsMeDeepLink({ pressed }: TeamsItsMeDeepLink): string {
+  return `orca://teams/connect?p=${pressed}`
 }

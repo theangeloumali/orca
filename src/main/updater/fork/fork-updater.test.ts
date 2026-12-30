@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { UpdateStatus } from '../../../shared/updater/update-status-types'
+import type { UpdateStatus } from '#shared/updater/update-status-types'
 import { ForkUpdater, type ForkUpdaterDeps } from './fork-updater'
 
 const ZIP = new Uint8Array(Buffer.from('orca-1.4.268-arm64-zip-bytes'))
@@ -50,6 +50,7 @@ function updater(overrides: Partial<ForkUpdaterDeps> = {}) {
     ),
     spawnDetached: vi.fn(async () => {}),
     beforeQuit: vi.fn(async () => {}),
+    onInstallStopped: vi.fn(),
     onAppExit: (listener) => {
       atExit.push(listener)
       return () => {}
@@ -122,12 +123,13 @@ describe('ForkUpdater install', () => {
     expect(deps.quit).toHaveBeenCalledOnce()
   })
 
-  it('refuses a second Restart while the first install is under way', async () => {
+  it('joins a second Restart to the install that is under way', async () => {
     const { forkUpdater, deps } = updater()
     await forkUpdater.check(false)
     const [first, second] = await Promise.all([forkUpdater.install(), forkUpdater.install()])
-    expect([first, second]).toEqual([true, false])
+    expect([first, second]).toEqual([true, true])
     expect(deps.spawnDetached).toHaveBeenCalledOnce()
+    expect(deps.onInstallStopped).not.toHaveBeenCalled()
   })
 
   it('does not install a download that changed on disk since it was checked', async () => {
@@ -158,6 +160,42 @@ describe('ForkUpdater install', () => {
     await forkUpdater.check(false)
     await forkUpdater.install()
     expect(order).toEqual(['cleanup', 'quit'])
+  })
+
+  it.each(['darwin', 'win32'] as const)(
+    'stays open and says why when the last checks before quitting refuse on %s',
+    async (platform) => {
+      const { forkUpdater, deps, statuses, atExit } = updater({
+        platform,
+        fetch: release(platform === 'win32' ? { installer: 'orca-windows-setup.exe' } : {}),
+        beforeQuit: vi.fn(async () => {
+          throw new Error('A project is moving')
+        })
+      })
+      await forkUpdater.check(false)
+      expect(await forkUpdater.install('remote')).toBe(false)
+      expect(deps.beforeQuit).toHaveBeenCalledWith('remote')
+      expect(statuses.at(-1)).toMatchObject({ state: 'error', message: 'A project is moving' })
+      expect(deps.onInstallStopped).toHaveBeenCalledOnce()
+      expect(deps.quit).not.toHaveBeenCalled()
+      expect(deps.spawnDetached).not.toHaveBeenCalled()
+      expect(atExit).toEqual([])
+    }
+  )
+
+  it('hands the window back when the quit is cancelled', async () => {
+    const { forkUpdater, deps, statuses } = updater()
+    await forkUpdater.check(false)
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      expect(await forkUpdater.install()).toBe(true)
+      expect(deps.onInstallStopped).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(60_000)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(deps.onInstallStopped).toHaveBeenCalledOnce()
+    expect(statuses.at(-1)).toMatchObject({ state: 'downloaded' })
   })
 
   it('records a clean start where the swap looks for it', async () => {

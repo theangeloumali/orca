@@ -3,11 +3,14 @@ import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { expect, type ElectronApplication } from '@stablyai/playwright-test'
 import {
+  closeElectronAppForE2E,
   hasPidExited,
   killPid,
   readDaemonPidFiles,
   readPosixDescendantPids
 } from './electron-process-shutdown'
+
+const RESPAWN_QUIET_MS = 2_000
 
 /** The pid plus every descendant, read before anything dies so nothing is reparented out of reach. */
 function processTree(rootPid: number): number[] {
@@ -22,6 +25,25 @@ function daemonsOf(userDataDir: string): number[] {
     .filter((line) => line.includes(pidRecordFlag))
     .map((line) => Number.parseInt(line.trim(), 10))
     .filter(Number.isInteger)
+}
+
+async function readDaemonsOnceSettled(userDataDir: string): Promise<number[]> {
+  let daemons = daemonsOf(userDataDir)
+  let unchangedSince = Date.now()
+  await expect
+    .poll(
+      () => {
+        const current = daemonsOf(userDataDir)
+        if (current.join() !== daemons.join()) {
+          daemons = current
+          unchangedSince = Date.now()
+        }
+        return Date.now() - unchangedSince
+      },
+      { timeout: 20_000, message: 'test-owned daemons kept respawning' }
+    )
+    .toBeGreaterThanOrEqual(RESPAWN_QUIET_MS)
+  return daemons
 }
 
 function signalAll(pids: Iterable<number>, signal: NodeJS.Signals): void {
@@ -77,8 +99,7 @@ export async function stopLikeTheMachine(
   signalAll([...daemonTree, ...appTree], 'SIGKILL')
   await waitUntilDead([...daemonTree, ...appTree], 'a test-owned process survived SIGKILL')
   // The app can respawn its daemon after the SIGTERM; the machine ends that one too, found by this test's data dir.
-  await new Promise((resolve) => setTimeout(resolve, 2_000))
-  const respawnedDaemons = daemonsOf(userDataDir)
+  const respawnedDaemons = await readDaemonsOnceSettled(userDataDir)
   const respawned = respawnedDaemons.flatMap(processTree)
   if (mode === 'reboot') {
     // A SIGKILLed daemon leaves an unclean marker, which would pause automatic resume on this same real boot.
@@ -88,8 +109,5 @@ export async function stopLikeTheMachine(
   signalAll(respawned, 'SIGKILL')
   await waitUntilDead(respawned, 'a respawned test-owned daemon survived SIGKILL')
   // Playwright's close can hang on a process it did not end itself.
-  await Promise.race([
-    app.close().catch(() => {}),
-    new Promise((resolve) => setTimeout(resolve, 5_000))
-  ])
+  await closeElectronAppForE2E(app).catch(() => {})
 }

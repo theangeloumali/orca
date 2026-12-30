@@ -11,16 +11,15 @@ import type {
 import type { RuntimeCompatVerdict } from '../../remote-runtime/protocol/protocol-compat'
 import type { RuntimeHostBlockedReason } from '../../remote-runtime/host-status/runtime-host-status'
 import type { SshConnectionStatus } from '../../remote-runtime/ssh/ssh-types'
+import type { Repo } from '../../repository/repo-types'
 import type { Row } from '../row-types'
 import type { ClientGroupingHintRow } from './client-grouping-hint-row'
 import { getVisibleSidebarHostIds } from './host-filtering'
 import { addMachineSectionRows } from './host-section-machine-rows'
 import { localizeRowsToHost } from './project-header-localization'
 
-export type HostHeaderRow = {
-  type: 'host-header'
-  key: string
-  hostId: ExecutionHostId
+export type HostSectionOption = {
+  id: ExecutionHostId
   kind: ExecutionHostKind
   label: string
   isDefaultLocalLabel?: boolean
@@ -33,7 +32,14 @@ export type HostHeaderRow = {
   // A VM-backed host's lifecycle explains suspended/waking/resume-failed without a transport fault.
   vmState?: ExecutionHostVmState
   connectionStatus?: SshConnectionStatus
+}
+
+export type HostHeaderRow = Omit<HostSectionOption, 'id'> & {
+  type: 'host-header'
+  key: string
+  hostId: ExecutionHostId
   collapsed: boolean
+  collapsedHeaderKeys?: readonly string[]
   count: number
   /** Owner of workspaces with no host stamp; the header's agent counts include them on this host. */
   defaultHostId: ExecutionHostId
@@ -41,19 +47,6 @@ export type HostHeaderRow = {
 
 export type { ClientGroupingHintRow }
 export type HostSectionRow = Row | HostHeaderRow | ClientGroupingHintRow
-
-export type HostSectionOption = {
-  id: ExecutionHostId
-  kind: ExecutionHostKind
-  label: string
-  isDefaultLocalLabel?: boolean
-  detail: string
-  health: ExecutionHostHealth
-  compatibility?: RuntimeCompatVerdict
-  blockedReason?: RuntimeHostBlockedReason
-  vmState?: ExecutionHostVmState
-  connectionStatus?: SshConnectionStatus
-}
 
 export type AddHostSectionRowsArgs = {
   rows: readonly Row[]
@@ -72,6 +65,8 @@ export type AddHostSectionRowsArgs = {
   showHostSections?: boolean
   /** Places a project group with no rows of its own in its projects' host sections. */
   getProjectGroupHostIds?: (groupId: string) => readonly ExecutionHostId[]
+  /** The checkout whose icon a project header shared by every host draws. */
+  getProjectIconRepo?: (sectionKey: string) => Repo | undefined
 }
 
 export function addHostSectionRows(args: AddHostSectionRowsArgs): HostSectionRow[] {
@@ -85,7 +80,13 @@ export function addHostSectionRows(args: AddHostSectionRowsArgs): HostSectionRow
     args.workspaceHostScope === ALL_EXECUTION_HOSTS_SCOPE &&
     !args.visibleWorkspaceHostIds
   ) {
-    return [...args.rows]
+    return args.rows.map((row) => {
+      if (row.type !== 'header' || !row.repo) {
+        return row
+      }
+      const iconRepo = args.getProjectIconRepo?.(row.key)
+      return iconRepo && iconRepo !== row.repo ? { ...row, iconRepo } : row
+    })
   }
   if (visibleHostIds && visibleHostIds.length <= 1) {
     return localizeRowsToHost(args.rows, visibleHostIds[0])

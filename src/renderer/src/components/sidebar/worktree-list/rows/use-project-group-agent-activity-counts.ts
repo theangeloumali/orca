@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
-import { useAppStore } from '@/store/index'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import { useNow } from '@/lib/window-activity/use-now'
 import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
@@ -9,21 +9,21 @@ import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { Worktree } from '../../../../../../shared/worktree/types'
-import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import { isRepoHidden } from '../../../../../../shared/project/catalog/hidden-projects'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
+import type { Repo } from '#shared/repository/repo-types'
+import type { Worktree } from '#shared/worktree/types'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
+import { isRepoHidden } from '#shared/project/catalog/hidden-projects'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import {
   countHostAgentActivity,
   type HostAgentActivityCounts
-} from '../../../../../../shared/sidebar-list/hosts/host-agent-activity'
-import { getDescendantGroupIds } from '../../../../../../shared/project/groups/project-group-descendants'
-import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+} from '#shared/sidebar-list/hosts/host-agent-activity'
+import { getDescendantGroupIds } from '#shared/project/groups/project-group-descendants'
+import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
 import {
   createRepoRowExecutionHostLookup,
   resolveWorktreeExecutionHost
-} from '../../../../../../shared/execution-host/worktree-execution-host-resolution'
+} from '#shared/execution-host/worktree-execution-host-resolution'
 
 type ProjectGroupWorkspaceSources = {
   repos: readonly (Pick<Repo, 'id'> &
@@ -34,7 +34,7 @@ type ProjectGroupWorkspaceSources = {
 
 /** The group and every subgroup beneath it, as the sidebar draws them. */
 export function useProjectGroupSubtreeIds(groupId: string): ReadonlySet<string> {
-  const projectGroups = useAppStore((state) => state.projectGroups)
+  const projectGroups = useAppStoreKey('projectGroups')
   return useMemo(
     () => new Set([groupId, ...getDescendantGroupIds(groupId, projectGroups)]),
     [groupId, projectGroups]
@@ -81,7 +81,7 @@ export function useProjectGroupAgentActivityCounts(
     () =>
       createAgentStatusEpochSelector(
         (
-          state: AppState,
+          state: Pick<AppState, 'agentStatusEpoch' | 'agentStatusByPaneKey'>,
           groupIds: ReadonlySet<string>,
           repos: AppState['repos'],
           worktreesByRepo: AppState['worktreesByRepo'],
@@ -100,7 +100,15 @@ export function useProjectGroupAgentActivityCounts(
       ),
     []
   )
-  return useAppStore(
+  return useAppStoreFields(
+    [
+      'agentStatusEpoch',
+      'agentStatusByPaneKey',
+      'repos',
+      'worktreesByRepo',
+      'folderWorkspaces',
+      'tabsByWorktree'
+    ],
     useShallow((state) =>
       select(
         state,

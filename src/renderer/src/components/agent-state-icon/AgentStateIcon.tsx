@@ -53,7 +53,7 @@ function Face({
           focusable="false"
         >
           <circle cx="12" cy="12" r="12" />
-          <g transform="translate(5.5 5.5) scale(.54)">
+          <g transform="matrix(.54 0 0 .54 5.5 5.5)">
             <GlyphPaths state={state} />
           </g>
         </svg>

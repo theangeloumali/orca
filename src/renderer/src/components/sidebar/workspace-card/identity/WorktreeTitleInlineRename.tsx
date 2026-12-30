@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import React, { Suspense, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
@@ -32,6 +32,8 @@ export function isWorktreeTitleTruncated(
 
 type WorktreeTitleInlineRenameProps = {
   displayName: string
+  /** The name editing starts from, when the title shows something else. */
+  renameFrom?: string
   disabled?: boolean
   showUnreadEmphasis?: boolean
   dimReadTitle?: boolean
@@ -39,6 +41,9 @@ type WorktreeTitleInlineRenameProps = {
   className?: string
   editingClassName?: string
   inputClassName?: string
+  // Longest name the save accepts; the field stops typing past it.
+  maxLength?: number
+  tooltipSide?: 'top' | 'right'
   titleWrapper?: (title: React.ReactElement) => React.ReactElement
   wrapTitle?: boolean
   /** Sidebar rows only: find marks belong where the list was filtered, not in hovers or bots. */
@@ -52,6 +57,7 @@ type WorktreeTitleInlineRenameProps = {
 
 export function WorktreeTitleInlineRename({
   displayName,
+  renameFrom = displayName,
   disabled = false,
   showUnreadEmphasis = false,
   dimReadTitle = false,
@@ -59,6 +65,8 @@ export function WorktreeTitleInlineRename({
   className,
   editingClassName,
   inputClassName,
+  maxLength,
+  tooltipSide = 'right',
   titleWrapper,
   wrapTitle = false,
   highlightFindMatches = false,
@@ -82,6 +90,7 @@ export function WorktreeTitleInlineRename({
     setTitleTruncated((current) => (current === nextTruncated ? current : nextTruncated))
   }, [])
 
+  const measureForTooltip = !titleWrapper && !wrapTitle
   const handleRootRef = useCallback(
     (node: HTMLSpanElement | null): void => {
       const previousFocus = focusBeforeEditingRef.current
@@ -108,8 +117,7 @@ export function WorktreeTitleInlineRename({
       removeTitleResizeListenerRef.current?.()
       removeTitleResizeListenerRef.current = null
 
-      // Wrapped titles cannot truncate; skip measurements and observers that would only churn unused state.
-      if (!node || editingRef.current || wrapTitle) {
+      if (!node || editingRef.current || !measureForTooltip) {
         measureTitleTruncated(null)
         return
       }
@@ -128,7 +136,7 @@ export function WorktreeTitleInlineRename({
       observer.observe(node)
       titleResizeObserverRef.current = observer
     },
-    [measureTitleTruncated, wrapTitle]
+    [measureForTooltip, measureTitleTruncated]
   )
 
   // Re-key only the display title for measurement; sharing the key would remount/reselect an active editor on unread changes.
@@ -149,6 +157,10 @@ export function WorktreeTitleInlineRename({
     },
     [measureTitleTruncated, onEditingChange]
   )
+
+  // Why: a card can remount its title mid-rename (an auto-name error coming or going) and would stay stuck renaming.
+  const endEditingOnUnmount = useEffectEvent(() => setEditingMode(false))
+  useEffect(() => () => endEditingOnUnmount(), [])
 
   const openRenameEditor = useCallback(() => {
     focusBeforeEditingRef.current = document.activeElement
@@ -201,7 +213,7 @@ export function WorktreeTitleInlineRename({
         data-worktree-title-inline-rename="editing"
       >
         <span className="col-start-1 row-start-1 min-w-0 truncate whitespace-pre">
-          {displayName}
+          {renameFrom}
         </span>
       </span>
     )
@@ -209,12 +221,13 @@ export function WorktreeTitleInlineRename({
     return (
       <Suspense fallback={editingFallback}>
         <WorktreeTitleInlineRenameEditor
-          displayName={displayName}
+          displayName={renameFrom}
           showUnreadEmphasis={showUnreadEmphasis}
           editingPresentation={editingPresentation}
           className={className}
           editingClassName={editingClassName}
           inputClassName={inputClassName}
+          maxLength={maxLength}
           onRename={onRename}
           onClose={closeRenameEditor}
         />
@@ -263,7 +276,14 @@ export function WorktreeTitleInlineRename({
   return (
     <Tooltip>
       <TooltipTrigger asChild>{title}</TooltipTrigger>
-      <TooltipContent side="right" sideOffset={8}>
+      <TooltipContent
+        side={tooltipSide}
+        sideOffset={tooltipSide === 'top' ? 4 : 8}
+        className={cn(
+          tooltipSide === 'top' &&
+            'max-w-[clamp(8rem,var(--radix-tooltip-trigger-width),20rem)] wrap-anywhere'
+        )}
+      >
         {displayName}
       </TooltipContent>
     </Tooltip>

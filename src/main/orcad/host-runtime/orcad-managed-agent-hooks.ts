@@ -7,6 +7,7 @@ import {
   isAgentStatusHooksEnabled,
   isAgentStatusHooksEnabledForAgent
 } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
+import { watchClaudePermissionHookSettings } from '../../agent-hooks/installation/claude-permission-hook-reconcile'
 import { reconcileStartupManagedAgentHooks } from '../../agent-hooks/installation/managed-agent-hook-startup'
 import { refreshInstalledOpenCodeStatusPlugins } from '../../opencode/status-hooks/opencode-status-plugin-startup-refresh'
 import type { ProfilePreferences } from '../../persistence/loading-store/profile-preferences/profile-preferences'
@@ -14,7 +15,7 @@ import type { BackendServiceCleanup } from '../../backend/service-composition'
 import type { AgentHookServer } from '../../agent-hooks/server/agent-hook-server'
 import { installLocalHookRootEvidence } from '../../agent-hooks/observations/local-hook-root-evidence'
 import { botToolRelay } from '../../bots/tool-relay/bot-tool-relay'
-import { IS_ORCA_DEV_APP } from '../../../shared/fork/orca-dev-app-flag'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import { startMcpAgentFileSync } from '../../mcp-servers/agent-files/start-mcp-agent-file-sync'
 
 /** SSH and WSL-host panes run beside this host, so it proves which agent owns each pane, from the
@@ -52,9 +53,11 @@ export function startOrcadManagedAgentHooks(
       setStatusHooksEnabled(isAgentStatusHooksEnabled(settings))
     }
   })
+  const stopPermissionHookWatch = watchClaudePermissionHookSettings(store, () => stopping)
   registerCleanup(() => {
     stopping = true
     removeSettingsListener()
+    stopPermissionHookWatch()
   })
   // An orcad Orca Dev starts locally carries its identity; the hook configs below are prod's.
   if (IS_ORCA_DEV_APP) {

@@ -3,8 +3,11 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { makeLayout, makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
+import { getVisibleWorktreeTerminalActivityTabs } from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
 import { repo, worktree } from '../grouping/worktree-list-groups-test-fixtures'
 import { useProjectActivityCounts } from './use-project-activity-counts'
+
+vi.mock('@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs', { spy: true })
 
 const SCOPE = new Map([['local' as const, [worktree.id]]])
 const LEAF_PTYS = { 'leaf-1': 'pty-1' }
@@ -61,5 +64,34 @@ it('recounts a project header on a PTY change, never on a terminal title write',
     useAppStore.setState({ ptyIdsByTabId: { 'tab-1': ['pty-1'] } })
   })
   expect(scans.mock.calls.length - mounted).toBe(1)
+  expect(result.current.terminals).toBe(1)
+})
+
+it('wakes a project header for a field it reads, never for an unrelated store write', () => {
+  useAppStore.setState({
+    repos: [repo],
+    worktreesByRepo: { [repo.id]: [worktree] },
+    ...titleWrite('zsh')
+  })
+  let renders = 0
+  const { result } = renderHook(() => {
+    renders++
+    return useProjectActivityCounts(SCOPE)
+  })
+  const mountedRenders = renders
+  const selectorRuns = vi.mocked(getVisibleWorktreeTerminalActivityTabs)
+  selectorRuns.mockClear()
+
+  act(() => {
+    useAppStore.setState({ sidebarFindQuery: 'unrelated' })
+  })
+  expect(selectorRuns).not.toHaveBeenCalled()
+  expect(renders).toBe(mountedRenders)
+
+  act(() => {
+    useAppStore.setState({ ptyIdsByTabId: { 'tab-1': ['pty-1'] } })
+  })
+  expect(selectorRuns).toHaveBeenCalled()
+  expect(renders).toBeGreaterThan(mountedRenders)
   expect(result.current.terminals).toBe(1)
 })

@@ -1,25 +1,11 @@
+import type {
+  TerminalServiceHealResult,
+  TerminalServiceHealSkipReason
+} from '#shared/terminal/daemon/terminal-service-heal-result'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 
-// Mirrors the host's heal result; importing it would pull src/main into the CLI build. A type test guards drift.
-export type TerminalHealResult =
-  | { status: 'healed'; restartedTerminals: number }
-  | {
-      status: 'skipped'
-      reason:
-        | 'not_macos'
-        | 'not_stale'
-        | 'fresh_service_also_denied'
-        | 'rate_limited'
-        | 'in_flight'
-        | 'no_service'
-        | 'service_replaced'
-        | 'chats_working'
-    }
-
-type SkippedReason = Extract<TerminalHealResult, { status: 'skipped' }>['reason']
-
-const SKIPPED_REASON_TEXT: Record<SkippedReason, string> = {
+const SKIPPED_REASON_TEXT: Record<TerminalServiceHealSkipReason, string> = {
   not_macos: 'only needed on macOS',
   not_stale: 'the terminal service could not be inspected',
   fresh_service_also_denied:
@@ -31,7 +17,7 @@ const SKIPPED_REASON_TEXT: Record<SkippedReason, string> = {
   chats_working: 'a chat was mid-reply; the heal retries once it is idle'
 }
 
-function formatTerminalHeal(result: TerminalHealResult): string {
+function formatTerminalHeal(result: TerminalServiceHealResult): string {
   if (result.status === 'healed') {
     const noun = result.restartedTerminals === 1 ? 'terminal' : 'terminals'
     return `Terminal service restarted (${result.restartedTerminals} ${noun} restarted).`
@@ -40,6 +26,6 @@ function formatTerminalHeal(result: TerminalHealResult): string {
 }
 
 export const terminalHealHandler: CommandHandler = async ({ client, json }) => {
-  const result = await client.call<TerminalHealResult>('terminal.healService', {})
+  const result = await client.call('terminal.healService')
   printResult(result, json, formatTerminalHeal)
 }

@@ -2,6 +2,8 @@ import { mkdtemp, realpath, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { resolveDetachedRustPtyHostEndpoint } from '../../pty/rust-pty-host/rust-pty-host-endpoint'
+import { terminalHostOwnerFilePath } from '../process-scopes/terminal-host-scope'
 import { readTerminalHostStartedAtMs } from './terminal-host-start'
 
 const NONCE = 'nonce-1'
@@ -10,10 +12,10 @@ const HOST = { pid: 73057, startedAtMs: 1_400 }
 async function runtimeDirWith(record: string | null, owner: string | null): Promise<string> {
   const dir = await realpath(await mkdtemp(join(tmpdir(), 'heal-host-')))
   if (record !== null) {
-    await writeFile(join(dir, 'pty-host-v1.pid'), record)
+    await writeFile(resolveDetachedRustPtyHostEndpoint(dir).pidPath, record)
   }
   if (owner !== null) {
-    await writeFile(join(dir, 'pty-host-v1.owner'), owner)
+    await writeFile(terminalHostOwnerFilePath(dir), owner)
   }
   return dir
 }

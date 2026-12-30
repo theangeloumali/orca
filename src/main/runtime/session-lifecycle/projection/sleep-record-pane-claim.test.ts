@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
-import { getDefaultWorkspaceSession } from '../../../../shared/orca-profiles/constants'
-import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
+import type { SleepingAgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-resume'
+import { getDefaultWorkspaceSession } from '#shared/orca-profiles/constants'
+import type { WorkspaceSessionState } from '#shared/workspace-session/workspace-session-state-types'
 import { markResumedRecordLive } from './sleep-record-pane-claim'
 import { rebootResumePanes } from './slept-workspace-wake'
 

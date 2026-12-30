@@ -1,4 +1,4 @@
-import { useEffectEvent, useId, useLayoutEffect, useState } from 'react'
+import { useId, useState } from 'react'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { Button } from '@/components/ui/button'
 import {
@@ -56,22 +56,21 @@ export function GiteaCredentialsDialog({
   const [connectError, setConnectError] = useState<string | null>(null)
   const [errorField, setErrorField] = useState<GiteaConnectErrorField | null>(null)
   const [baselineServerUrl, setBaselineServerUrl] = useState('')
+  const [seededForOpen, setSeededForOpen] = useState(false)
 
   // Reseed on each opening; the token always starts empty because main never returns it.
-  const seedFromStoredMetadata = useEffectEvent(() => {
-    const seed = serverUrlFromApiBase(initialBaseUrl)
-    setBaselineServerUrl(seed)
-    setServerUrl(seed)
-    setToken('')
-    setConnectState('idle')
-    setConnectError(null)
-    setErrorField(null)
-  })
-  useLayoutEffect(() => {
+  if (open !== seededForOpen) {
+    setSeededForOpen(open)
     if (open) {
-      seedFromStoredMetadata()
+      const seed = serverUrlFromApiBase(initialBaseUrl)
+      setBaselineServerUrl(seed)
+      setServerUrl(seed)
+      setToken('')
+      setConnectState('idle')
+      setConnectError(null)
+      setErrorField(null)
     }
-  }, [open])
+  }
 
   const locked = environmentManaged
   const connecting = connectState === 'connecting'

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { repo } from '../grouping/worktree-list-groups-test-fixtures'
 import { FindMatchHighlight } from './FindMatchHighlight'
 import { SidebarQuickFilterBar } from './SidebarQuickFilterBar'
@@ -118,10 +118,12 @@ describe('SidebarQuickFilterBar', () => {
       repos: [inAcme, remoteRepo],
       filterRepoIds: ['r-local']
     })
-    const subscribe = vi.spyOn(useAppStore, 'subscribe')
+    const subscribeKeys = vi.spyOn(useAppStore, 'subscribeKeys')
     render(<SidebarQuickFilterBar />)
     // A second follower would be masked: zustand hands it the state the first one already rewrote.
-    expect(subscribe).toHaveBeenCalledTimes(1)
+    const followerKeys = ['repos', 'projectGroups', 'filterRepoIds'].join()
+    const followers = subscribeKeys.mock.calls.filter(([keys]) => keys.join() === followerKeys)
+    expect(followers).toHaveLength(1)
     // Store state is a proxy that refuses vi.spyOn, so swap in a counting wrapper.
     const setFilterRepoIds = vi.fn(useAppStore.getState().setFilterRepoIds)
     useAppStore.setState({ setFilterRepoIds })

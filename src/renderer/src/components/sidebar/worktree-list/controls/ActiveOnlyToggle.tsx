@@ -1,13 +1,14 @@
 import { Activity } from 'lucide-react'
-import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 export function ActiveOnlyToggle() {
   const t = useTranslate()
-  const active = useAppStore((s) => s.showOnlyRunningTerminals)
-  const setActive = useAppStore((s) => s.setShowOnlyRunningTerminals)
+  const active = useAppStoreKey('showOnlyRunningTerminals')
+  const setActive = appStoreActions.setShowOnlyRunningTerminals
   const tooltip = active
     ? t('auto.components.sidebar.activeOnly.tooltipOn', 'Show all workspaces')
     : t(

@@ -3,7 +3,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { repo } from '../grouping/worktree-list-groups-test-fixtures'
 import { getVisibleProjectGroupSubtreeKeys } from '../rows/use-project-group-subtree-collapse'
 import { useFilterScopedCollapse } from './use-filter-scoped-collapse'

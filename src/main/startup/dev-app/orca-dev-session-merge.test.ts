@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { safeParseWorkspaceSession } from '../../../shared/workspace-session/workspace-session-schema'
-import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
+import { safeParseWorkspaceSession } from '#shared/workspace-session/workspace-session-schema'
+import type { WorkspaceSessionState } from '#shared/workspace-session/workspace-session-state-types'
 import { importedTabIds, mergedOrcaDevSession } from './orca-dev-session-merge'
 
 const WORKTREE = 'wt-1::/repo'

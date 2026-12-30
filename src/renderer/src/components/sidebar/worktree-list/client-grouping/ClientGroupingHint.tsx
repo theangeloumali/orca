@@ -2,14 +2,14 @@ import React from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
-import type { ClientGroupingHintRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+import { appStoreActions } from '@/store/actions'
+import type { ClientGroupingHintRow } from '#shared/sidebar-list/hosts/host-section-rows'
 
 /** One-line offer under a machine header to review client groups; it only opens the sheet. */
 export function ClientGroupingHint({ row }: { row: ClientGroupingHintRow }): React.JSX.Element {
   const t = useTranslate()
-  const dismiss = useAppStore((state) => state.dismissClientSuggestions)
-  const openSheet = useAppStore((state) => state.setClientGroupingSheetOpen)
+  const dismiss = appStoreActions.dismissClientSuggestions
+  const openSheet = appStoreActions.setClientGroupingSheetOpen
 
   return (
     <div className="flex h-7 min-w-0 items-center gap-1 pl-0.5 text-[11px] leading-none text-muted-foreground">

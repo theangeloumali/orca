@@ -7,7 +7,7 @@ import type {
   GiteaConnectArgs,
   GiteaConnectResult,
   GiteaConnectionStatus
-} from '../../../shared/gitea/gitea-credentials'
+} from '#shared/gitea/gitea-credentials'
 import type {
   CreateHostedReviewArgs,
   CreateHostedReviewResult,

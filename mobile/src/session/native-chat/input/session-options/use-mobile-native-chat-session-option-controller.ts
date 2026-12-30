@@ -14,6 +14,7 @@ import type {
 import { mobileNativeChatScopeKey } from '../../conversation/mobile-native-chat-scope-key'
 import type { MobileNativeChatSendOutcome } from '../../composer/delivery/mobile-native-chat-send'
 import type { MobileNativeChatSessionOptionPickersProps } from './MobileNativeChatSessionOptionPickers'
+import type { MobileStructuredHarnessSwitch } from '../../agent-session/mobile-structured-agent-session-contract'
 import {
   useMobileNativeChatSessionOptions,
   type MobileNativeChatSessionOptionsController
@@ -38,8 +39,12 @@ export function useMobileNativeChatSessionOptionController(args: {
   activeChatStructured: boolean
   activeSessionTabId: string | null
   agent: string | null
+  /** Options the host launched this tab's agent with, while nobody has typed into it. */
+  appliedSessionOptions?: Record<string, SessionOptionValue>
   dispatchCommand: (text: string) => Promise<MobileNativeChatSendOutcome>
   hostId: string
+  connected?: boolean
+  hostCapabilities?: readonly string[] | null
   isTabChatView: (tabId: string) => boolean
   isWorking: boolean
   /** The terminal agent's status row: its model, live effort and session, as desktop reads them. */
@@ -53,7 +58,8 @@ export function useMobileNativeChatSessionOptionController(args: {
     pendingId: string | null
     appliesOnAttach?: boolean
     heldPick?: boolean
-    setOption: (id: string, value: SessionOptionValue) => Promise<boolean>
+    harnessSwitch?: MobileStructuredHarnessSwitch
+    setOption: MobileNativeChatSessionOptionsController['setOption']
     invokeAction: (id: string) => Promise<boolean>
   }
   toggleTabChatView: (tabId: string) => void
@@ -104,11 +110,13 @@ export function useMobileNativeChatSessionOptionController(args: {
         supportsMobileModelDiscovery(agent, catalog),
       eager: isAuthoritativeListing(catalog)
     })
+  const scopeKey = mobileNativeChatScopeKey(hostId, worktreeId, activeSessionTabId)
   const sessionOptions = useMobileNativeChatSessionOptions({
     discoveredModels,
     modelSwitchCommand: reportedStatus?.modelSwitchCommand,
     agent: activeChatStructured ? null : agent,
-    scopeKey: mobileNativeChatScopeKey(hostId, worktreeId, activeSessionTabId),
+    appliedSessionOptions: args.appliedSessionOptions,
+    scopeKey,
     reportedModel: reportedStatus?.model ?? null,
     reportedEffort: reportedStatus?.providerSession?.effort,
     reportingSessionId: reportedStatus?.providerSession?.id,
@@ -165,12 +173,40 @@ export function useMobileNativeChatSessionOptionController(args: {
     () =>
       activeChatStructured
         ? structuredController
-          ? { controller: structuredController, isWorking }
+          ? {
+              controller: structuredController,
+              scopeKey,
+              isWorking,
+              ...(structured.harnessSwitch
+                ? {
+                    harnessSwitch: structured.harnessSwitch,
+                    harnessSwitchContext: {
+                      client,
+                      hostId,
+                      worktreeId,
+                      connected: args.connected === true,
+                      hostCapabilities: args.hostCapabilities ?? null
+                    }
+                  }
+                : {})
+            }
           : null
         : terminalController.snapshot.length > 0
           ? { controller: terminalController, isWorking }
           : null,
-    [activeChatStructured, isWorking, structuredController, terminalController]
+    [
+      activeChatStructured,
+      args.connected,
+      args.hostCapabilities,
+      client,
+      hostId,
+      isWorking,
+      scopeKey,
+      structured.harnessSwitch,
+      structuredController,
+      terminalController,
+      worktreeId
+    ]
   )
 
   return { nativeChatSessionOptions, recordCommand: sessionOptions.recordCommand }

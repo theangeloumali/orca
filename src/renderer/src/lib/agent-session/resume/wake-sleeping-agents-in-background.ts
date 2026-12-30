@@ -1,20 +1,22 @@
 import { waitForAgentPaneSleep } from '@/store/terminals/agent-pane-sleep-in-flight'
 import { dispatchHibernatedAgentWake } from './hibernated-agent-wake-owners'
-import { requestBackgroundTerminalWorktreeMount } from '@/components/terminal/workspace-mounting/background-terminal-worktree-mount'
+import { requestBackgroundTerminalWorktreeMount } from '@/store/terminals/mounting/background-terminal-worktree-mount'
 import { useAppStore } from '@/store/index'
-import { isWorkspaceSleepRecord } from '../../../../../shared/workspace/lifecycle/workspace-sleep'
+import {
+  activationTreatsNoteAsFinished,
+  isWorkspaceSleepRecord
+} from '../../../../../shared/workspace/lifecycle/workspace-sleep'
 import { resumeSleepingAgentSessionsForWorktree } from './resume-sleeping-agent-session'
 import { getSleepingRecordTabId } from './sleeping-agent-wake-requests'
 import { resolveActivationPtyListScope } from '../../workspace/activation/worktree-activation-pty-inventory'
 import { gateWorktreeAgentActivation } from '../../workspace/activation/worktree-agent-activation-gate'
 import { worktreeIdsEqual } from '../../../../../shared/worktree/id'
 import {
-  activationTreatsNoteAsFinished,
   isStrandedWorkspaceSleepRecord,
   recordPaneIsOwnedByPreservedPane
 } from './sleeping-agent-pane-ownership'
-import type { SleepingAgentWakeOptions } from '../../../../../shared/workspace/lifecycle/workspace-sleep'
-import { isSavedAgentOrigin } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
+import type { SleepingAgentWakeOptions } from '#shared/workspace/lifecycle/workspace-sleep'
+import { isSavedAgentOrigin } from '#shared/agent-session/lifecycle/agent-session-resume'
 import { sleepingAgentRecordIndex } from '@/store/terminals/sleep/sleeping-agent-record-index'
 
 /** The renderer starts the pane under its own launch id, so only these two cross. */

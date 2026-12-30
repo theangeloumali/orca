@@ -3,14 +3,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getAgentResumeArgv } from '../../../shared/agent-launch/startup/agent-resume-argv'
-import type { ResumableTuiAgent } from '../../../shared/agent-session/lifecycle/agent-session-resume'
-import { buildAgentResumeLaunchCommand } from '../../../shared/agent-launch/startup/agent-resume-launch-command'
+import { getAgentResumeArgv } from '#shared/agent-launch/startup/agent-resume-argv'
+import type { ResumableTuiAgent } from '#shared/agent-session/lifecycle/agent-session-resume'
+import { buildAgentResumeLaunchCommand } from '#shared/agent-launch/startup/agent-resume-launch-command'
 import {
   SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV,
   SETUP_AGENT_SEQUENCE_STARTUP_SCRIPT_ENV
-} from '../../../shared/agent-launch/startup/setup-agent-sequencing'
-import type { ResumeSpawnAdmission } from '../../ipc/pty/host-env/saved-resume-admission'
+} from '#shared/agent-launch/startup/setup-agent-sequencing'
+import type { ResumeSpawnAdmission } from '../../pty/host-env/saved-resume-admission'
 import { isClaudeSessionLive, listOrcaDevClaudeHomes } from './orca-dev-claude-liveness'
 import { forkProdOriginResume } from './orca-dev-resume-fork'
 

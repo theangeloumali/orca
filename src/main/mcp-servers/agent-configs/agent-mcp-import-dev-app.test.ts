@@ -8,7 +8,7 @@ import {
   type AgentMcpImportHost
 } from './agent-mcp-import'
 
-vi.mock('../../../shared/fork/orca-dev-app-flag', () => ({
+vi.mock('#shared/fork/orca-dev-app-flag', () => ({
   IS_ORCA_DEV_APP: true
 }))
 

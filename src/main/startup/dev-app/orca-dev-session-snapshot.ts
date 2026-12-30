@@ -5,15 +5,15 @@ import {
   withoutChatTabs,
   withoutPtyBindings
 } from '../../persistence/moving-wsl-projects/terminal-state/wsl-move-session-rewrite'
-import { INHERITED_ORCA_IDENTITY_ENV_KEYS } from '../../ipc/pty/host-env/inherited-orca-identity-env'
-import type { SleepingAgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-resume'
+import { INHERITED_ORCA_IDENTITY_ENV_KEYS } from '../../pty/host-env/inherited-orca-identity-env'
+import type { SleepingAgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-resume'
 import {
   SEEDED_PROFILE_STATE_DOMAINS,
   pickSeededProfileStateDomains
-} from '../../../shared/orca-profiles/seeded-profile-state-domains'
-import { WORKSPACE_SESSION_FIELD_OWNERSHIP } from '../../../shared/workspace-session/workspace-session-host-field-ownership'
-import { safeParseWorkspaceSession } from '../../../shared/workspace-session/workspace-session-schema'
-import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
+} from '#shared/orca-profiles/seeded-profile-state-domains'
+import { WORKSPACE_SESSION_FIELD_OWNERSHIP } from '#shared/workspace-session/workspace-session-host-field-ownership'
+import { safeParseWorkspaceSession } from '#shared/workspace-session/workspace-session-schema'
+import type { WorkspaceSessionState } from '#shared/workspace-session/workspace-session-state-types'
 
 export const [ORCA_DEV_SESSION_DOMAIN] = WORKSPACE_SESSION_DOMAINS
 

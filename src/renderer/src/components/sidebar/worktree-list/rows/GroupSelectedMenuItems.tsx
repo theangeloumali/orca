@@ -6,8 +6,8 @@ import {
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import type { Repo } from '#shared/repository/repo-types'
 import { ProjectGroupTargetsByDevice } from './ProjectGroupTargetsByDevice'
 import { ProjectHeaderSelectionActionsContext } from './project-header-selection-context'
 

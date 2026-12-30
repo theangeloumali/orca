@@ -355,7 +355,7 @@ jobs:
         env:
           RUSTUP_INIT_VERSION: 1.29.3
           RUSTUP_INIT_SHA256: 63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f
-          RUST_TOOLCHAIN: 1.100.1
+          RUST_TOOLCHAIN: 1.101.0
         run: |
           set -euo pipefail
           export RUSTUP_HOME="$RUNNER_TEMP/rustup" CARGO_HOME="$RUNNER_TEMP/cargo"

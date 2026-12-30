@@ -36,7 +36,8 @@ function storeWith(
     ],
     getRepos: () => [],
     getAllWorktreeMeta: () => ({}),
-    getFolderWorkspaces: () => []
+    getFolderWorkspaces: () => [],
+    onSettingsChanged: () => () => {}
   }
 }
 

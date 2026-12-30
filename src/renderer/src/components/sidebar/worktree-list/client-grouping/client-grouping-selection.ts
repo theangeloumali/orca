@@ -1,5 +1,5 @@
-import type { MachineClientSuggestions } from '../../../../../../shared/project/groups/client-suggestions'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { MachineClientSuggestions } from '#shared/sidebar-list/project-groups/client-suggestions'
+import type { Repo } from '#shared/repository/repo-types'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 
 export type GroupCheckState = boolean | 'indeterminate'

@@ -1,8 +1,8 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { IDLE_PROJECT_THRESHOLD_DAYS } from '../../../../src/shared/project/catalog/idle-projects'
 import { radii, spacing, typography } from '../../theme/mobile-theme'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { idleHintTitle } from './phone-organize-hints'
 import type { useHostOrganizeHints } from './use-host-organize-hints'
 
 type OrganizeHints = ReturnType<typeof useHostOrganizeHints>
@@ -76,20 +76,7 @@ export function HostOrganizeHints({ hints }: { hints: OrganizeHints }) {
     <>
       {idle ? (
         <HintCard
-          title={
-            idle.repos.length === 1
-              ? t('hostScreen.organize.idleTitle_one', '1 project idle for {{days}}+ days', {
-                  days: IDLE_PROJECT_THRESHOLD_DAYS
-                })
-              : t(
-                  'hostScreen.organize.idleTitle_other',
-                  '{{count}} projects idle for {{days}}+ days',
-                  {
-                    count: idle.repos.length,
-                    days: IDLE_PROJECT_THRESHOLD_DAYS
-                  }
-                )
-          }
+          title={idleHintTitle(t, idle.repos.length)}
           body={idle.repos.map((repo) => repo.displayName).join(', ')}
           action={t('hostScreen.organize.archive', 'Archive')}
           busy={hints.busy}

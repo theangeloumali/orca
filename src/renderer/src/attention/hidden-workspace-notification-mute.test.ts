@@ -1,19 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import { makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
-import { folder } from '@/components/sidebar/worktree-list/parity/sidebar-list-golden-factories.test-fixture'
-import {
-  repo,
-  worktree
-} from '@/components/sidebar/worktree-list/grouping/worktree-list-groups-test-fixtures'
-import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
-import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-import { toAppSshPtyId } from '../../../shared/remote-runtime/ssh/ssh-pty-id'
+import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
+import { TEST_REPO as repo } from '@/store/repos/repo.test-fixture'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { toAppSshPtyId } from '#shared/remote-runtime/ssh/ssh-pty-id'
 import { isWorkspaceNotificationMutedBySidebarFilters } from './hidden-workspace-notification-mute'
 
 const STATUSES = new Map()
-const runningFolder = folder('fw-running', 'pg-1')
-const idleFolder = folder('fw-idle', 'pg-1')
+const worktree = makeWorktree({ id: 'wt-1', repoId: repo.id })
+const runningFolder = makeFolderWorkspace({ id: 'fw-running', projectGroupId: 'pg-1' })
+const idleFolder = makeFolderWorkspace({ id: 'fw-idle', projectGroupId: 'pg-1' })
 const runningKey = folderWorkspaceKey(runningFolder.id)
 
 const isMuted = (workspaceId: string): boolean =>

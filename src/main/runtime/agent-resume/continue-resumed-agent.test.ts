@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { RuntimeTerminalPromptSubmitHold } from '../../../shared/terminal/runtime/runtime-terminal-send-contract'
-import { AGENT_SESSION_RESTART_CONTINUATION_MESSAGE } from '../../../shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
+import type { RuntimeTerminalPromptSubmitHold } from '#shared/terminal/runtime/runtime-terminal-send-contract'
+import { AGENT_SESSION_RESTART_CONTINUATION_MESSAGE } from '#shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
 import {
   agentTurnStartedSince,
   continueResumedAgent,

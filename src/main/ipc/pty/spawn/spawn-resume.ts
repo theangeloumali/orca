@@ -1,3 +1,7 @@
+import {
+  buildConfiguredProxyEnv,
+  buildLaunchProxyEnv
+} from '../../../../shared/network/network-proxy'
 import type { PtySpawnOperationState, PtySpawnExecutionFacts } from './spawn-operation-state'
 import {
   captureSavedResumeCleanup,
@@ -5,8 +9,9 @@ import {
   resumeSpawnRefusal,
   type ResumeSpawnAdmission,
   type ResumeSpawnRefusal
-} from '../host-env/saved-resume-admission'
-import { IS_ORCA_DEV_APP } from '../../../../shared/fork/orca-dev-app-flag'
+} from '../../../pty/host-env/saved-resume-admission'
+import { followMovedClaudeResume } from '../../../pty/host-env/claude-saved-resume'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import {
   isClaudeSessionLiveOnThisMac,
   type ConfiguredClaudeHomes
@@ -28,7 +33,8 @@ export async function prepareSavedPtyResume(
         }
       : null
   await captureSavedResumeCleanup(
-    ctx.deps.runtime,
+    ctx.deps.runtime?.parts.agents,
+    ctx.deps.runtime?.parts.resume,
     ctx.deps.store,
     facts.savedResumePaneKey ?? null,
     captured,
@@ -36,13 +42,31 @@ export async function prepareSavedPtyResume(
   )
   return async (inherited?: ResumeSpawnRefusal): Promise<void> => {
     ctx.spawnOptions.env = { ...ctx.spawnOptions.env }
+    // An ensured claim names the saved session, so its launch may not become another one's.
+    const moved =
+      inherited || args.agentSessionEnsure
+        ? null
+        : await followMovedClaudeResume(
+            ctx.deps.runtime,
+            ctx.deps.runtime?.parts.resume.agentSessionResumeClaims,
+            args,
+            ctx.expectedWslDistro,
+            ctx.spawnOptions,
+            facts.savedResumePaneKey ?? null
+          )
+    if (moved) {
+      ctx.movedResumeClaim = moved.claim
+    }
     ctx.resumeAdmission =
       inherited ??
+      moved?.admission ??
       (await chooseSavedResumeFreshLaunch(
         ctx.deps.runtime,
         args,
         ctx.expectedWslDistro,
-        ctx.spawnOptions
+        ctx.spawnOptions,
+        // A restart is the user's own resume, even of a conversation open twice.
+        args.replacesPtyId === undefined ? (facts.savedResumePaneKey ?? null) : null
       ))
     if (captured && ctx.resumeAdmission) {
       ctx.resumeAdmission = {
@@ -53,6 +77,21 @@ export async function prepareSavedPtyResume(
     }
     await forkOrcaDevProdOriginResume(ctx, captured?.sourceRecord?.importedFromProd === true)
     if (resumeSpawnRefusal(ctx.resumeAdmission)) {
+      // The daemon's host env already mirrors agent proxy overrides into both spellings.
+      if (ctx.isDaemonHostSpawn) {
+        const overrides = buildLaunchProxyEnv(undefined, facts.launchConfig?.agentEnv)
+        const defaults = buildConfiguredProxyEnv(ctx.deps.getSettings?.())
+        const env = ctx.spawnOptions.env
+        for (const [key, value] of Object.entries(overrides)) {
+          if (env[key] === value) {
+            delete env[key]
+          }
+          if (defaults[key] !== undefined) {
+            env[key] ??= defaults[key]
+          }
+        }
+      }
+      ctx.validateCodexResumeDispatch = undefined
       facts.suppressRefusedLaunch?.()
     }
   }

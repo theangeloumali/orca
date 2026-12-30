@@ -4,7 +4,7 @@ import {
   selectHidesEmptyProjectGroups,
   sidebarHasActiveFilters,
   type SidebarFilterSetters
-} from './sidebar-filter-actions'
+} from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
 
 function spySetters(): SidebarFilterSetters {
   return {

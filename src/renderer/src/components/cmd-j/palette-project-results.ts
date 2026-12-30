@@ -14,17 +14,14 @@ import type { PaletteResultQualityClass } from '../../../../shared/palette-match
 import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Project, ProjectHostSetup } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import {
-  getRepoExecutionHostId,
-  type ExecutionHostId
-} from '../../../../shared/execution-host/execution-host'
-import { getProjectGroupExecutionHostIdForRows } from '../../../../shared/sidebar-list/hosts/host-filtering'
+import { getRepoExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
+import { getProjectGroupExecutionHostIdForRows } from '#shared/sidebar-list/hosts/host-filtering'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { getProjectGroupHeaderKey } from '../../../../shared/sidebar-list/sections/group-keys'
 import { getDistinctProjectGroups } from '../../../../shared/project/groups/project-groups'
 import { getProjectHeaderRevealTarget } from '../../../../shared/sidebar-list/sections/project-section-grouping'
-import { getSidebarProjectGrouping } from '@/components/sidebar/worktree-list/listing/sidebar-project-grouping'
+import { getSidebarProjectGrouping } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 
 export type CmdJProjectGroupResult = {
   id: string

@@ -44,6 +44,11 @@
 
   /* A colored project group outranks the machine wash; the host rail and session highlights still show. */
   [data-group-tint='subtle'] {
+    --group-row-surface: color-mix(
+      in srgb,
+      var(--group-color) var(--group-tint-subtle, 4%),
+      var(--worktree-sidebar)
+    );
     background-color: color-mix(
       in srgb,
       var(--group-color) var(--group-tint-subtle, 4%),
@@ -52,11 +57,20 @@
   }
 
   [data-group-tint='strong'] {
+    --group-row-surface: color-mix(
+      in srgb,
+      var(--group-color) var(--group-tint-strong, 7%),
+      var(--worktree-sidebar)
+    );
     background-color: color-mix(
       in srgb,
       var(--group-color) var(--group-tint-strong, 7%),
       transparent
     );
+  }
+
+  :is([data-group-tint='subtle'], [data-group-tint='strong']) [data-repo-header-actions] {
+    --worktree-sidebar: var(--group-row-surface);
   }
 
   /* Running sessions read the card's own status glyph, so no row subscribes to agent state. */

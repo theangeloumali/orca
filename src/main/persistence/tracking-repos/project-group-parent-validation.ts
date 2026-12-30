@@ -1,4 +1,4 @@
-import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 
 /** With every move applied, each new parent must exist, share the group's machine and not sit inside its own child. */
 export function assertValidProjectGroupParents(

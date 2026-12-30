@@ -1,19 +1,16 @@
 import type { CSSProperties } from 'react'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { HostSectionTint } from '../../../../../../shared/execution-host/host-setting-overrides'
-import {
-  resolveHostColor,
-  resolveHostSectionTint
-} from '../../../../../../shared/execution-host/host-appearance'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { HostSectionTint } from '#shared/execution-host/host-setting-overrides'
+import { resolveHostColor, resolveHostSectionTint } from '#shared/execution-host/host-appearance'
 import {
   SIDEBAR_CONTRAST_THEMES,
   hostTintPercents,
   type HostTintPercents,
   type SidebarContrastPalette
-} from '../../../../../../shared/execution-host/host-tint-contrast'
-import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
+} from '#shared/execution-host/host-tint-contrast'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import type { RenderRow } from '../listing/render-row'
-import type { HostHeaderRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+import type { HostHeaderRow } from '#shared/sidebar-list/hosts/host-section-rows'
 
 export type HostRowAppearance = {
   hostId: ExecutionHostId

@@ -1,7 +1,11 @@
 import { fetchGiteaUserResult } from './user-request'
-import { invalidateAllGiteaPullRequestScans } from './pull-request-scan-cache'
-import { isAllowedTokenTransport, normalizeGiteaApiBaseUrl } from './auth-config'
-import { getEnvGiteaAuthConfig, hasEnvGiteaAuth } from './resolve-auth'
+import { invalidateGiteaPullRequestScans } from './pull-request-scan-cache'
+import {
+  getGiteaAuthConfig,
+  hasEnvGiteaAuth,
+  isAllowedTokenTransport,
+  normalizeGiteaApiBaseUrl
+} from './auth-config'
 import {
   clearStoredGiteaCredential,
   getGiteaCredentialProtection,
@@ -16,7 +20,7 @@ import {
   type GiteaConnectArgs,
   type GiteaConnectResult,
   type GiteaConnectionStatus
-} from '../../shared/gitea/gitea-credentials'
+} from '#shared/gitea/gitea-credentials'
 
 const VERIFY_TIMEOUT_MS = 6000
 
@@ -50,7 +54,7 @@ export async function connectGitea(input: GiteaConnectArgs): Promise<GiteaConnec
   }
   await saveGiteaCredential({ baseUrl: apiBaseUrl, token, account: result.account })
   // Listings fetched without this token, or with an older one, must not be reused.
-  invalidateAllGiteaPullRequestScans()
+  invalidateGiteaPullRequestScans()
   return { ok: true, account: result.account }
 }
 
@@ -59,20 +63,20 @@ export async function disconnectGitea(): Promise<void> {
     await clearStoredGiteaCredential()
   } finally {
     // Even a partial clear must not leave private listings visible.
-    invalidateAllGiteaPullRequestScans()
+    invalidateGiteaPullRequestScans()
   }
 }
 
 // Status reads must avoid keychain prompts.
 export async function getGiteaConnectionStatus(): Promise<GiteaConnectionStatus> {
-  const env = getEnvGiteaAuthConfig()
-  if (hasEnvGiteaAuth(env)) {
+  const config = await getGiteaAuthConfig()
+  if (hasEnvGiteaAuth(config)) {
     return {
       configured: true,
       source: 'environment',
       credentialProtection: null,
       account: null,
-      baseUrl: env.apiBaseUrl,
+      baseUrl: config.apiBaseUrlFromEnv ? config.apiBaseUrl : null,
       credentialError: null,
       checkedSinceRestart: false
     }

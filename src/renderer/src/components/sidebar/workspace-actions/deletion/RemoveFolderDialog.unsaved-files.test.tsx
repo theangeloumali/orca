@@ -4,7 +4,7 @@ import { afterEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import { makeWorktree } from '../../../../store/slices/worktrees/worktree.test-fixture'
 import { makeOpenFile } from '../../../../store/slices/editor/types/open-file.test-fixture'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { Repo } from '#shared/repository/repo-types'
 import RemoveFolderDialog from './RemoveFolderDialog'
 
 const SSH_HOST = 'ssh:target-1'

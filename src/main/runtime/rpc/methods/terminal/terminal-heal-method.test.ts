@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
-import type { TerminalHealResult } from '../../../../../cli/terminals/terminal-heal'
-import type { TerminalServiceHealResult } from '../../../../daemon/heal/terminal-service-heal'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrcaRuntimeService } from '../../../orca-runtime'
 import { RpcDispatcher } from '../../dispatcher'
+import { TERMINAL_CODEX_QUESTION_SKIP_METHODS } from './terminal-codex-question-skip-method'
 import { TERMINAL_HEAL_METHODS } from './terminal-heal-method'
 import { TERMINAL_METHODS } from './terminal'
 
@@ -23,10 +22,6 @@ function dispatchHeal() {
 describe('terminal.healService', () => {
   beforeEach(() => {
     healTerminalService.mockReset()
-  })
-
-  it('keeps the CLI mirror of the heal result in sync', () => {
-    expectTypeOf<TerminalHealResult>().toEqualTypeOf<TerminalServiceHealResult>()
   })
 
   it('heals as a remote request and returns the heal result', async () => {
@@ -61,7 +56,9 @@ describe('terminal.healService', () => {
     expect(TERMINAL_HEAL_METHODS[0]?.permission).toBe('host-admin')
   })
 
-  it('is appended after the released terminal methods', () => {
-    expect(TERMINAL_METHODS.at(-1)?.name).toBe('terminal.healService')
+  it('keeps its released place, right after the Codex question skip', () => {
+    const names = TERMINAL_METHODS.map(({ name }) => name)
+    const lastBeforeHeal = TERMINAL_CODEX_QUESTION_SKIP_METHODS.at(-1)?.name
+    expect(names[names.indexOf('terminal.healService') - 1]).toBe(lastBeforeHeal)
   })
 })

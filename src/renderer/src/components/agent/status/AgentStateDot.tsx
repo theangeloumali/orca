@@ -1,7 +1,7 @@
 import React from 'react'
 import { cn } from '@/lib/class-names'
-import { translate } from '@/i18n/i18n'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { agentStateLabel } from '@/lib/agent-status/presentation/agent-state-label'
+import { useTranslate } from '@/i18n/use-translate'
 import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import { agentIconStateForListStatus } from '@/components/agent-state-icon/agent-icon-states'
 import {
@@ -19,51 +19,25 @@ import type { AgentListStatus } from '../../../../../shared/agent-status/present
 
 export type AgentDotState = AgentListStatus
 
-/** Return the accessible label shared by every visual agent-state marker. Pass the render's t
- *  where a memoized caller must follow a language switch. */
-export function agentStateLabel(state: AgentDotState, t: Translate = translate): string {
-  switch (state) {
-    case 'working':
-      return t('auto.components.AgentStateDot.working', 'Working')
-    case 'monitoring':
-      return t('auto.components.AgentStateDot.monitoring', 'Monitoring background tasks')
-    case 'blocked':
-      return t('auto.components.AgentStateDot.blocked', 'Blocked')
-    case 'waiting':
-      return t('auto.components.AgentStateDot.waiting', 'Waiting for input')
-    case 'interrupted':
-      return t('auto.components.AgentStateDot.interrupted', 'Interrupted')
-    case 'failed':
-      return t('auto.components.AgentStateDot.failed', 'Failed')
-    case 'done':
-      return t('auto.components.AgentStateDot.done', 'Done')
-    case 'idle':
-      return t('auto.components.AgentStateDot.idle', 'Idle')
-    case 'unverifiable':
-      return t('auto.components.AgentStateDot.unverifiable', 'No recent update')
-    case 'unconfirmed':
-      return t('auto.components.AgentStateDot.unconfirmed', 'Couldn’t confirm')
-    case 'permission':
-      return t('auto.components.AgentStateDot.permission', 'Needs attention')
-  }
+const SIZES = {
+  sm: { ringClass: 'size-2.5', iconPx: 12 },
+  md: { ringClass: 'size-3', iconPx: 14 },
+  lg: { ringClass: 'size-3.5', iconPx: 16 }
 }
 
 type Props = {
   state: AgentDotState
-  size?: 'sm' | 'md'
+  size?: keyof typeof SIZES
   className?: string
   /** Overrides the hover tooltip; null suppresses it for an existing tooltip. */
   title?: string | null
   tooltipSide?: StateIndicatorTooltipSide
   /** Program-reported 0–100; live states then draw a filling ring instead of the state icon. */
   progress?: number
-  /** Unread completion is spoken in the label only; the card's status lane owns the one unread dot. */
   unread?: boolean
   /** The agent's current tool; a waiting agent on a non-question tool is asking for permission. */
   toolName?: string
 }
-
-const ICON_SIZE = { sm: 12, md: 14 } as const
 
 type ProgressRing = { tone: AgentProgressRingTone; percent: number }
 
@@ -105,6 +79,7 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   toolName
 }: Props): React.JSX.Element {
   const t = useTranslate()
+  const { ringClass, iconPx } = SIZES[size]
   const ring = progressRing(state, progress)
   const announceUnread = unread === true && state === 'done'
   // Pass t: React Compiler caches these on their inputs, so module translate() would keep the old language.
@@ -118,24 +93,18 @@ export const AgentStateDot = React.memo(function AgentStateDot({
 
   const indicator = ring ? (
     // Announce the label once on the progressbar itself.
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center',
-        size === 'md' ? 'h-3 w-3' : 'h-2.5 w-2.5',
-        className
-      )}
-    >
+    <span className={cn('inline-flex shrink-0 items-center justify-center', ringClass, className)}>
       <AgentProgressRing
         percent={ring.percent}
         tone={ring.tone}
         label={label}
-        className={size === 'md' ? 'size-3' : 'size-2.5'}
+        className={ringClass}
       />
     </span>
   ) : (
     <AgentStateIcon
       state={agentIconStateForListStatus(state, { unread, toolName })}
-      size={ICON_SIZE[size]}
+      size={iconPx}
       label={label}
       className={className}
     />

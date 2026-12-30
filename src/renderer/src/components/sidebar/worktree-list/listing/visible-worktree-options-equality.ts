@@ -1,4 +1,4 @@
-import type { VisibleWorktreeOptions } from './compute-visible-worktrees'
+import type { VisibleWorktreeOptions } from '@/lib/workspace/sidebar-visibility/compute-visible-worktrees'
 
 function sameOptionalStringList(
   a: readonly string[] | undefined,
@@ -24,7 +24,12 @@ export function haveSameVisibleOptions(
     a.worktreeIdsWithLiveAgent === b.worktreeIdsWithLiveAgent &&
     a.worktreeIdsWithStructuredChat === b.worktreeIdsWithStructuredChat &&
     a.sleepingSweepExemptWorktreeIds === b.sleepingSweepExemptWorktreeIds &&
+    a.windowOwnership === b.windowOwnership &&
+    a.thisWindowKey === b.thisWindowKey &&
+    a.hidePoppedOutWorkspaces === b.hidePoppedOutWorkspaces &&
     a.botListedWorktreeIdentities === b.botListedWorktreeIdentities &&
+    a.relayedWslCopies === b.relayedWslCopies &&
+    a.unusedBareStores === b.unusedBareStores &&
     a.hideDefaultBranchWorkspace === b.hideDefaultBranchWorkspace &&
     a.hideAutomationGeneratedWorkspaces === b.hideAutomationGeneratedWorkspaces &&
     a.hideCliCreatedWorkspaces === b.hideCliCreatedWorkspaces &&
@@ -48,9 +53,6 @@ export function haveSameVisibleOptions(
     a.worktreeNeedsYou === b.worktreeNeedsYou &&
     a.findQuery === b.findQuery &&
     a.projectGrouping === b.projectGrouping &&
-    a.windowOwnership === b.windowOwnership &&
-    a.thisWindowKey === b.thisWindowKey &&
-    a.hidePoppedOutWorkspaces === b.hidePoppedOutWorkspaces &&
     sameOptionalStringList(a.forcedVisibleWorktreeIds, b.forcedVisibleWorktreeIds)
   )
 }

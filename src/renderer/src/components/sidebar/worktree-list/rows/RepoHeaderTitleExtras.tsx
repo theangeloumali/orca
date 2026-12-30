@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
+import type { GroupHeaderRow } from '#shared/sidebar-list/row-types'
 import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
 import { AgentActivityBadges } from './AgentActivityBadges'
 import { getHeaderWorkspaceScope, useProjectActivityCounts } from './use-project-activity-counts'
@@ -18,7 +18,7 @@ function HeaderActivityBadges({ row }: { row: GroupHeaderRow }): React.JSX.Eleme
 export function RepoHeaderTitleExtras({ row }: { row: GroupHeaderRow }): React.JSX.Element {
   return (
     <>
-      {row.repo ? <RepoScanUnavailableIndicator repo={row.repo} /> : null}
+      {row.repo ? <RepoScanUnavailableIndicator repo={row.repo} headerHostId={row.hostId} /> : null}
       <HeaderActivityBadges row={row} />
     </>
   )

@@ -56,6 +56,18 @@ describe('filterWorktrees under Active only', () => {
     )
     expect(shown.map((w) => w.worktreeId)).toEqual(['wt-running'])
   })
+
+  it('drops a row whose host counts no live terminal and keeps one that counts some', () => {
+    const counted = row('wt-counted', { liveTerminalCount: 2 })
+    const shown = filterWorktrees([idle, counted], ACTIVE_ONLY, '')
+    expect(shown.map((w) => w.worktreeId)).toEqual(['wt-counted'])
+  })
+
+  it('keeps a row whose host lost contact with its terminal, as the feed does', () => {
+    const lostContact = row('wt-lost', { unverifiableTerminalCount: 1 })
+    const shown = filterWorktrees([idle, lostContact], ACTIVE_ONLY, '')
+    expect(shown.map((w) => w.worktreeId)).toEqual(['wt-lost'])
+  })
 })
 
 describe('filterWorktrees find', () => {

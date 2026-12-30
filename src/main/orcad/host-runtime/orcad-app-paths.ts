@@ -3,11 +3,11 @@ import { realpathSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
-import type { AppPathName } from '../../../shared/app-lifecycle/app-environment'
-import { IS_ORCA_DEV_APP } from '../../../shared/fork/orca-dev-app-flag'
-import { ORCA_DEV_APP_USER_DATA_DIR_NAME } from '../../startup/dev-app/orca-dev-app-paths'
-import { getOrcaHomeStateDir } from '../../startup/dev-app/orca-home-state-dir'
-import { isBunCompiledExecutable } from '../../../shared/runtime/bun-compiled-executable'
+import type { AppPathName } from '#shared/app-lifecycle/app-environment'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
+import { ORCA_DEV_APP_USER_DATA_DIR_NAME } from '#shared/fork/orca-dev-app-paths'
+import { getOrcaHomeStateDir } from '../../credentials/orca-home-state-dir'
+import { isBunCompiledExecutable } from '#shared/runtime/bun-compiled-executable'
 
 export { isBunCompiledExecutable }
 

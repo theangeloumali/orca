@@ -1,6 +1,6 @@
 import type { AppState } from '@/store/types'
-import { isProjectSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
-import { selectHidesEmptyProjectGroups } from '../controls/sidebar-filter-actions'
+import { isProjectSectionGroupKey } from '#shared/sidebar-list/sections/group-keys'
+import { selectHidesEmptyProjectGroups } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
 
 type FilterScopedCollapseState = Pick<AppState, 'collapsedGroups'> &
   Parameters<typeof selectHidesEmptyProjectGroups>[0]

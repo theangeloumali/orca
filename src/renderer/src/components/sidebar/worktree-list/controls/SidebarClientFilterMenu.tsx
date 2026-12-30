@@ -2,6 +2,8 @@ import { useEffect, type JSX } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
+import { subscribeAppStoreKeys, useAppStoreFields } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,36 +17,42 @@ import {
   findActiveClientGroupId,
   followClientMembership,
   listClientChoices
-} from '../../../../../../shared/workspace-view/quick-filter-chips'
+} from '#shared/workspace-view/quick-filter-chips'
 
 const ANY_CLIENT = ''
 
 // A selected client keeps matching as projects join or leave it.
 function useFollowSelectedClient(): void {
-  useEffect(
-    () =>
-      useAppStore.subscribe((state, previous) => {
-        if (state.repos === previous.repos && state.projectGroups === previous.projectGroups) {
-          return
-        }
-        const ids = followClientMembership(previous, state)
-        if (ids) {
-          state.setFilterRepoIds(ids)
-        }
-      }),
-    []
-  )
+  useEffect(() => {
+    const readInputs = () => {
+      const { repos, projectGroups, filterRepoIds } = useAppStore.getState()
+      return { repos, projectGroups, filterRepoIds }
+    }
+    let previous = readInputs()
+    return subscribeAppStoreKeys(['repos', 'projectGroups', 'filterRepoIds'], () => {
+      const before = previous
+      const next = readInputs()
+      previous = next
+      if (next.repos === before.repos && next.projectGroups === before.projectGroups) {
+        return
+      }
+      const ids = followClientMembership(before, next)
+      if (ids) {
+        appStoreActions.setFilterRepoIds(ids)
+      }
+    })
+  }, [])
 }
 
 /** "Client ▾": a top-level project group narrows the list to every project beneath it. */
 export function SidebarClientFilterMenu(): JSX.Element | null {
   const t = useTranslate()
-  const { projectGroups, repos, filterRepoIds, setFilterRepoIds } = useAppStore(
+  const { projectGroups, repos, filterRepoIds } = useAppStoreFields(
+    ['projectGroups', 'repos', 'filterRepoIds'],
     useShallow((s) => ({
       projectGroups: s.projectGroups,
       repos: s.repos,
-      filterRepoIds: s.filterRepoIds,
-      setFilterRepoIds: s.setFilterRepoIds
+      filterRepoIds: s.filterRepoIds
     }))
   )
   useFollowSelectedClient()
@@ -77,7 +85,7 @@ export function SidebarClientFilterMenu(): JSX.Element | null {
             const ids = clients.find(({ group }) => group.id === clientId)?.repoIds ?? []
             // An empty client would write [], which reads as "every project".
             if (clientId === ANY_CLIENT || ids.length > 0) {
-              setFilterRepoIds(ids)
+              appStoreActions.setFilterRepoIds(ids)
             }
           }}
         >

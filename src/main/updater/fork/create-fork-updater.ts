@@ -6,16 +6,17 @@ import { access, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { spawnDetachedWithoutInheritance } from '@orca/process-host/isolated-detached-spawn'
-import type { UpdateStatus } from '../../../shared/updater/update-status-types'
+import type { UpdateStatus } from '#shared/updater/update-status-types'
 import { FORK_RELEASE_TAG } from '../fork-build-updates'
-import { ForkUpdater } from './fork-updater'
+import { ForkUpdater, type ForkUpdaterDeps } from './fork-updater'
 
 export function createForkUpdater(args: {
   publish: (status: UpdateStatus) => void
   automaticDownloads: () => boolean
   /** The running Windows install folder, resolved once by the updater at setup. */
   windowsInstallDirectory: () => string | undefined
-  beforeQuit: () => Promise<void>
+  beforeQuit: ForkUpdaterDeps['beforeQuit']
+  onInstallStopped: ForkUpdaterDeps['onInstallStopped']
 }): ForkUpdater {
   const exePath = app.getPath('exe')
   // One folder per profile, so two running profiles never wipe each other's staged update.
@@ -60,6 +61,7 @@ export function createForkUpdater(args: {
       await once(child, 'spawn')
     },
     beforeQuit: args.beforeQuit,
+    onInstallStopped: args.onInstallStopped,
     onAppExit: (listener) => {
       process.once('exit', listener)
       return () => process.removeListener('exit', listener)

@@ -1,9 +1,6 @@
 import type { ProjectGroupHeaderDragRect } from './project-group-header-drop'
-import {
-  getRepoExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import { getRepoExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 
 export type ProjectGroupNestTarget = { groupId: string; top: number; bottom: number }
 

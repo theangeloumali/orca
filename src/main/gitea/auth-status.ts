@@ -1,5 +1,10 @@
 import { requestJsonAtBase } from './api-request'
-import { getGiteaAuthConfig, isAllowedTokenTransport, type GiteaAuthConfig } from './auth-config'
+import {
+  getGiteaAuthSnapshot,
+  hasEnvGiteaAuth,
+  isAllowedTokenTransport,
+  type GiteaAuthConfig
+} from './auth-config'
 import {
   getStoredGiteaCredentialError,
   getStoredGiteaMetadata,
@@ -7,7 +12,6 @@ import {
   loadStoredGiteaSecret,
   noteGiteaTokenWorked
 } from './credential-store'
-import { getEnvGiteaAuthConfig, hasEnvGiteaAuth } from './resolve-auth'
 import { fetchGiteaUserResult } from './user-request'
 
 const PROBE_TIMEOUT_MS = 4000
@@ -21,6 +25,7 @@ export type GiteaAuthStatus = {
   tokenConfigured: boolean
   /** An env token is withheld from a plain-http server that is not this machine. */
   tokenRefusedReason?: 'plain-http'
+  loginShellPending?: boolean
 }
 
 async function environmentAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuthStatus> {
@@ -47,7 +52,8 @@ async function environmentAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuth
   }
   if (!config.token) {
     const version = await requestJsonAtBase<{ version?: string }>(config.apiBaseUrl, '/version', {
-      timeoutMs: PROBE_TIMEOUT_MS
+      timeoutMs: PROBE_TIMEOUT_MS,
+      authConfig: config
     })
     return {
       configured: version !== null,
@@ -95,19 +101,22 @@ async function storedAuthStatus(): Promise<GiteaAuthStatus> {
   }
 }
 
-async function resolveGiteaAuthStatus(): Promise<GiteaAuthStatus> {
-  // getGiteaAuthConfig adds the Settings server URL, which an env token may pair with.
-  if (hasEnvGiteaAuth(getEnvGiteaAuthConfig())) {
-    return environmentAuthStatus(getGiteaAuthConfig())
+async function resolveGiteaAuthStatus(config: GiteaAuthConfig): Promise<GiteaAuthStatus> {
+  if (hasEnvGiteaAuth(config)) {
+    return environmentAuthStatus(config)
   }
   const stored = await storedAuthStatus()
-  const settings = getGiteaAuthConfig()
   // A Settings server URL with no saved token still reports whether the server answers.
-  return stored.configured || !settings.apiBaseUrl ? stored : environmentAuthStatus(settings)
+  return stored.configured || !config.apiBaseUrl ? stored : environmentAuthStatus(config)
 }
 
 export async function getGiteaAuthStatus(): Promise<GiteaAuthStatus> {
-  const status = await resolveGiteaAuthStatus()
+  const { config, firstRun } = await getGiteaAuthSnapshot()
+  const status = await resolveGiteaAuthStatus(config)
   // Lets Settings show that ORCA_GITEA_API_BASE_URL overrides the saved server URL.
-  return { ...status, baseUrlFromEnv: getGiteaAuthConfig().apiBaseUrlFromEnv === true }
+  return {
+    ...status,
+    baseUrlFromEnv: config.apiBaseUrlFromEnv === true,
+    ...(firstRun ? { loginShellPending: true } : {})
+  }
 }

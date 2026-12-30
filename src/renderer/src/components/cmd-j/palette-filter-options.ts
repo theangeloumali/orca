@@ -11,8 +11,12 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { Project, ProjectHostSetup } from '../../../../shared/project/project-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import { getDistinctProjectGroups } from '#shared/project/groups/project-groups'
+import { folderWorkspaceRepoId } from '#shared/folder-workspaces/folder-workspace-worktree'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { withoutHiddenRepos } from '../../../../shared/project/catalog/hidden-projects'
+import { indexProjectHostSetupsByProjectId } from '../../../../shared/project/catalog/project-compatibility-host-merge'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { getProjectHeaderRevealTarget } from '../../../../shared/sidebar-list/sections/project-section-grouping'
 import type { ProjectGroupingModel } from '../../../../shared/sidebar-list/sections/project-section-grouping'
@@ -23,8 +27,8 @@ import {
   pickerExecutionHosts
 } from '../../../../shared/execution-host/managed-orcad-execution-host'
 import { buildPaletteFilterOptionSearchText } from './palette-filter-option-list'
-import { withDeviceLabel } from '../../../../shared/sidebar-list/hosts/device-sections'
-import { getSidebarProjectGrouping } from '@/components/sidebar/worktree-list/listing/sidebar-project-grouping'
+import { withDeviceLabel } from '#shared/sidebar-list/hosts/device-sections'
+import { getSidebarProjectGrouping } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 
 export type PaletteFilterOption = {
   id: string
@@ -127,6 +131,45 @@ function buildRepoIdsByProjectKey(
   return repoIdsByProjectKey
 }
 
+function buildProjectRepoIdsByRepoId(
+  projectHostSetups: readonly ProjectHostSetup[]
+): Map<string, readonly string[]> {
+  const projectRepoIdsByRepoId = new Map<string, readonly string[]>()
+  for (const setups of indexProjectHostSetupsByProjectId(projectHostSetups).values()) {
+    // Planned setups carry no repo yet, and Settings pages list only setups with one.
+    const repoIds = setups.flatMap((setup) => (setup.repoId.trim() ? [setup.repoId] : []))
+    for (const repoId of repoIds) {
+      projectRepoIdsByRepoId.set(repoId, repoIds)
+    }
+  }
+  return projectRepoIdsByRepoId
+}
+
+/** What the per-project Settings filter reads; built apart so worktree activity leaves it untouched. */
+export type PaletteSettingsFilterIndex = Pick<
+  PaletteFilterModel,
+  'hostIdsByRepoId' | 'defaultHostId'
+> & {
+  /** Repository IDs of every host setup in each repo's project, as one per-project Settings page covers. */
+  projectRepoIdsByRepoId: ReadonlyMap<string, readonly string[]>
+}
+
+export function buildPaletteSettingsFilterIndex({
+  repos,
+  projectHostSetups,
+  defaultHostId
+}: {
+  repos: readonly Repo[]
+  projectHostSetups: readonly ProjectHostSetup[]
+  defaultHostId: ExecutionHostId
+}): PaletteSettingsFilterIndex {
+  return {
+    hostIdsByRepoId: buildRepoHostIndex(repos, defaultHostId),
+    projectRepoIdsByRepoId: buildProjectRepoIdsByRepoId(projectHostSetups),
+    defaultHostId
+  }
+}
+
 export function buildPaletteFilterModel({
   repos,
   worktrees,
@@ -134,6 +177,7 @@ export function buildPaletteFilterModel({
   projects,
   projectHostSetups,
   showMachineSections,
+  projectGroups,
   groupingSettings,
   defaultHostId = LOCAL_EXECUTION_HOST_ID
 }: {
@@ -144,6 +188,7 @@ export function buildPaletteFilterModel({
   projectHostSetups: readonly ProjectHostSetup[]
   /** Project keys follow the sidebar rows, which split per machine when sections are on. */
   showMachineSections: boolean
+  projectGroups: readonly ProjectGroup[]
   groupingSettings?: ProjectGroupingSettings
   defaultHostId?: ExecutionHostId
 }): PaletteFilterModel {
@@ -211,7 +256,19 @@ export function buildPaletteFilterModel({
         count: worktreeCountByRepoId.get(repo.id) ?? 0
       })
     )
-    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label) || a.id.localeCompare(b.id))
+  // Folder rows already use their group's synthetic repo ID; expose the same ID in the picker.
+  for (const group of getDistinctProjectGroups(projectGroups)) {
+    const id = folderWorkspaceRepoId(group.id)
+    const count = worktreeCountByRepoId.get(id) ?? 0
+    if (count > 0) {
+      repositories.push(
+        toFilterOption({ id, label: group.name, detail: group.parentPath ?? '', count })
+      )
+    }
+  }
+  repositories.sort(
+    (a, b) => b.count - a.count || a.label.localeCompare(b.label) || a.id.localeCompare(b.id)
+  )
 
   return {
     hosts,

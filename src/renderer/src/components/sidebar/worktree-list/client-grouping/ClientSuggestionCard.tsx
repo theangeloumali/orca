@@ -4,8 +4,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
-import type { ClientSuggestion } from '../../../../../../shared/project/groups/client-suggestions'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { ClientSuggestion } from '#shared/sidebar-list/project-groups/client-suggestions'
+import type { Repo } from '#shared/repository/repo-types'
 import { getGroupCheckState } from './client-grouping-selection'
 
 function SuggestedProjectRow({

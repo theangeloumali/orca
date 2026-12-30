@@ -7,7 +7,7 @@ const isClaudeSessionLiveOnThisMac = vi.hoisted(() =>
   vi.fn(async (sessionId: string, _settings?: unknown) => sessionId === 'live-session')
 )
 
-vi.mock('../../../../shared/fork/orca-dev-app-flag', () => ({ IS_ORCA_DEV_APP: true }))
+vi.mock('#shared/fork/orca-dev-app-flag', () => ({ IS_ORCA_DEV_APP: true }))
 vi.mock('../../../startup/dev-app/orca-dev-claude-liveness', () => ({
   isClaudeSessionLiveOnThisMac
 }))

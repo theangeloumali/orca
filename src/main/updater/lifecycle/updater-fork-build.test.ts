@@ -3,9 +3,20 @@ import { BrowserWindow } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as PrereleaseFeed from '../releases/updater-prerelease-feed'
 import type { TeamUpdatePolicy } from '../releases/updater-release-policy'
-import type { UpdateStatus } from '../../../shared/updater/update-status-types'
+import type { UpdateStatus } from '#shared/updater/update-status-types'
+import { UpdateCheckRun } from '../checks/update-check-run'
+import { UpdateChecks } from '../checks/update-checks'
 import * as updaterService from '../updater-service'
+import { beginWslMoveUndoRun } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-running-moves'
+import { isWindowsBridgeOneHopEnabled } from '../windows-bridge-onehop/config'
 import { UpdaterSetup } from './updater-setup'
+import type { UpdateInstallTrigger } from './updater-state'
+
+type ForkUpdaterHooks = {
+  publish: (status: UpdateStatus) => void
+  beforeQuit: (trigger: UpdateInstallTrigger) => Promise<void>
+  onInstallStopped: () => void
+}
 
 const { autoUpdater, nativeUpdater, prepareRendererForUpdate, hasInProcessTerminalSessions } =
   await vi.hoisted(async () => {
@@ -23,15 +34,19 @@ const { autoUpdater, nativeUpdater, prepareRendererForUpdate, hasInProcessTermin
     }
   })
 
-const { forkUpdater, forkPublish } = vi.hoisted(() => ({
-  forkUpdater: {
-    check: vi.fn(async () => {}),
-    download: vi.fn(async () => {}),
-    install: vi.fn(async () => true),
-    markLaunched: vi.fn(async () => {})
-  },
-  forkPublish: { current: (_status: UpdateStatus): void => {} }
-}))
+const { forkUpdater, forkPublish, forkHooks } = vi.hoisted(() => {
+  const forkHooks: { current: ForkUpdaterHooks | null } = { current: null }
+  return {
+    forkUpdater: {
+      check: vi.fn(async () => {}),
+      download: vi.fn(async () => {}),
+      install: vi.fn(async () => true),
+      markLaunched: vi.fn(async () => {})
+    },
+    forkPublish: { current: (_status: UpdateStatus): void => {} },
+    forkHooks
+  }
+})
 
 const WINDOWS_INSTALL_DIRECTORY = 'C:\\Users\\me\\AppData\\Local\\Programs\\Orca'
 
@@ -67,12 +82,15 @@ vi.mock('./serve-supervisor-install-park', () => ({
   commitServeSupervisorPark: async () => {},
   releaseServeSupervisorPark: async () => {}
 }))
-vi.mock('../../ipc/pty/provider/kill-all', () => ({ hasInProcessTerminalSessions }))
+vi.mock('../../providers/pty/kill-all', () => ({ hasInProcessTerminalSessions }))
 vi.mock('../releases/updater-changelog', () => ({ fetchChangelog: async () => null }))
 vi.mock('../../window/renderer-relays/native-unload-coordinator', () => ({
   prepareRendererForUpdate
 }))
-vi.mock('./updater-installer-session-release', () => ({ releaseSessionsForInstaller: () => 0 }))
+vi.mock('./updater-installer-session-release', () => ({
+  releaseSessionsForInstaller: () => 0,
+  resumeWindowListAfterInstallerAbort: () => {}
+}))
 vi.mock('../updater-lifecycle-diagnostics', () => ({ recordUpdaterLifecycle: vi.fn() }))
 vi.mock('../../cli/appimage/appimage-copy-pre-extraction', () => ({
   preExtractDownloadedAppImageUpdate: async () => false
@@ -80,8 +98,9 @@ vi.mock('../../cli/appimage/appimage-copy-pre-extraction', () => ({
 
 vi.mock('../fork-build-updates', () => ({ OFFICIAL_UPDATES_DISABLED: true }))
 vi.mock('../fork/create-fork-updater', () => ({
-  createForkUpdater: (args: { publish: (status: UpdateStatus) => void }) => {
+  createForkUpdater: (args: ForkUpdaterHooks) => {
     forkPublish.current = args.publish
+    forkHooks.current = args
     return forkUpdater
   }
 }))
@@ -92,15 +111,6 @@ vi.mock('../../orca-profiles/cloud-auth/desktop-client-report', () => ({
 vi.mock('./windows-update-install-directory', () => ({
   resolveWindowsUpdateInstallDirectory: () => WINDOWS_INSTALL_DIRECTORY
 }))
-
-class CheckCountingUpdater extends UpdaterSetup {
-  backgroundChecks = 0
-
-  protected override runBackgroundUpdateCheck(nudgeId?: string | null): boolean {
-    this.backgroundChecks += 1
-    return super.runBackgroundUpdateCheck(nudgeId)
-  }
-}
 
 // Fork builds are unsigned, so an official update would replace them with stock Orca.
 describe('fork release builds', () => {
@@ -121,6 +131,7 @@ describe('fork release builds', () => {
   })
 
   it('never checks the official feed in the background', async () => {
+    const beginInBackground = vi.spyOn(UpdateCheckRun.prototype, 'beginInBackground')
     const updater = new UpdaterSetup()
     updater.setupAutoUpdater(null, {
       getAutomaticUpdates: () => true,
@@ -128,6 +139,7 @@ describe('fork release builds', () => {
     })
     updater.checkForUpdates()
     await vi.advanceTimersByTimeAsync(60_000)
+    expect(beginInBackground).not.toHaveBeenCalled()
     expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled()
   })
 
@@ -146,7 +158,8 @@ describe('fork release builds', () => {
   it('stops re-arming checks after a team-policy change', async () => {
     let policy: TeamUpdatePolicy | undefined
     let policyChanged = (): void => {}
-    const updater = new CheckCountingUpdater()
+    const runInBackground = vi.spyOn(UpdateChecks.prototype, 'runInBackground')
+    const updater = new UpdaterSetup()
     updater.setupAutoUpdater(null, {
       getLastUpdateCheckAt: Date.now,
       getTeamUpdatePolicy: () => policy,
@@ -156,10 +169,10 @@ describe('fork release builds', () => {
     })
     policy = { orgIds: ['org-1'], minimumVersion: '0.9.0' }
     policyChanged()
-    const checksAfterChange = updater.backgroundChecks
+    const checksAfterChange = runInBackground.mock.calls.length
     await vi.advanceTimersByTimeAsync(10 * 60_000)
     // One follow-up retry is fine; the bug retried every 15s forever.
-    expect(updater.backgroundChecks - checksAfterChange).toBeLessThanOrEqual(1)
+    expect(runInBackground.mock.calls.length - checksAfterChange).toBeLessThanOrEqual(1)
   })
 
   it('never points the native updater at the official release feed', () => {
@@ -167,10 +180,26 @@ describe('fork release builds', () => {
     expect(autoUpdater.setFeedURL).not.toHaveBeenCalled()
   })
 
+  it('keeps the Windows one-hop bridge to the official release off, even when forced on', () => {
+    expect(isWindowsBridgeOneHopEnabled({ ORCA_WINDOWS_BRIDGE_ONEHOP: '1' })).toBe(false)
+  })
+
+  it('never hands a team-policy or automatic restart to the native updater', async () => {
+    const updater = new UpdaterSetup()
+    updater.setupAutoUpdater(null, { getLastUpdateCheckAt: Date.now })
+    updater.fork.publishExternalStatus({ state: 'downloaded', version: '1.1.0' })
+    expect(updater.quitAndInstall('team-policy')).toEqual({
+      accepted: false,
+      reason: 'unsupported-install'
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+  })
+
   it('remembers the Windows install folder resolved at setup', () => {
     const updater = new UpdaterSetup()
     updater.setupAutoUpdater(null, { getLastUpdateCheckAt: Date.now })
-    expect(updater.getWindowsInstallDirectory()).toBe(WINDOWS_INSTALL_DIRECTORY)
+    expect(updater.fork.getWindowsInstallDirectory()).toBe(WINDOWS_INSTALL_DIRECTORY)
   })
 
   it('tells the window when a fork install did not start', () => {
@@ -180,7 +209,7 @@ describe('fork release builds', () => {
       getMainWindow: () => mainWindow,
       getLastUpdateCheckAt: Date.now
     })
-    updater.notifyQuitAndInstallAborted()
+    updater.fork.notifyQuitAndInstallAborted()
     expect(mainWindow.webContents.send).toHaveBeenCalledWith('updater:quitAndInstallAborted')
   })
 })
@@ -231,8 +260,91 @@ describe('paired-client updates on a fork build', () => {
     const result = updaterService.installRemoteServerUpdate('runtime-1')
     await vi.advanceTimersByTimeAsync(60_000)
     expect(result).toMatchObject({ accepted: true, targetVersion: '1.1.0' })
-    expect(forkUpdater.install).toHaveBeenCalledOnce()
+    expect(forkUpdater.install).toHaveBeenCalledExactlyOnceWith('remote')
     expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+  })
+})
+
+describe('the last checks before a fork build quits to install', () => {
+  const hooks = forkHooks.current!
+  const releaseWindow = vi.fn()
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    prepareRendererForUpdate.mockReset().mockResolvedValue(releaseWindow)
+    const mainWindow = new BrowserWindow()
+    updaterService.setupAutoUpdater(mainWindow, {
+      getMainWindow: () => mainWindow,
+      getLastUpdateCheckAt: Date.now
+    })
+  })
+
+  it('saves the window first when another device asked, and gives it back if the quit stops', async () => {
+    await hooks.beforeQuit('remote')
+    expect(prepareRendererForUpdate).toHaveBeenCalledOnce()
+    expect(releaseWindow).not.toHaveBeenCalled()
+    hooks.onInstallStopped()
+    expect(releaseWindow).toHaveBeenCalledOnce()
+  })
+
+  it('refuses when another device asked and the window could not be saved', async () => {
+    prepareRendererForUpdate.mockResolvedValue(null)
+    await expect(hooks.beforeQuit('remote')).rejects.toThrow('could not save the current window')
+  })
+
+  it('leaves saving to the window that asked for the restart itself', async () => {
+    await hooks.beforeQuit('manual')
+    expect(prepareRendererForUpdate).not.toHaveBeenCalled()
+  })
+
+  it('refuses while a project is coming back from WSL, whoever asked', async () => {
+    const endUndo = beginWslMoveUndoRun('Ubuntu')
+    try {
+      await expect(hooks.beforeQuit('manual')).rejects.toThrow('coming back from its WSL host')
+      await expect(hooks.beforeQuit('remote')).rejects.toThrow('coming back from its WSL host')
+      expect(prepareRendererForUpdate).not.toHaveBeenCalled()
+    } finally {
+      endUndo()
+    }
+  })
+
+  it('refuses when a project starts coming back from WSL while the window is being saved', async () => {
+    let endUndo = (): void => {}
+    prepareRendererForUpdate.mockImplementation(async () => {
+      endUndo = beginWslMoveUndoRun('Ubuntu')
+      return releaseWindow
+    })
+    try {
+      await expect(hooks.beforeQuit('remote')).rejects.toThrow('coming back from its WSL host')
+    } finally {
+      endUndo()
+    }
+  })
+})
+
+describe('a fork build serving without a window', () => {
+  const publishOfSharedService = forkPublish.current
+  afterEach(() => {
+    forkPublish.current = publishOfSharedService
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it('tells paired clients to update it by hand until a window can restart it', async () => {
+    vi.stubEnv('APPIMAGE', '/opt/Orca.AppImage')
+    vi.resetModules()
+    const server = await import('../updater-service')
+    server.setupAutoUpdater(null, { getLastUpdateCheckAt: Date.now })
+    expect(server.getRemoteServerUpdateSupport()).toMatchObject({
+      automatic: false,
+      reason: 'updater-unavailable'
+    })
+    expect(() => server.checkForRemoteServerUpdate('runtime-1')).toThrow(
+      'remote_update_manual_required'
+    )
+
+    server.setupAutoUpdater(new BrowserWindow(), { getLastUpdateCheckAt: Date.now })
+    expect(server.getRemoteServerUpdateSupport()).toMatchObject({ automatic: true })
   })
 })
 
@@ -247,6 +359,20 @@ describe('install readiness on a fork build', () => {
     forkPublish.current({ state: 'downloaded', version: '1.1.0' })
     expect(updaterService.getInstallReadiness('1.1.0')).toEqual({ ok: true })
     expect(updaterService.getInstallReadiness()).toEqual({ ok: true })
+  })
+
+  it('is held while a project is coming back from WSL', () => {
+    forkPublish.current({ state: 'downloaded', version: '1.1.0' })
+    const endUndo = beginWslMoveUndoRun('Ubuntu')
+    try {
+      expect(updaterService.getInstallReadiness('1.1.0')).toEqual({
+        ok: false,
+        reason: 'wsl-move-hold'
+      })
+    } finally {
+      endUndo()
+    }
+    expect(updaterService.getInstallReadiness('1.1.0')).toEqual({ ok: true })
   })
 
   it('refuses another version, or nothing downloaded yet', () => {

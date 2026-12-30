@@ -1,13 +1,13 @@
 // A resumed agent that was cut mid-turn is asked, once, to go on with what it was doing.
 
-import { AGENT_SESSION_RESTART_CONTINUATION_MESSAGE } from '../../../shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
-import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
-import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
-import { mainAgentState } from '../../../shared/agent-status/lifecycle/main-agent-status'
+import { AGENT_SESSION_RESTART_CONTINUATION_MESSAGE } from '#shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
+import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
+import type { AgentStatusIpcPayload } from '#shared/agent-status/contracts/agent-status-ipc-payload'
+import { mainAgentState } from '#shared/agent-status/lifecycle/main-agent-status'
 import {
   isSavedAgentOrigin,
   type SleepingAgentSessionRecord
-} from '../../../shared/agent-session/lifecycle/agent-session-resume'
+} from '#shared/agent-session/lifecycle/agent-session-resume'
 import type { TerminalWorkerRestartResumeDeps } from '../orchestration/workers/restart-resume/restart-resume-holds'
 
 /** How long a resumed agent cut mid-turn has to take its continue prompt. */

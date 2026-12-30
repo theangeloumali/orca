@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
-import type { Repo } from '../../../../shared/repository/repo-types'
+import type { Repo } from '#shared/repository/repo-types'
 import { buildPaletteFilterModel } from './palette-filter-options'
 import { getPaletteHostBadge } from './palette-host-badge'
 import { getProjectTargetHostId, searchCmdJProjectResults } from './palette-project-results'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 
 // Local builder: the shared fixture was removed upstream.
 function makeProjectGroup(overrides: Partial<ProjectGroup>): ProjectGroup {
@@ -65,6 +65,7 @@ describe('Cmd-J project rows with machine sections', () => {
       hostOptions: [],
       projects,
       projectHostSetups: setups,
+      projectGroups: [],
       showMachineSections: true
     })
     expect(Object.fromEntries(model.repoIdsByProjectKey)).toEqual({

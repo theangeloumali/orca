@@ -1,23 +1,23 @@
 import { useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
-import { useAppStore } from '@/store/index'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
-import { resolveVisibleWorkspaceHostIds } from '../../../../../../shared/workspace-view/workspace-host-visibility'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { resolveVisibleWorkspaceHostIds } from '#shared/workspace-view/workspace-host-visibility'
 import {
   filterProjectGroupsForVisibleHosts,
   filterReposForVisibleHosts
-} from '../../../../../../shared/sidebar-list/hosts/host-filtering'
+} from '#shared/sidebar-list/hosts/host-filtering'
 import {
   getProjectGroupingSettings,
   type ProjectGroupingClientSettings
-} from '../../../../../../shared/project/grouping/project-grouping-settings'
-import { getSidebarProjectGrouping } from '../listing/sidebar-project-grouping'
+} from '#shared/project/grouping/project-grouping-settings'
+import { getSidebarProjectGrouping } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 import { areAllProjectsCollapsed } from '../listing/project-collapse-all'
 import { getProjectGroupSubtreeCollapseKeys } from '../listing/project-group-subtree-collapse'
-import { getProjectGroupSubtreeProjectKeys } from '../../../../../../shared/sidebar-list/sections/project-group-tree'
+import { getProjectGroupSubtreeProjectKeys } from '#shared/sidebar-list/sections/project-group-tree'
 
 const EMPTY_PROJECT_GROUPS: readonly ProjectGroup[] = []
 
@@ -59,7 +59,17 @@ export function getVisibleProjectGroupSubtreeKeys(state: SubtreeState, groupId: 
 
 // Raw inputs only: deriving inside the selector would rebuild the grouping on every store update.
 function useSubtreeState(): SubtreeState {
-  return useAppStore(
+  return useAppStoreFields(
+    [
+      'repos',
+      'projectGroups',
+      'projects',
+      'projectHostSetups',
+      'settings',
+      'showWorkspaceHostSections',
+      'visibleWorkspaceHostIds',
+      'workspaceHostScope'
+    ],
     useShallow((s) => ({
       repos: s.repos,
       projectGroups: s.projectGroups,

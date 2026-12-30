@@ -2,8 +2,8 @@ import React from 'react'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { setHostColor } from '../../../../../shared/execution-host/host-appearance'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import { setHostColor } from '#shared/execution-host/host-appearance'
 import { CustomColorDialog } from '../CustomColorDialog'
 
 type HostColorDialogProps = {

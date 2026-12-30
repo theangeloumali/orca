@@ -1,16 +1,22 @@
 import { recordCollapsedGroupChanges } from '@/store/slices/ui/collapsed-group-toggle'
-import { isProjectOrPinnedSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
+import {
+  isProjectGroupHeaderKey,
+  isProjectOrPinnedSectionGroupKey
+} from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+import { computeUnmountedSidebarRows } from './visible-worktrees'
 
-export { areAllProjectsCollapsed } from '../../../../../../shared/sidebar-list/sections/projects-collapsed'
+export { areAllProjectsCollapsed } from '#shared/sidebar-list/sections/projects-collapsed'
 
-// Machine sections fold with projects; per-host lanes like `pinned:host:x` stay out.
-function isCollapseAllGroupKey(key: string): boolean {
-  return key.startsWith('host:') || isProjectOrPinnedSectionGroupKey(key)
+function hidesNestedHeaders(key: string): boolean {
+  return key.startsWith('host:') || isProjectGroupHeaderKey(key)
 }
 
-export function getRenderedProjectCollapseKeys(rows: readonly HostSectionRow[]): string[] {
-  const keys = new Set<string>()
+export function getRenderedProjectCollapseKeys(
+  rows: readonly HostSectionRow[],
+  visibleKeys?: readonly string[]
+): string[] {
+  const keys = new Set(visibleKeys)
   for (const row of rows) {
     if (row.type === 'host-header') {
       keys.add(row.key)
@@ -27,13 +33,17 @@ export function getRenderedProjectCollapseKeys(rows: readonly HostSectionRow[]):
   return [...keys]
 }
 
-// Expanding clears pinned, machine and every project key, including hidden nested projects.
 export function setAllProjectsCollapsed(
   collapsedGroups: ReadonlySet<string>,
   projectKeys: readonly string[],
   collapsed: boolean
 ): Set<string> {
-  const keys = collapsed ? projectKeys : [...collapsedGroups].filter(isCollapseAllGroupKey)
+  let keys = projectKeys
+  // Reveal nested headers without lifting host or workspace filters.
+  if (!collapsed && projectKeys.some(hidesNestedHeaders)) {
+    const expanded = new Set([...collapsedGroups].filter((key) => !hidesNestedHeaders(key)))
+    keys = getRenderedProjectCollapseKeys(computeUnmountedSidebarRows(expanded), projectKeys)
+  }
   const next = new Set(collapsedGroups)
   for (const key of keys) {
     if (collapsed) {

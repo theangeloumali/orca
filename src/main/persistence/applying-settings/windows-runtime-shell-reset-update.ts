@@ -1,6 +1,6 @@
-import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import { normalizeGlobalWindowsRuntimeDefault } from '../../../shared/execution-host/project-runtime-preference'
-import { isWslShellName } from '../../../shared/shell/launch/local-windows-terminal-runtime'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import { normalizeGlobalWindowsRuntimeDefault } from '#shared/execution-host/project-runtime-preference'
+import { isWslShellName } from '#shared/shell/launch/local-windows-terminal-runtime'
 
 /** Every writer passes here: moving the default from WSL to the host also drops a wsl.exe terminal shell. */
 export function applyWindowsRuntimeShellReset(

@@ -5,7 +5,8 @@ import {
   filterCollapsedGroupsForProjectWindow,
   filterRowsForProjectWindow
 } from '../project-window-scope'
-import type { SidebarFeedPlan, SidebarFeedRows, SidebarFeedView } from './plan-sidebar-feed-rows'
+import type { SidebarFeedPlan, SidebarFeedView } from './plan-sidebar-feed-rows'
+import type { SidebarFeedRows } from './sidebar-feed-rows'
 
 /** The planned rows under `collapsedGroups`, wrapped in host sections. */
 export function renderSidebarFeedRows(
@@ -25,7 +26,10 @@ export function renderSidebarFeedRows(
   forceCollapseHosts = false
 ): Pick<SidebarFeedRows, 'rows' | 'sectionRows'> {
   if (planned.projectWindowScope) {
-    const collapsed = filterCollapsedGroupsForProjectWindow(collapsedGroups)
+    const collapsed = filterCollapsedGroupsForProjectWindow(
+      collapsedGroups,
+      planned.projectWindowScope
+    )
     const rows = filterRowsForProjectWindow(
       planned.plan.render(collapsed),
       planned.projectWindowScope
@@ -48,10 +52,16 @@ export function renderSidebarFeedRows(
     forceCollapseHosts,
     preferProjectGrouping: true,
     showHostSections: view.showHostSections,
-    getProjectGroupHostIds: planned.plan.getProjectGroupHostIds
+    getProjectGroupHostIds: planned.plan.getProjectGroupHostIds,
+    getProjectIconRepo: planned.plan.getProjectIconRepo
   })
   const sectionRows = planned.hostScoped
-    ? scopeHostSectionCollapse({ rows: sectioned, plannedRows: rows, collapsedGroups: collapsed })
+    ? scopeHostSectionCollapse({
+        rows: sectioned,
+        plannedRows: rows,
+        collapsedGroups: collapsed,
+        defaultHostId: view.defaultHostId
+      })
     : sectioned
   return { rows, sectionRows }
 }

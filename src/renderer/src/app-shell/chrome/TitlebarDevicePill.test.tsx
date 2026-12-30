@@ -2,15 +2,14 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { useAppStore } from '@/store'
-import {
-  repo,
-  worktree
-} from '@/components/sidebar/worktree-list/grouping/worktree-list-groups-test-fixtures'
+import { TEST_REPO as repo } from '@/store/repos/repo.test-fixture'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { usePublishSidebarDrawnHosts } from '@/components/sidebar/worktree-list/rows/sidebar-drawn-hosts'
 import type { SidebarDrawnHosts } from '@/components/sidebar/worktree-list/rows/sidebar-drawn-hosts'
-import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
-import { TitlebarDevicePill } from './TitlebarDevicePill'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { TitlebarDevicePill } from '@/components/titlebar-device/TitlebarDevicePill'
 
+const worktree = makeWorktree({ id: 'wt-1', repoId: repo.id })
 const hosts: SidebarDrawnHosts['hosts'] = [
   { id: 'ssh:m5', label: 'M5' },
   { id: 'ssh:m1', label: 'M1' }

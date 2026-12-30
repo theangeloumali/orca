@@ -1,11 +1,11 @@
-import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import { getFolderWorkspaceWorktree } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import { selectVisibleFolderWorkspaces } from '../../../../../../shared/sidebar-list/folders/visible-folder-workspaces'
-import type { Worktree } from '../../../../../../shared/worktree/types'
-import type { VisibleWorktreeOptions } from './compute-visible-worktrees'
-import { hasFolderLiveTerminalOnHost } from './live-terminal-on-host'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
+import { getFolderWorkspaceWorktree } from '#shared/folder-workspaces/folder-workspace-worktree'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import { selectVisibleFolderWorkspaces } from '#shared/sidebar-list/folders/visible-folder-workspaces'
+import type { Worktree } from '#shared/worktree/types'
+import type { VisibleWorktreeOptions } from '@/lib/workspace/sidebar-visibility/compute-visible-worktrees'
+import { hasFolderLiveTerminalOnHost } from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
 
 /** The folder rows the list draws under these options, with every folder listing rule it applies. */
 export function selectListedFolderWorkspaces(

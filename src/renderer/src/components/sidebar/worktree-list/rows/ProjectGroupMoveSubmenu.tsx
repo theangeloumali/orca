@@ -11,12 +11,12 @@ import { MenuDeviceGroup } from '@/components/host-picker/MenuDeviceGroup'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+} from '#shared/execution-host/execution-host'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import {
   filterProjectGroupsForOwnerHost,
-  getProjectGroupMoveTargets
-} from '../../../../../../shared/project/groups/project-group-move-targets'
+  getProjectGroupMoveTree
+} from '#shared/sidebar-list/project-groups/project-group-move-tree'
 
 /** "Move group to" lists only the owner computer's groups: a group cannot hold another machine's group. */
 export function ProjectGroupMoveSubmenu({
@@ -40,7 +40,7 @@ export function ProjectGroupMoveSubmenu({
   )
   const currentParentId = ownGroups.find((group) => group.id === groupId)?.parentGroupId ?? null
   const groupDestinations = useMemo(
-    () => getProjectGroupMoveTargets(ownGroups, groupId),
+    () => getProjectGroupMoveTree(ownGroups, groupId),
     [groupId, ownGroups]
   )
   const moveTo = (parentGroupId: string | null): void => onMove(groupId, parentGroupId, hostId)

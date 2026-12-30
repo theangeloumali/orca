@@ -4,14 +4,14 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { repo } from '../grouping/worktree-list-groups-test-fixtures'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import type * as ActivityCountsModule from './use-project-group-agent-activity-counts'
-import type * as SidebarGroupingModule from '../listing/sidebar-project-grouping'
+import type * as SidebarGroupingModule from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
 import { ProjectGroupFoldedSummary } from './project-group-header-actions'
 
 const activity = vi.hoisted(() => ({ working: 0, needsYou: 1 }))
 const grouping = vi.hoisted(() => ({ calls: 0 }))
-vi.mock('../listing/sidebar-project-grouping', async (importOriginal) => {
+vi.mock('@/lib/workspace/sidebar-visibility/sidebar-project-grouping', async (importOriginal) => {
   const actual = await importOriginal<typeof SidebarGroupingModule>()
   return {
     ...actual,

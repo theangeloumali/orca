@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GITEA_CONNECT_FAILURE_COPY } from '../../../../../shared/gitea/gitea-credentials'
+import { GITEA_CONNECT_FAILURE_COPY } from '#shared/gitea/gitea-credentials'
 import { giteaConnectErrorField, giteaConnectErrorText } from './gitea-connect-error-copy'
 
 describe('giteaConnectErrorText', () => {

@@ -1,13 +1,20 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { GiteaConnectionStatus } from '../../../../../shared/gitea/gitea-credentials'
+import type { GiteaConnectionStatus } from '#shared/gitea/gitea-credentials'
 
-const preflight = vi.hoisted(() => ({
+type GiteaPreflight = {
+  giteaStatus: string
+  giteaBaseUrl: string | null
+  giteaTokenConfigured: boolean
+  giteaTokenRefusedReason: 'plain-http' | null
+}
+
+const preflight = vi.hoisted((): GiteaPreflight => ({
   giteaStatus: 'configured',
-  giteaBaseUrl: null as string | null,
+  giteaBaseUrl: null,
   giteaTokenConfigured: false,
-  giteaTokenRefusedReason: null as 'plain-http' | null
+  giteaTokenRefusedReason: null
 }))
 vi.mock('./source-control-preflight-card-status', () => ({
   usePreflightCardStatuses: () => ({

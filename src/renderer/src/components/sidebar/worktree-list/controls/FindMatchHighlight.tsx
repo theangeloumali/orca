@@ -1,10 +1,10 @@
 import type { JSX } from 'react'
-import { useAppStore } from '@/store/index'
-import { findQueryMatchRanges } from '../../../../../../shared/workspace-view/workspace-find-query'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { findQueryMatchRanges } from '#shared/workspace-view/workspace-find-query'
 
 /** A row label with each sidebar-find match marked. */
 export function FindMatchHighlight({ text }: { text: string }): JSX.Element {
-  const query = useAppStore((s) => s.sidebarFindQuery)
+  const query = useAppStoreKey('sidebarFindQuery')
   const ranges = findQueryMatchRanges(text, query)
   if (ranges.length === 0) {
     return <>{text}</>

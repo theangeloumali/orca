@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 
 const hookWriters = vi.hoisted(() => ({
   startCodexHooks: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock('../../agent-hooks/installation/agent-home-login-shell', () => ({
 vi.mock('../../agent-hooks/installation/local-agent-cli-presence', () => ({
   hydrateAgentCliShellPath: async () => {}
 }))
-vi.mock('../../../shared/app-lifecycle/app-environment', () => ({
+vi.mock('#shared/app-lifecycle/app-environment', () => ({
   getAppEnvironment: () => ({ isPackaged: () => false, getPath: () => '/data' })
 }))
 // Its own dev-app test covers it; here it would read the real host list.

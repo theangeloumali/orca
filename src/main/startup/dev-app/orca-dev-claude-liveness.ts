@@ -1,15 +1,15 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { ClaudeManagedAccount } from '../../../shared/agent-accounts/managed-account-types'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { resolveAbsoluteDirOverride } from '../../../shared/file-access/absolute-dir-override'
-import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import type { ClaudeManagedAccount } from '#shared/agent-accounts/managed-account-types'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import { resolveAbsoluteDirOverride } from '#shared/file-access/absolute-dir-override'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { listClaudeProfileHomesAsync } from '../../claude-accounts/profiles/claude-profile-homes'
 import { readUserClaudeConfigDir } from '../../claude-accounts/profiles/claude-profile-paths'
 import { isProcessAlive } from '../../daemon/endpoint/identity/daemon-process-inspection'
-import { isRecord } from '../../persistence/profile-state/documents/profile-state-document-validation'
-import { getOrcaDevAppUserDataPath, getOrcaProdUserDataPath } from './orca-dev-app-paths'
+import { isPlainRecord } from '#shared/validation/plain-record'
+import { getOrcaDevAppUserDataPath, getOrcaProdUserDataPath } from '#shared/fork/orca-dev-app-paths'
 
 // Claude writes sessions/<pid>.json while it runs; sibling <pid>.<hash>.key files are peer tokens.
 const REGISTRY_FILE_NAME = /^\d+\.json$/
@@ -93,7 +93,7 @@ async function homeRunsSession(
 async function registeredPid(registryFile: string, sessionId: string): Promise<number | null> {
   try {
     const entry: unknown = JSON.parse(await readFile(registryFile, 'utf8'))
-    return isRecord(entry) &&
+    return isPlainRecord(entry) &&
       entry.sessionId === sessionId &&
       typeof entry.pid === 'number' &&
       Number.isInteger(entry.pid) &&

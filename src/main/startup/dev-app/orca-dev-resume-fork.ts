@@ -1,19 +1,19 @@
-import { getAgentForkArgv } from '../../../shared/agent-launch/startup/agent-resume-argv'
-import { replaceAgentResumeArgvInCommand } from '../../../shared/agent-launch/startup/agent-resume-argv-drop'
+import { getAgentForkArgv } from '#shared/agent-launch/startup/agent-resume-argv'
+import { replaceAgentResumeArgvInCommand } from '#shared/agent-launch/startup/agent-resume-argv-drop'
 import {
   SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV,
   SETUP_AGENT_SEQUENCE_STARTUP_SCRIPT_ENV
-} from '../../../shared/agent-launch/startup/setup-agent-sequencing'
+} from '#shared/agent-launch/startup/setup-agent-sequencing'
 import {
   isResumableTuiAgent,
   type AgentProviderSessionMetadata,
   type ResumableTuiAgent
-} from '../../../shared/agent-session/lifecycle/agent-session-resume'
+} from '#shared/agent-session/lifecycle/agent-session-resume'
 import {
   suppressSavedResumeLaunch,
   type ResumeSpawnAdmission,
   type ResumeSpawnArgs
-} from '../../ipc/pty/host-env/saved-resume-admission'
+} from '../../pty/host-env/saved-resume-admission'
 
 type ResumeSpawnOptions = Parameters<typeof suppressSavedResumeLaunch>[1]
 

@@ -1,9 +1,9 @@
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
-import { buildProjectGroupChildIndex } from '../../../../../shared/project/groups/project-groups'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import { buildProjectGroupChildIndex } from '#shared/project/groups/project-groups'
 import {
   indexProjectGroupColorOwners,
   resolveProjectGroupColor
-} from '../../../../../shared/project/groups/project-group-appearance'
+} from '#shared/project/groups/project-group-appearance'
 
 /** ownerGroupId is the group whose color the row shows (itself or a parent), for its background. */
 export type SidebarColorGroup = { group: ProjectGroup; depth: number; ownerGroupId: string }

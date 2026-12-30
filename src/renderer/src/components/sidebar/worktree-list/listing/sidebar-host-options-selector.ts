@@ -1,8 +1,8 @@
 import { selectWslHostsServing } from '../../../../runtime/hosts/wsl/use-wsl-hosts-enabled'
-import { persistedUIValuesEqual } from '../../../../../../shared/collections/persisted-ui-equality'
+import { persistedUIValuesEqual } from '#shared/collections/persisted-ui-equality'
 import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { Repo } from '#shared/repository/repo-types'
 import {
   type SidebarHostOption,
   buildSidebarHostOptions,

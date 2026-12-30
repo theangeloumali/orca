@@ -1,13 +1,19 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import { getRepoKind } from '../../../../shared/repository/repo-kind'
 import type { Repo } from '../../../../shared/repository/repo-types'
+import type { Worktree } from '../../../../shared/worktree/types'
 import {
   getRepoExecutionHostId,
+  getRepoSshConnectionId,
+  getSshTargetIdForExecutionHost,
+  toRuntimeExecutionHostId,
   getSettingsFocusedExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   normalizeHostPart,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import { getRepoHostIdentity } from '../../../../shared/repository/repo-host-identity'
+import { getIndexedReposById } from './repository-catalog-index'
 
 type RepoIdentityParts = Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>
 
@@ -15,7 +21,7 @@ export function worktreeBelongsToHost(worktree: { hostId?: string }, hostId: str
   return (worktree.hostId ?? LOCAL_EXECUTION_HOST_ID) === hostId
 }
 
-export { getRepoRowIdentity } from '../../../../shared/repository/repo-row-identity'
+export { getRepoRowIdentity } from '#shared/repository/repo-row-identity'
 
 /** One exact row: a paired server's twins share its `runtime:` host and differ by nested SSH target. */
 export function isSameRepoRow(left: RepoIdentityParts, right: RepoIdentityParts): boolean {
@@ -25,12 +31,53 @@ export function isSameRepoRow(left: RepoIdentityParts, right: RepoIdentityParts)
   )
 }
 
+export function isSameRepoTarget(left: Repo, right: Repo): boolean {
+  return (
+    isSameRepoRow(left, right) &&
+    left.path === right.path &&
+    left.addedAt === right.addedAt &&
+    getRepoKind(left) === getRepoKind(right)
+  )
+}
+
 export function repoMatchesHostIdentity(
   repo: RepoIdentityParts,
   repoId: string,
   hostId: string
 ): boolean {
   return repo.id === repoId && getRepoExecutionHostId(repo) === hostId
+}
+
+export function repoOwnsWorktreeHost(
+  repo: RepoIdentityParts,
+  worktree: { hostId?: ExecutionHostId; runtimeOwnerEnvironmentId?: string }
+): boolean {
+  const owner = worktree.runtimeOwnerEnvironmentId?.trim()
+  const hostId = owner
+    ? toRuntimeExecutionHostId(owner)
+    : (worktree.hostId ?? LOCAL_EXECUTION_HOST_ID)
+  return (
+    getRepoExecutionHostId(repo) === hostId &&
+    (!hostId.startsWith('runtime:') ||
+      getRepoSshConnectionId(repo) === getSshTargetIdForExecutionHost(worktree.hostId))
+  )
+}
+
+/** The worktree's project on its own computer; another computer may register the same id. */
+export function findRepoOfWorktree(
+  repos: readonly Repo[],
+  worktree: Pick<Worktree, 'repoId' | 'hostId' | 'runtimeOwnerEnvironmentId'>
+): Repo | undefined {
+  return repos.find((repo) => repo.id === worktree.repoId && repoOwnsWorktreeHost(repo, worktree))
+}
+
+/** A lone row needs no host stamp; same-id rows must match the worktree's host, never a guess. */
+export function findRepoOfTwinSafeWorktree(
+  repos: readonly Repo[],
+  worktree: Pick<Worktree, 'repoId' | 'hostId' | 'runtimeOwnerEnvironmentId'>
+): Repo | undefined {
+  const rows = getIndexedReposById(repos, worktree.repoId)
+  return rows.length > 1 ? findRepoOfWorktree(rows, worktree) : rows[0]
 }
 
 export function findRepoForHost<T extends RepoIdentityParts>(

@@ -1,4 +1,5 @@
-import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { useActiveOnlySummary } from './use-active-only-project-summary'
@@ -6,8 +7,8 @@ import { useActiveOnlySummary } from './use-active-only-project-summary'
 /** Mounted only while Active only is on, so its 30s clock never runs otherwise. */
 export function ActiveOnlyStatusLine() {
   const t = useTranslate()
-  const groupBy = useAppStore((s) => s.groupBy)
-  const setShowOnlyRunningTerminals = useAppStore((s) => s.setShowOnlyRunningTerminals)
+  const groupBy = useAppStoreKey('groupBy')
+  const setShowOnlyRunningTerminals = appStoreActions.setShowOnlyRunningTerminals
   const summary = useActiveOnlySummary()
   const status =
     groupBy === 'repo'

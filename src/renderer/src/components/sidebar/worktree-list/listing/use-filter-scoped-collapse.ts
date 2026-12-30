@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { toggleCollapsedGroupSet } from '@/store/slices/ui/collapsed-group-toggle'
-import { isProjectSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
+import { isProjectSectionGroupKey } from '#shared/sidebar-list/sections/group-keys'
 import { withoutProjectKeys } from './filter-scoped-collapse'
-import { selectHidesEmptyProjectGroups } from '../controls/sidebar-filter-actions'
+import { selectHidesEmptyProjectGroups } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
 import { getVisibleProjectGroupSubtreeKeys } from '../rows/use-project-group-subtree-collapse'
 import { toggleProjectGroupSubtreeCollapsed } from './project-group-subtree-collapse'
 
@@ -14,10 +15,13 @@ const NOTHING_FOLDED: ReadonlySet<string> = new Set()
 
 /** Live, Needs you and find open every project; folds made meanwhile last only that filter session. */
 export function useFilterScopedCollapse() {
-  const saved = useAppStore((state) => state.collapsedGroups)
+  const saved = useAppStoreKey('collapsedGroups')
   const toggleSaved = appStoreActions.toggleCollapsedGroup
   const setSaved = appStoreActions.setCollapsedGroups
-  const filtering = useAppStore(selectHidesEmptyProjectGroups)
+  const filtering = useAppStoreFields(
+    ['showOnlyRunningTerminals', 'showOnlyNeedsYou', 'sidebarFindQuery'],
+    selectHidesEmptyProjectGroups
+  )
   const [session, setSession] = useState<FilterSession>({ filtering, folded: NOTHING_FOLDED })
   // Why: a new filter session starts with every project open again.
   if (session.filtering !== filtering) {

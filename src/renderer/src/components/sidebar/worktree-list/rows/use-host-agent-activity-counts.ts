@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
-import { useAppStore } from '@/store/index'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import { useNow } from '@/lib/window-activity/use-now'
 import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
 import { getLiveAgentStatusByWorktreeId } from '@/lib/workspace/activity/worktree-activity-state'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
@@ -14,7 +14,7 @@ import {
   collectHostWorkspaceIds,
   countHostAgentActivity,
   type HostAgentActivityCounts
-} from '../../../../../../shared/sidebar-list/hosts/host-agent-activity'
+} from '#shared/sidebar-list/hosts/host-agent-activity'
 
 /** Live working / needs-you counts for one machine; recomputes on agent-status epochs and a 30s clock. */
 export function useHostAgentActivityCounts(
@@ -27,7 +27,10 @@ export function useHostAgentActivityCounts(
     () =>
       createAgentStatusEpochSelector(
         (
-          state: AppState,
+          state: Pick<
+            AppState,
+            'agentStatusEpoch' | 'agentStatusByPaneKey' | 'repos' | 'projectGroups'
+          >,
           host: ExecutionHostId,
           defaultHost: ExecutionHostId,
           worktreesByRepo: AppState['worktreesByRepo'],
@@ -51,7 +54,16 @@ export function useHostAgentActivityCounts(
       ),
     []
   )
-  return useAppStore(
+  return useAppStoreFields(
+    [
+      'agentStatusEpoch',
+      'agentStatusByPaneKey',
+      'worktreesByRepo',
+      'repos',
+      'folderWorkspaces',
+      'projectGroups',
+      'tabsByWorktree'
+    ],
     useShallow((state) =>
       select(
         state,

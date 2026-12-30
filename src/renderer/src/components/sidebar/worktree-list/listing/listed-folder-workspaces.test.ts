@@ -2,13 +2,13 @@ import { afterEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store/index'
 import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import { makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
-import { folder } from '../parity/sidebar-list-golden-factories.test-fixture'
-import { toAppSshPtyId } from '../../../../../../shared/remote-runtime/ssh/ssh-pty-id'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
-import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options-from-state'
+import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
+import { toAppSshPtyId } from '#shared/remote-runtime/ssh/ssh-pty-id'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { buildVisibleWorktreeOptionsFromState } from '@/lib/workspace/sidebar-visibility/visible-worktree-options-from-state'
 import { selectListedFolderWorkspaces } from './listed-folder-workspaces'
 
-const localFolder = folder('fw-local', 'pg-1')
+const localFolder = makeFolderWorkspace({ id: 'fw-local', projectGroupId: 'pg-1' })
 const tabWorktreeId = folderWorkspaceKey(localFolder.id)
 
 function listedFolderIdsUnderLive(ptyId: string): string[] {

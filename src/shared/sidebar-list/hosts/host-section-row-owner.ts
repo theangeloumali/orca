@@ -31,7 +31,7 @@ export function buildHostHeaderRow(
   host: HostSectionOption,
   defaultHostId: ExecutionHostId,
   collapsed: boolean,
-  count: number
+  summary: Pick<HostHeaderRow, 'count' | 'collapsedHeaderKeys'>
 ): HostHeaderRow {
   return {
     type: 'host-header',
@@ -48,6 +48,6 @@ export function buildHostHeaderRow(
     ...(host.vmState ? { vmState: host.vmState } : {}),
     connectionStatus: host.connectionStatus,
     collapsed,
-    count
+    ...summary
   }
 }

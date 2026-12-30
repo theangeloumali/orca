@@ -1,4 +1,4 @@
-import { openAgentResumeWindow } from '../../../runtime/agent-resume/agent-resume-window'
+import { openAgentResumeWindow } from '../../resume-window/agent-resume-window'
 import type { DaemonProcessHandle } from '../../launch/daemon-spawner'
 
 let launchNoted: Promise<void> | null = null

@@ -134,10 +134,12 @@ export function hydrateOneShotNoticesSeen(
   | 'dismissedIdleProjectsKey'
   | 'dismissedClientSuggestionsKey'
   | 'codexTerminalServerIsolationNoticeSeen'
+  | 'botFollowUpsChangeNoticeSeen'
   | 'codexSharedSettingsNoticeSeen'
   | 'worktreeCardsIntroNoticeSeen'
   | 'worktreeCardsV2IntroNoticeSeen'
   | 'worktreeCardsMinimalDisplayIntroSeen'
+  | 'appRailIntroSeen'
   | 'claudeDiffPanelNoticeSeen'
 > {
   return {
@@ -150,10 +152,12 @@ export function hydrateOneShotNoticesSeen(
         ? ui.dismissedClientSuggestionsKey
         : null,
     codexTerminalServerIsolationNoticeSeen: ui.codexTerminalServerIsolationNoticeSeen === true,
+    botFollowUpsChangeNoticeSeen: ui.botFollowUpsChangeNoticeSeen === true,
     codexSharedSettingsNoticeSeen: ui.codexSharedSettingsNoticeSeen === true,
     worktreeCardsIntroNoticeSeen: ui.worktreeCardsIntroNoticeSeen === true,
     worktreeCardsV2IntroNoticeSeen: ui.worktreeCardsV2IntroNoticeSeen === true,
     worktreeCardsMinimalDisplayIntroSeen: ui.worktreeCardsMinimalDisplayIntroSeen === true,
+    appRailIntroSeen: ui.appRailIntroSeen === true,
     claudeDiffPanelNoticeSeen: ui.claudeDiffPanelNoticeSeen === true
   }
 }

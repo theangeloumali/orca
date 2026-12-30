@@ -8,6 +8,7 @@ import {
 } from '../../agents/session-fixtures/reboot-agent-panes'
 import {
   readStubEvents,
+  waitUntilStubLogStaysQuiet,
   writeLoggingStubClaude
 } from '../../agents/session-fixtures/logging-stub-claude'
 import { cleanupTestRepository } from '../../global-teardown'
@@ -79,7 +80,7 @@ for (const update of ['installed after the service started', 'no update'] as con
       await waitForSessionReady(page)
 
       if (!stale) {
-        await page.waitForTimeout(PROMPT_SETTLE_MS * 2)
+        await waitUntilStubLogStaysQuiet(stub.log, PROMPT_SETTLE_MS * 2)
         expect
           .soft(liveDaemons(session.userDataDir), 'a current service is kept')
           .toEqual(oldDaemons)
@@ -102,7 +103,7 @@ for (const update of ['installed after the service started', 'no update'] as con
         })
         .toBe(true)
         .catch(() => {})
-      await page.waitForTimeout(PROMPT_SETTLE_MS)
+      await waitUntilStubLogStaysQuiet(stub.log, PROMPT_SETTLE_MS)
       const beforeViewing = readStubEvents(stub.log)
       const shownAfterHeal = await page.evaluate(() => {
         const state = window.__store!.getState()
@@ -119,7 +120,7 @@ for (const update of ['installed after the service started', 'no update'] as con
       }
 
       const hidden = panes.filter(({ tabId }) => tabId !== shown[1])
-      await viewEachHiddenPane(page, hidden)
+      await viewEachHiddenPane(page, hidden, stub.log)
       const afterViewing = readStubEvents(stub.log)
       for (const { name, pane, state, cwd } of hidden) {
         expect

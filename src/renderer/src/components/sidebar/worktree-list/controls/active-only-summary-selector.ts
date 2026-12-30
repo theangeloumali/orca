@@ -1,7 +1,7 @@
 import type { AppState } from '@/store/types'
-import type { Worktree } from '../../../../../../shared/worktree/types'
-import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import { getFolderWorkspaceWorktree } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
+import type { Worktree } from '#shared/worktree/types'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
+import { getFolderWorkspaceWorktree } from '#shared/folder-workspaces/folder-workspace-worktree'
 import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
@@ -13,28 +13,38 @@ import {
   withoutHiddenVmWorktrees,
   type readHiddenVmCheckouts
 } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import { getProjectHeaderRevealTarget } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
-import { getFolderLaneSectionKey } from '../../../../../../shared/sidebar-list/folders/folder-workspace-occurrences'
+import { getProjectHeaderRevealTarget } from '#shared/sidebar-list/sections/project-section-grouping'
+import { getFolderLaneSectionKey } from '#shared/sidebar-list/folders/folder-workspace-occurrences'
 import {
   filterReposForVisibleHosts,
   getVisibleSidebarHostIdSet
-} from '../../../../../../shared/sidebar-list/hosts/host-filtering'
-import { getEmptyProjectPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
-import '../listing/visible-worktrees'
+} from '#shared/sidebar-list/hosts/host-filtering'
+import { getEmptyProjectPlaceholderRepoIds } from '#shared/sidebar-list/catalog/empty-project-placeholder-repos'
 import {
   computeVisibleWorktrees,
   type VisibleWorktreeOptions
-} from '../listing/compute-visible-worktrees'
-import { buildVisibleWorktreeOptionsFromState } from '../listing/visible-worktree-options-from-state'
+} from '@/lib/workspace/sidebar-visibility/compute-visible-worktrees'
+import {
+  buildVisibleWorktreeOptionsFromState,
+  SEAM_VISIBLE_WORKTREE_OPTIONS_FIELDS
+} from '@/lib/workspace/sidebar-visibility/visible-worktree-options-from-state'
 import {
   getVisibleWorktreeBrowserActivityTabs,
   getVisibleWorktreeTerminalActivityTabs,
   getWorktreeIdsWithStructuredChat
-} from '../listing/visible-worktree-activity-inputs'
+} from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
 import { selectListedFolderWorkspaces } from '../listing/listed-folder-workspaces'
-import { getSidebarProjectGroupingFromState } from '../listing/sidebar-project-grouping'
-import { selectSidebarFilterState } from './sidebar-filter-actions'
+import { getSidebarProjectGroupingFromState } from '@/lib/workspace/sidebar-visibility/sidebar-project-grouping'
+import { selectSidebarFilterState } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
+import { sweepsSleepingMainWorktrees } from '#shared/workspace-view/workspace-row-filters'
 import { summarizeActiveOnly, type ActiveOnlySummary } from './active-only-project-summary'
+
+export const ACTIVE_ONLY_SUMMARY_FIELDS = [
+  ...SEAM_VISIBLE_WORKTREE_OPTIONS_FIELDS,
+  'groupBy',
+  'projectGroups'
+] as const satisfies readonly (keyof AppState)[]
+export type ActiveOnlySummaryState = Pick<AppState, (typeof ACTIVE_ONLY_SUMMARY_FIELDS)[number]>
 
 /** Facts read outside the store, each a recompute key. */
 export type ActiveOnlySummaryContext = {
@@ -50,7 +60,10 @@ const NEEDS_YOU_CLASS = 1
 const NO_FOLDERS: readonly FolderWorkspace[] = []
 
 // Title and focus writes replace the raw tab maps, so key on the id-only projections the list uses.
-function summaryKeys(state: AppState, context: ActiveOnlySummaryContext): readonly unknown[] {
+function summaryKeys(
+  state: ActiveOnlySummaryState,
+  context: ActiveOnlySummaryContext
+): readonly unknown[] {
   return [
     state.agentStatusEpoch,
     ...Object.values(context),
@@ -79,7 +92,10 @@ function summaryKeys(state: AppState, context: ActiveOnlySummaryContext): readon
   ]
 }
 
-function buildOptions(state: AppState, context: ActiveOnlySummaryContext): VisibleWorktreeOptions {
+function buildOptions(
+  state: ActiveOnlySummaryState,
+  context: ActiveOnlySummaryContext
+): VisibleWorktreeOptions {
   const options = buildVisibleWorktreeOptionsFromState(
     state,
     context.statuses,
@@ -98,7 +114,7 @@ function buildOptions(state: AppState, context: ActiveOnlySummaryContext): Visib
 }
 
 function listFolderRows(
-  state: AppState,
+  state: ActiveOnlySummaryState,
   options: VisibleWorktreeOptions,
   listed: { showOnlyRunningTerminals: boolean; worktrees: readonly Worktree[] }
 ): readonly FolderWorkspace[] {
@@ -118,7 +134,7 @@ function listFolderRows(
 
 // Empty-project headers drawn with Active only off, as use-empty-project-placeholders.ts lists them.
 function listPlaceholderRepoIds(
-  state: AppState,
+  state: ActiveOnlySummaryState,
   options: VisibleWorktreeOptions,
   context: ActiveOnlySummaryContext,
   allWorktrees: readonly Worktree[]
@@ -133,6 +149,10 @@ function listPlaceholderRepoIds(
     worktreesByRepo: selectWorktreesByRepo(state),
     visibleWorktrees: allWorktrees,
     filterRepoIds: state.filterRepoIds,
+    sweepsSleepingMainWorktrees: sweepsSleepingMainWorktrees({
+      hideSleepingWorkspaces: !options.showSleepingWorkspaces,
+      alwaysShowDefaultBranchWorkspace: options.alwaysShowDefaultBranchWorkspace
+    }),
     hiddenProjects: options.hiddenProjects,
     pendingVmRepoIds: context.hiddenVmCheckouts.repoIds
   })
@@ -142,7 +162,7 @@ function listPlaceholderRepoIds(
 
 /** Runs the list pipeline with and without Active only, so the counts match the drawn rows. */
 function computeSummary(
-  state: AppState,
+  state: ActiveOnlySummaryState,
   options: VisibleWorktreeOptions,
   context: ActiveOnlySummaryContext
 ): ActiveOnlySummary {
@@ -193,7 +213,7 @@ export function createActiveOnlySummarySelector() {
     defaultHostId: VisibleWorktreeOptions['defaultHostId']
     summary: ActiveOnlySummary
   } | null = null
-  return (state: AppState, context: ActiveOnlySummaryContext): ActiveOnlySummary => {
+  return (state: ActiveOnlySummaryState, context: ActiveOnlySummaryContext): ActiveOnlySummary => {
     const keys = summaryKeys(state, context)
     const keysMatch =
       cached !== null &&

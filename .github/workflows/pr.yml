@@ -623,20 +623,13 @@ jobs:
         with:
           persist-credentials: false
 
-      # The generator uses Node built-ins and installs its own upstream toolchain.
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: package.json
-          check-latest: true
-          package-manager-cache: false
+      - uses: ./.github/actions/install-node-dependencies
 
-      # Rebuild both pristine and patched bundles; reuse only the pinned toolchain.
-      - uses: ./.github/actions/prepare-xterm-dependencies
+      - name: Compare our build of upstream with the published packages
+        run: pnpm --dir src/packages/xterm/ run check:upstream-build
 
-      - name: Verify xterm patches match the pinned upstream build
-        env:
-          WORK_DIR: ${{ runner.temp }}/xterm-patch-build
-        run: node config/scripts/terminal-dependencies/xterm-patches/regenerate-xterm-patches.mjs --check --work-dir="$WORK_DIR"
+      - name: Run xterm's unit tests
+        run: pnpm --dir src/packages/xterm/ run test
 
   # Shards wait only for the plan, not preflight, which moves them about two minutes earlier.
   unit_plan:

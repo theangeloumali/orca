@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hostTintPercents } from '../../../../../../shared/execution-host/host-tint-contrast'
+import { hostTintPercents } from '#shared/execution-host/host-tint-contrast'
 import { buildHostRowAppearance, getHostHeaderPaint, hostColorStyle } from './host-row-appearance'
 
 const header = (hostId: 'local' | 'ssh:m1') => ({ type: 'host-header' as const, hostId })

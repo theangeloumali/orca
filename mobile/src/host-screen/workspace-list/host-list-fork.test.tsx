@@ -9,19 +9,17 @@ import {
 import { indexHiddenProjects } from '../../../../src/shared/project/catalog/hidden-projects'
 import type { ProjectGroup } from '../../../../src/shared/project/groups/project-group-types'
 import { worktreeRow } from '../../test-support/worktree-row-fixture'
-import {
-  buildMobileWorkspacePlan,
-  NO_PROJECT_SECTION_CATALOG
-} from '../../worktree/workspace-list/workspace-list-sections'
+import { NO_PROJECT_SECTION_CATALOG } from '../../worktree/project-sections/project-section-catalog'
+import { buildMobileWorkspacePlan } from '../../worktree/workspace-list/workspace-list-sections'
+import { INITIAL_MOBILE_VIEW } from '../../worktree/workspace-list/workspace-view-settings'
 import type {
   FilterState,
   Section,
   SectionRepo
 } from '../../worktree/workspace-list/workspace-list-types'
-import type { HostScreenState } from '../use-host-screen-state'
 import { HostQuickFilterChips } from './host-quick-filter-chips'
 import { useHostListForkParts } from './use-host-list-fork-parts'
-import { withMachineSections } from './use-machine-sections'
+import { withMachineSections, type MachineSectionsState } from './use-machine-sections'
 import type { HostListSections } from './use-host-list-sections'
 
 // The chips and headers pull in react-native, which node cannot load; the test reads their props only.
@@ -53,16 +51,20 @@ const emptyMember: SectionRepo = {
 }
 
 function sectionKeys(filters: FilterState, search: string): string[] {
-  const plan = buildMobileWorkspacePlan(
+  const plan = buildMobileWorkspacePlan({
     t,
-    [worktreeRow({ worktreeId: 'w1', repoId: 'r1', displayName: 'alpha-work' })],
-    'name',
+    worktrees: [worktreeRow({ worktreeId: 'w1', repoId: 'r1', displayName: 'alpha-work' })],
+    sortMode: 'name',
     filters,
     search,
-    'repo',
-    new Set(),
-    { ...NO_PROJECT_SECTION_CATALOG, repos: [listed, emptyMember], projectGroups: [group] }
-  )
+    groupMode: 'repo',
+    pinnedIds: new Set(),
+    projectCatalog: {
+      ...NO_PROJECT_SECTION_CATALOG,
+      repos: [listed, emptyMember],
+      projectGroups: [group]
+    }
+  })
   return plan.render(new Set()).map((section) => section.key)
 }
 
@@ -94,7 +96,7 @@ describe('machine sections', () => {
     machineSection('repo:a', 'local', 'r1'),
     machineSection('repo:b', 'ssh:m1', 'r2')
   ]
-  const base = {
+  const base: HostListSections = {
     sections,
     rawSections: sections,
     uniqueRepos: [],
@@ -102,9 +104,9 @@ describe('machine sections', () => {
     repoById: new Map(),
     collapsedGroups: new Set<string>(),
     projectOrderBy: 'manual'
-  } as unknown as HostListSections
-  const state = {
-    view: { ...NO_WORKSPACE_ROW_FILTERS, groupByMachine: true, filters: NO_WORKSPACE_ROW_FILTERS },
+  }
+  const state: MachineSectionsState = {
+    view: INITIAL_MOBILE_VIEW,
     search: '',
     hostAppearanceById: new Map(),
     hostHealthById: new Map(),
@@ -113,14 +115,22 @@ describe('machine sections', () => {
     repoHostIdByRepoId: new Map([
       ['r1', 'local'],
       ['r2', 'ssh:m1']
-    ])
-  } as unknown as HostScreenState
+    ]),
+    servedProjectSections: null,
+    desktopRepos: [],
+    hostProjectGroups: []
+  }
 
-  function run(groupByMachine: boolean): HostListSections {
+  function run(
+    groupByMachine: boolean,
+    stateChanges: Partial<MachineSectionsState> = {},
+    baseChanges: Partial<HostListSections> = {}
+  ): HostListSections {
+    const list = { ...base, ...baseChanges }
     let result: HostListSections | null = null
     function Harness() {
-      result = withMachineSections(() => base)({
-        state: { ...state, view: { ...state.view, groupByMachine } } as HostScreenState,
+      result = withMachineSections(() => (groupByMachine ? list : base))({
+        state: { ...state, ...stateChanges, view: { ...state.view, groupByMachine } },
         displayWorktrees: sections.flatMap((s) => s.data.map((d) => d.row))
       })
       return null
@@ -142,6 +152,65 @@ describe('machine sections', () => {
   it('leaves the plain list when Machines is off', () => {
     expect(run(false)).toBe(base)
   })
+
+  it('lists the matches on a folded computer while a search is open', () => {
+    const folded = { collapsedGroups: new Set(['host:ssh:m1', 'repo:a']) }
+    expect(run(true, {}, folded).sections.map((s) => s.key)).not.toContain('repo:b@ssh:m1')
+    const searched = run(true, { search: 'wt' }, folded).sections
+    expect(searched.find((s) => s.key === 'repo:b@ssh:m1')?.data).toHaveLength(1)
+    expect(searched.find((s) => s.key === 'repo:a@local')?.data).toHaveLength(1)
+    expect(searched.find((s) => s.key === 'host:ssh:m1')?.machine?.collapsed).toBe(false)
+  })
+
+  describe('with a project group on the other computer', () => {
+    const remoteGroup = { ...group, connectionId: 'm1' }
+    const groupHeader: Section = {
+      key: GROUP_KEY,
+      title: 'Group',
+      isProjectGroup: true,
+      data: []
+    }
+    const catalog = {
+      desktopRepos: [listed, { ...emptyMember, connectionId: 'm1' }],
+      hostProjectGroups: [remoteGroup]
+    }
+    const listOf = (rows: Section[]) => ({ sections: rows, rawSections: rows })
+
+    it('heads the group under the computer that has it', () => {
+      const [local, remote] = sections
+      const keys = run(true, catalog, listOf([local!, groupHeader, remote!])).rawSections.map(
+        (s) => s.key
+      )
+      expect(keys).toEqual([
+        'host:local',
+        'repo:a@local',
+        'host:ssh:m1',
+        `${GROUP_KEY}@ssh:m1`,
+        'repo:b@ssh:m1'
+      ])
+    })
+
+    it('counts the rows a search lists for the name of their group', () => {
+      const [local, remote] = sections
+      const list = listOf([local!, groupHeader, remote!, { ...remote!, key: 'pinned' }])
+      const machines = run(true, { ...catalog, search: 'group' }, list).rawSections.flatMap(
+        ({ machine }) => (machine ? [[machine.hostId, machine.count]] : [])
+      )
+      expect(machines).toEqual([
+        ['local', 1],
+        ['ssh:m1', 1]
+      ])
+    })
+
+    it('keeps the computer headers when folding the group hides its only rows there', () => {
+      const [local] = sections
+      const keys = run(true, catalog, {
+        ...listOf([local!, groupHeader]),
+        collapsedGroups: new Set([GROUP_KEY])
+      }).rawSections.map((s) => s.key)
+      expect(keys).toEqual(['host:local', 'repo:a@local', 'host:ssh:m1', `${GROUP_KEY}@ssh:m1`])
+    })
+  })
 })
 
 describe('fork quick filters', () => {
@@ -152,16 +221,20 @@ describe('fork quick filters', () => {
       worktreeRow({ worktreeId: 'a', repoId: 'r1' }),
       worktreeRow({ worktreeId: 'b', repoId: 'r2' })
     ]
-    const captured: ReactElement[] = []
+    const captured: ReactElement<{ children: ReactElement[] }>[] = []
     function Harness() {
       const parts = useHostListForkParts({
         sections: [],
         displayWorktrees: rows,
         collapsedGroups: new Set(),
         pendingCollapseKeys: new Set(),
-        settings: { setFilter: vi.fn() },
+        settings: { setFilter: vi.fn(), setGroupsCollapsed: vi.fn(), toggleCollapsed: vi.fn() },
         state: {
-          view: { filters: NO_WORKSPACE_ROW_FILTERS },
+          view: INITIAL_MOBILE_VIEW,
+          servedProjectSections: null,
+          desktopRepos: [],
+          hostProjectGroups: [],
+          worktreesLoaded: true,
           repoHostIdByRepoId: new Map([
             ['r1', 'local'],
             ['r2', 'ssh:m1']
@@ -170,14 +243,14 @@ describe('fork quick filters', () => {
         client: null,
         connState: 'disconnected',
         onCatalogChanged: vi.fn()
-      } as never)
-      captured.push(parts.quickFilters as ReactElement<{ children: ReactElement[] }>)
+      })
+      captured.push(parts.quickFilters)
       return null
     }
     act(() => {
       create(createElement(Harness))
     })
-    const quickFilters = captured[0] as ReactElement<{ children: ReactElement[] }>
+    const quickFilters = captured[0]!
     expect(isValidElement(quickFilters) && quickFilters.type === Fragment).toBe(true)
     const [chips] = quickFilters.props.children
     expect(chips.type).toBe(HostQuickFilterChips)

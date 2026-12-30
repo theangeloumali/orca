@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 async function loadModule() {
   vi.resetModules()
   const launch = await import('./fresh-daemon-launch')
-  const { getAgentResumeWindow } = await import('../../../runtime/agent-resume/agent-resume-window')
+  const { getAgentResumeWindow } = await import('../../resume-window/agent-resume-window')
   return { ...launch, getRebootWindow: getAgentResumeWindow }
 }
 

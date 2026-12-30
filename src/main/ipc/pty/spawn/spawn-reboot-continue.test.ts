@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
+import type { SleepingAgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-resume'
 import { continueAfterRebootResume } from './spawn-reboot-continue'
-import type * as AgentResumeWindow from '../../../runtime/agent-resume/agent-resume-window'
+import type * as AgentResumeWindow from '../../../daemon/resume-window/agent-resume-window'
 
 type TestWindow = { id: string; reason: 'reboot' | 'heal'; startedAtMs: number; endedAtMs: number }
 const daemon = vi.hoisted(() => {
   const state: { window: TestWindow | null; earlier: TestWindow[] } = { window: null, earlier: [] }
   return state
 })
-vi.mock('../../../runtime/agent-resume/agent-resume-window', async (importOriginal) => {
+vi.mock('../../../daemon/resume-window/agent-resume-window', async (importOriginal) => {
   const real = await importOriginal<typeof AgentResumeWindow>()
   return {
     findAgentResumeWindowFor: (updatedAtMs: number, endedSinceMs: number) =>
@@ -73,9 +73,15 @@ function spawnCtx(overrides: Overrides = {}) {
     } as const,
     deps: {
       runtime: {
-        isWorkerRestartResumePane: () => overrides.heldByWorker ?? false,
-        continueRebootResumedAgent,
-        markResumedPaneLive
+        parts: {
+          recovery: {
+            rebootResume: {
+              isWorkerRestartResumePane: () => overrides.heldByWorker ?? false,
+              continueRebootResumedAgent,
+              markResumedPaneLive
+            }
+          }
+        }
       },
       store: {
         getSettings: () => ({ nativeChatResumeWorkOnRestart: overrides.settingOn ?? true })

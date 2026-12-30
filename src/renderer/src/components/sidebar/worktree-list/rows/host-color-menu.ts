@@ -1,8 +1,5 @@
-import {
-  AUTO_HOST_COLORS,
-  HOST_COLOR_NONE
-} from '../../../../../../shared/execution-host/host-appearance'
-import { normalizeRepoBadgeColor } from '../../../../../../shared/repository/appearance/repo-badge-color'
+import { AUTO_HOST_COLORS, HOST_COLOR_NONE } from '#shared/execution-host/host-appearance'
+import { normalizeRepoBadgeColor } from '#shared/repository/appearance/repo-badge-color'
 
 export const HOST_COLOR_AUTO = 'auto'
 

@@ -1,13 +1,12 @@
-import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
+import { findLastVisitedLiveWorkspaceId } from './workspace-navigation-history'
+import type { UISlice } from './ui-slice-contract'
 import { getSetupScriptPromptDismissalKey } from '../../../runtime/repo-hooks/setup-script-prompt'
-import {
-  withOrcaHookRepoAlwaysTrusted,
-  withOrcaHookScriptConfirmed
-} from '../../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
-import { unionDismissalKeys } from '../../../../../shared/collections/dismissal-key-union'
+import { unionDismissalKeys } from '#shared/collections/dismissal-key-union'
+import { createOrcaHookTrustActions } from './ui-slice-orca-hook-trust-actions'
+import type { AppStoreGet, AppStoreSet } from '../../types'
 
 // Why: every window writes the same persisted set, so union with its latest value or a peer's dismissal is lost.
-async function persistClientSuggestionDismissal(set: UISliceSet, get: UISliceGet): Promise<void> {
+async function persistClientSuggestionDismissal(set: AppStoreSet, get: AppStoreGet): Promise<void> {
   const persisted = await window.api.ui.get()
   const merged = unionDismissalKeys(
     persisted.dismissedClientSuggestionsKey,
@@ -17,37 +16,9 @@ async function persistClientSuggestionDismissal(set: UISliceSet, get: UISliceGet
   await window.api.ui.set({ dismissedClientSuggestionsKey: merged })
 }
 
-export function createUiTrustActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
+export function createUiTrustActions(set: AppStoreSet, get: AppStoreGet): Partial<UISlice> {
   return {
-    trustedOrcaHooks: {},
-    markOrcaHookScriptConfirmed: (repoId, kind, contentHash) =>
-      set((s) => {
-        const next = withOrcaHookScriptConfirmed(s.trustedOrcaHooks, repoId, kind, contentHash)
-        if (next === s.trustedOrcaHooks) {
-          return s
-        }
-        window.api.ui.set({ trustedOrcaHooks: next }).catch(console.error)
-        return { trustedOrcaHooks: next }
-      }),
-    markOrcaHookRepoAlwaysTrusted: (repoId) =>
-      set((s) => {
-        const next = withOrcaHookRepoAlwaysTrusted(s.trustedOrcaHooks, repoId)
-        if (next === s.trustedOrcaHooks) {
-          return s
-        }
-        window.api.ui.set({ trustedOrcaHooks: next }).catch(console.error)
-        return { trustedOrcaHooks: next }
-      }),
-    clearOrcaHookTrustForRepo: (repoId) =>
-      set((s) => {
-        if (!(repoId in s.trustedOrcaHooks)) {
-          return s
-        }
-        const next = { ...s.trustedOrcaHooks }
-        delete next[repoId]
-        window.api.ui.set({ trustedOrcaHooks: next }).catch(console.error)
-        return { trustedOrcaHooks: next }
-      }),
+    ...createOrcaHookTrustActions(set, get),
     setupScriptPromptDismissedRepoIds: [],
     dismissSetupScriptPrompt: (repoHostIdentity) =>
       set((s) => {
@@ -161,6 +132,8 @@ export function createUiTrustActions(set: UISliceSet, get: UISliceGet): Partial<
     },
     clientGroupingSheetOpen: false,
     setClientGroupingSheetOpen: (open) => set({ clientGroupingSheetOpen: open }),
+    // Why default false: no later nudge may show before hydration reads the persisted flag.
+    onboardingSettled: false,
     usageEmptyStateDismissed: false,
     dismissUsageEmptyState: () =>
       set((s) => {
@@ -179,6 +152,25 @@ export function createUiTrustActions(set: UISliceSet, get: UISliceGet): Partial<
         }
         window.api.ui.set({ codexTerminalServerIsolationNoticeSeen: true }).catch(console.error)
         return { codexTerminalServerIsolationNoticeSeen: true }
+      }),
+    botFollowUpsChangeNoticeSeen: true,
+    markBotFollowUpsChangeNoticeSeen: () =>
+      set((s) => {
+        if (s.botFollowUpsChangeNoticeSeen) {
+          return s
+        }
+        window.api.ui.set({ botFollowUpsChangeNoticeSeen: true }).catch(console.error)
+        return { botFollowUpsChangeNoticeSeen: true }
+      }),
+    // Why default true: only a hydrated new profile's explicit false holds back the first prompt.
+    localBaseRefSuggestionFirstSkipped: true,
+    markLocalBaseRefSuggestionFirstSkipped: () =>
+      set((s) => {
+        if (s.localBaseRefSuggestionFirstSkipped) {
+          return s
+        }
+        window.api.ui.set({ localBaseRefSuggestionFirstSkipped: true }).catch(console.error)
+        return { localBaseRefSuggestionFirstSkipped: true }
       }),
     codexSharedSettingsNoticeSeen: true,
     markCodexSharedSettingsNoticeSeen: () =>
@@ -216,6 +208,73 @@ export function createUiTrustActions(set: UISliceSet, get: UISliceGet): Partial<
         window.api.ui.set({ worktreeCardsMinimalDisplayIntroSeen: true }).catch(console.error)
         return { worktreeCardsMinimalDisplayIntroSeen: true }
       }),
+    appRailIntroSeen: true,
+    markAppRailIntroSeen: async () => {
+      await window.api.ui.set({ appRailIntroSeen: true })
+      set({ appRailIntroSeen: true })
+    },
+    appRailIntroStage: null,
+    appRailPreview: null,
+    setAppRailIntroStage: (stage) =>
+      set((s) => ({
+        appRailIntroStage: stage,
+        appRailPreview:
+          stage === 'preview'
+            ? {
+                activeView: s.activeView,
+                sidebarOpen: s.sidebarOpen,
+                sidebarBody: s.sidebarBody,
+                workspaceIdAtCursor: findLastVisitedLiveWorkspaceId(
+                  s.worktreeNavHistory,
+                  s.worktreeNavHistoryIndex,
+                  s
+                ),
+                history: {
+                  worktreeNavHistory: s.worktreeNavHistory,
+                  worktreeNavHistoryIndex: s.worktreeNavHistoryIndex
+                },
+                page: {
+                  previousViewBeforeTasks: s.previousViewBeforeTasks,
+                  previousViewBeforeAutomations: s.previousViewBeforeAutomations,
+                  previousViewBeforeSettings: s.previousViewBeforeSettings,
+                  previousViewBeforeActivity: s.previousViewBeforeActivity,
+                  previousViewBeforeSpace: s.previousViewBeforeSpace,
+                  previousViewBeforeMobile: s.previousViewBeforeMobile,
+                  previousViewBeforeSkills: s.previousViewBeforeSkills,
+                  previousViewBeforePlugins: s.previousViewBeforePlugins,
+                  previousViewBeforeArtifacts: s.previousViewBeforeArtifacts,
+                  taskPageData: s.taskPageData,
+                  githubTaskDrawerWorkItem: s.githubTaskDrawerWorkItem,
+                  automationsPageBotFilterRequest: s.automationsPageBotFilterRequest,
+                  automationsPageLocationRequest: s.automationsPageLocationRequest,
+                  pendingAutomationRunNavigation: s.pendingAutomationRunNavigation
+                },
+                startedAt: Date.now(),
+                saving: false,
+                preferences: {},
+                preferenceEdits: new Map<string, symbol>()
+              }
+            : null
+      })),
+    updateAppRailPreferences: (updates) => {
+      const state = get()
+      const preview = state.appRailPreview
+      if (!preview) {
+        void state.updateSettings(updates)
+      } else {
+        const preferenceEdits = new Map(preview.preferenceEdits)
+        for (const key of Object.keys(updates)) {
+          preferenceEdits.set(key, Symbol())
+        }
+        set({
+          appRailPreview: {
+            ...preview,
+            preferenceEdits,
+            preferences: { ...preview.preferences, ...updates }
+          }
+        })
+      }
+    },
     worktreeCardsIntroChoice: null,
     setWorktreeCardsIntroChoice: (choice) => set({ worktreeCardsIntroChoice: choice }),
     worktreeCardsMinimalDisplayIntroOpen: false,

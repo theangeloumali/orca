@@ -1,3 +1,5 @@
+import type { TerminalServiceHealResult } from '#shared/terminal/daemon/terminal-service-heal-result'
+
 const CHAT_RETRY_MS = 30_000
 // A service already denied its folders fails those chats anyway, so a stuck one cannot hold the heal.
 const CHAT_WAIT_LIMIT_MS = 10 * 60_000
@@ -18,6 +20,17 @@ export function chatsMayBeWorking(
   )
 }
 
+const UNKNOWN_COUNTS_AS_WORKING = true
+let readAttachedChatWorking = async (): Promise<boolean> => UNKNOWN_COUNTS_AS_WORKING
+
+export function setAttachedChatWorkingReader(reader: () => Promise<boolean>): void {
+  readAttachedChatWorking = reader
+}
+
+export function attachedChatWorking(): Promise<boolean> {
+  return readAttachedChatWorking()
+}
+
 export type HealChatWaitDeps = {
   now: () => number
   sleep: (ms: number) => Promise<void>
@@ -27,38 +40,47 @@ export type HealChatWaitDeps = {
 
 /** An automatic heal waits for chats under the service to finish their reply, up to a limit. */
 export function createHealChatWait(deps: HealChatWaitDeps) {
-  let waitStartedAtMs: number | null = null
-  let retryPending = false
+  let wait: { daemonPid: number; startedAtMs: number } | null = null
+  const daemonPidsWithPendingRetry = new Set<number>()
+
+  function retryLater(daemonPid: number, retry: () => Promise<TerminalServiceHealResult>): void {
+    if (daemonPidsWithPendingRetry.has(daemonPid)) {
+      return
+    }
+    daemonPidsWithPendingRetry.add(daemonPid)
+    void deps
+      .sleep(CHAT_RETRY_MS)
+      .then(() => {
+        daemonPidsWithPendingRetry.delete(daemonPid)
+        return retry()
+      })
+      .then(
+        (result) => {
+          if (result.status === 'skipped' && result.reason === 'in_flight') {
+            retryLater(daemonPid, retry)
+          }
+          console.info('[terminal-heal] retried after chats', result)
+        },
+        (error: unknown) => console.warn('[terminal-heal] the retry after chats failed', error)
+      )
+  }
+
   return {
-    stillWorking: async (): Promise<boolean> => {
-      if (!(await deps.chatsWorking().catch(() => false))) {
-        waitStartedAtMs = null
+    retryLater,
+    stillWorking: async (daemonPid: number): Promise<boolean> => {
+      if (!(await deps.chatsWorking().catch(() => UNKNOWN_COUNTS_AS_WORKING))) {
+        wait = null
         return false
       }
-      waitStartedAtMs ??= deps.now()
-      if (deps.now() - waitStartedAtMs < CHAT_WAIT_LIMIT_MS) {
+      if (wait?.daemonPid !== daemonPid) {
+        wait = { daemonPid, startedAtMs: deps.now() }
+      }
+      if (deps.now() - wait.startedAtMs < CHAT_WAIT_LIMIT_MS) {
         return true
       }
       // This heal goes ahead; a later one waits its own full time.
-      waitStartedAtMs = null
+      wait = null
       return false
-    },
-    /** One retry at a time, after a pause. */
-    retryLater: (retry: () => Promise<unknown>): void => {
-      if (retryPending) {
-        return
-      }
-      retryPending = true
-      void deps
-        .sleep(CHAT_RETRY_MS)
-        .then(() => {
-          retryPending = false
-          return retry()
-        })
-        .then(
-          (result) => console.info('[terminal-heal] retried after chats', result),
-          (error: unknown) => console.warn('[terminal-heal] the retry after chats failed', error)
-        )
     }
   }
 }

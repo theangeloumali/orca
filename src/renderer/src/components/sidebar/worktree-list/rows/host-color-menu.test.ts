@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_REPO_BADGE_COLOR } from '../../../../../../shared/repository/appearance/repo-badge-color'
-import { AUTO_HOST_COLORS } from '../../../../../../shared/execution-host/host-appearance'
+import { DEFAULT_REPO_BADGE_COLOR } from '#shared/repository/appearance/repo-badge-color'
+import { AUTO_HOST_COLORS } from '#shared/execution-host/host-appearance'
 import { getHostColorMenuValue } from './host-color-menu'
 
 describe('host color menu', () => {

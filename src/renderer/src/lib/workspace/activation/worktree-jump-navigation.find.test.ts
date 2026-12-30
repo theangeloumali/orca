@@ -21,7 +21,7 @@ vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
 vi.mock('@/components/sidebar/worktree-list/listing/visible-worktrees', () => ({
   getVisibleWorktreeShortcutTargets: () => []
 }))
-vi.mock('@/components/sidebar/worktree-list/listing/worktree-filter-visibility', () => ({
+vi.mock('@/lib/workspace/sidebar-visibility/worktree-filter-visibility', () => ({
   worktreePassesSidebarFilters: (
     _id: string,
     _hostId: string | undefined,

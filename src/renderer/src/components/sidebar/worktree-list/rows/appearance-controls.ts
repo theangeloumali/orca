@@ -1,12 +1,10 @@
 import { toast } from 'sonner'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { translate } from '@/i18n/i18n'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
-import {
-  getRepoExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
+import { getRepoExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
 import {
   clearHostColor,
   HOST_COLOR_NONE,
@@ -14,13 +12,13 @@ import {
   resolveHostSectionTint,
   setHostColor,
   setHostSectionTint
-} from '../../../../../../shared/execution-host/host-appearance'
-import type { HostSectionTint } from '../../../../../../shared/execution-host/host-setting-overrides'
+} from '#shared/execution-host/host-appearance'
+import type { HostSectionTint } from '#shared/execution-host/host-setting-overrides'
 import {
   projectGroupColorUpdate,
   resolveProjectGroupRowTint,
   setProjectGroupTint
-} from '../../../../../../shared/project/groups/project-group-appearance'
+} from '#shared/project/groups/project-group-appearance'
 import { SIDEBAR_COLORS_SETTING_ID } from '../../../settings/appearance/appearance-sidebar-colors-search'
 import { getHostColorMenuValue, HOST_COLOR_AUTO } from './host-color-menu'
 
@@ -38,8 +36,11 @@ const parseTint = (value: string): HostSectionTint | undefined =>
 
 export function useHostAppearanceControls(hostId: ExecutionHostId): AppearanceControls {
   const updateSettings = appStoreActions.updateSettings
-  const storedColor = useAppStore((s) => s.settings?.hostSettingOverrides?.[hostId]?.color)
-  const tint = useAppStore((s) => resolveHostSectionTint(s.settings, hostId))
+  const storedColor = useAppStoreKey(
+    'settings',
+    (settings) => settings?.hostSettingOverrides?.[hostId]?.color
+  )
+  const tint = useAppStoreKey('settings', (settings) => resolveHostSectionTint(settings, hostId))
   const { selected, custom } = getHostColorMenuValue(storedColor)
 
   const selectColor = (value: string): void => {
@@ -98,8 +99,8 @@ export function useProjectGroupAppearanceControls(
   shown: ShownGroupColor
 ): AppearanceControls {
   const updateSettings = appStoreActions.updateSettings
-  const tint = useAppStore((s) =>
-    resolveProjectGroupRowTint(s.settings?.projectGroupTints, groupId, shown.ownerGroupId)
+  const tint = useAppStoreKey('settings', (settings) =>
+    resolveProjectGroupRowTint(settings?.projectGroupTints, groupId, shown.ownerGroupId)
   )
   const { selected, custom } = getHostColorMenuValue(shown.color ?? HOST_COLOR_NONE)
 

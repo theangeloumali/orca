@@ -6,8 +6,8 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import type { Repo } from '#shared/repository/repo-types'
 import { EMPTY_PROJECT_GROUPS } from '../viewport/viewport-props'
 import { splitSelectionByMachine } from '../rows/project-group-batch'
 import { GroupSelectedMenuItems } from '../rows/GroupSelectedMenuItems'
@@ -21,7 +21,7 @@ export function ProjectSelectionBar(): React.JSX.Element | null {
   const t = useTranslate()
   const actions = use(ProjectHeaderSelectionActionsContext)
   const { selectedRepos } = use(ProjectHeaderSelectionStateContext)
-  const projectGroups = useAppStore((s) => s.projectGroups ?? EMPTY_PROJECT_GROUPS)
+  const projectGroups = useAppStoreKey('projectGroups', (groups) => groups ?? EMPTY_PROJECT_GROUPS)
   // Clicking into the portaled menu counts as outside the list and clears the selection; act on the snapshot.
   const [menuRepos, setMenuRepos] = useState<readonly Repo[] | null>(null)
   const repos = menuRepos ?? selectedRepos

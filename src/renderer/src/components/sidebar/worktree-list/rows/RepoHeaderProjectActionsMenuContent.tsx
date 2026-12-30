@@ -5,7 +5,6 @@ import {
   Eye,
   FolderInput,
   FolderTree,
-  // `Shapes` is lucide-react's own export name; exempted in config/oxlint-anti-slop.json.
   Shapes,
   SlidersHorizontal,
   Trash2
@@ -28,7 +27,6 @@ import type {
   WorktreeVisibilityDefaults
 } from '../../../../../../shared/repository/repo-types'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import '../../../../../../shared/worktree/visibility/ownership'
 import {
   effectiveExternalWorktreeVisibility,
   isLegacyRepoForExternalWorktreeVisibility
@@ -66,6 +64,7 @@ function getWorktreeVisibilityMenuLabel(
 
 export function RepoHeaderProjectActionsMenuContent({
   repo,
+  iconRepo = repo,
   hostRepos,
   label,
   projectGroups,
@@ -76,6 +75,7 @@ export function RepoHeaderProjectActionsMenuContent({
   sideOffset = 6
 }: {
   repo: Repo
+  iconRepo?: Repo
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
   projectGroups: readonly ProjectGroup[]
@@ -99,12 +99,14 @@ export function RepoHeaderProjectActionsMenuContent({
       onClick={stopRepoHeaderMenuEvent}
       onKeyDown={stopRepoHeaderMenuEvent}
     >
-      <DropdownMenuItem onSelect={() => actions.onOpenRepoSettings(repo.id)}>
+      <DropdownMenuItem onSelect={() => actions.onOpenRepoSettings(repo)}>
         <SlidersHorizontal className="size-3.5" />
         {t('auto.components.sidebar.WorktreeList.2cdffbc728', 'Project Settings')}
       </DropdownMenuItem>
       <DropdownMenuItem
-        onSelect={() => actions.onOpenRepoSettings(repo.id, getRepositoryIconSectionId(repo.id))}
+        onSelect={() =>
+          actions.onOpenRepoSettings(iconRepo, getRepositoryIconSectionId(iconRepo.id))
+        }
       >
         <Shapes className="size-3.5" />
         {t('auto.components.sidebar.WorktreeList.e82d3589a1', 'Change Project Icon')}
@@ -139,7 +141,7 @@ export function RepoHeaderProjectActionsMenuContent({
             <FolderInput className="size-3.5" />
             {t('auto.components.sidebar.WorktreeList.4a08fb55f2', 'Move to group')}
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
+          <DropdownMenuSubContent scrollable>
             <ProjectGroupTargetsByDevice
               repo={repo}
               projectGroups={projectGroups}

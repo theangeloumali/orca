@@ -2,7 +2,7 @@ import { translate } from '@/i18n/i18n'
 import {
   GITEA_CONNECT_FAILURE_COPY as EN,
   type GiteaConnectFailureCode
-} from '../../../../../shared/gitea/gitea-credentials'
+} from '#shared/gitea/gitea-credentials'
 
 const COPY: Record<GiteaConnectFailureCode, () => string> = {
   invalidInput: () => translate('codeHost.giteaConnect.invalidInput', EN.invalidInput),

@@ -1,9 +1,10 @@
 import { TerminalPaneRecentImages } from './TerminalRecentImages'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { PaneTitleOverlayRect } from './pane-title-overlay-rects'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import { useRef, type CSSProperties, type RefObject } from 'react'
 import { PANE_DRAG_THRESHOLD_PX } from '@/lib/pane-manager/pane-layout/pane-drag-pointer'
+import { focusPanePreservingOverlays } from '@/lib/pane-manager/pane-focus/pane-overlay-focus'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
 import { useTranslate } from '@/i18n/use-translate'
@@ -127,9 +128,8 @@ export default function TerminalPaneHeaderOverlay({
 }: TerminalPaneHeaderOverlayProps): React.JSX.Element {
   const t = useTranslate()
   const titlePressRef = useRef<TitlePress | null>(null)
-  const recentImagesEnabled = useAppStore(
-    (state) => state.settings?.terminalDroppedImagesPreview !== false
-  )
+  const recentImagesEnabled =
+    useAppStoreKey('settings', (s) => s?.terminalDroppedImagesPreview) !== false
   const tabSources = usePaneHeaderTabSources(tabId, worktreeId)
 
   const renderPaneHeader = (
@@ -152,7 +152,7 @@ export default function TerminalPaneHeaderOverlay({
     if (!showHeader || !overlayRect) {
       return null
     }
-
+    const canDrag = paneCount > 1 || (hasPaneHeader && !isTabPinned)
     return (
       <TerminalPaneHeaderDropSurface
         destination={{ pane, tabId, worktreeId, cwd, managerRef, paneTransportsRef }}
@@ -195,13 +195,18 @@ export default function TerminalPaneHeaderOverlay({
               if (isImeCompositionKeyDown(event)) {
                 return
               }
-              if (event.key === 'Enter') {
-                onRenameSubmit()
-              } else if (event.key === 'Tab') {
+              if (event.key === 'Tab') {
                 // Commit Tab explicitly because headless/SSH focus may not blur; submitting closes the editor and makes later blur inert.
                 onRenameSubmit()
-              } else if (event.key === 'Escape') {
-                onRenameCancel()
+              } else if (event.key === 'Enter' || event.key === 'Escape') {
+                // Otherwise the Enter also reaches the terminal that takes the focus below.
+                event.preventDefault()
+                if (event.key === 'Enter') {
+                  onRenameSubmit()
+                } else {
+                  onRenameCancel()
+                }
+                focusPanePreservingOverlays(pane)
               }
             }}
             onBlur={onRenameBlur}
@@ -219,6 +224,7 @@ export default function TerminalPaneHeaderOverlay({
                   folderPath={cwd}
                   tabSources={tabSources}
                   notice={restoredNotice(sessionRestoredBannerPaneIds, pane.id)}
+                  onBeginPaneDrag={canDrag ? onBeginPaneDrag : undefined}
                   onStartRename={onStartRename}
                 />
               ) : title ? (
@@ -279,7 +285,7 @@ export default function TerminalPaneHeaderOverlay({
                   {title}
                 </button>
               ) : null}
-              {paneCount > 1 && !isChromeless && (
+              {canDrag && !isChromeless && (
                 <div
                   className="pane-title-drag-handle"
                   aria-hidden="true"
@@ -299,6 +305,7 @@ export default function TerminalPaneHeaderOverlay({
                 isActivePane={isActivePane}
                 title={title}
                 showSplitButton={showSplitButton}
+                splitSide={overlayRect.splitSide}
                 showCloseButton={showCloseButton}
                 closeLabel={closeLabel}
                 canShowTerminal={canShowTerminal}

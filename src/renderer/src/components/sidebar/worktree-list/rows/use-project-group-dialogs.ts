@@ -9,14 +9,13 @@ import {
   getRepoExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
+import { errorMessage } from '../../../../../../shared/errors/error-message'
 import { failProjectGroupCreate } from './project-group-create-failure'
 import { refreshFolderProjectGroup } from './project-group-folder-refresh'
 import { createGroupFromRepos } from './project-group-batch'
 import { runWithFinally } from '@/lib/run-with-finally'
 import { useProjectGroupDeleteDialog } from './use-project-group-delete-dialog'
 import { appStoreActions } from '@/store/actions'
-
-export type { ProjectGroupDeleteDialogState } from './use-project-group-delete-dialog'
 
 export type ProjectGroupNameDialogState =
   | { type: 'create-from-repo'; repo: Repo }
@@ -100,7 +99,7 @@ export function useProjectGroupDialogs(args: {
                 'auto.components.sidebar.WorktreeList.projectGroupRefreshScanFailed',
                 'Could not scan this project group'
               ),
-              { description: error instanceof Error ? error.message : String(error) }
+              { description: errorMessage(error) }
             )
           }
         },

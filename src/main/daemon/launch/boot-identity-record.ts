@@ -7,7 +7,7 @@ import {
   isSameBoot,
   parseBootIdentity,
   type BootIdentity
-} from '../../../shared/terminal/pty/admission/automatic-work-run-marker'
+} from '#shared/terminal/pty/admission/automatic-work-run-marker'
 
 const BOOT_IDENTITY_FILE_NAME = 'boot-identity.json'
 const PRIVATE_FILE_MODE = 0o600

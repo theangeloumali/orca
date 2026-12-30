@@ -16,6 +16,6 @@ describe('agent status hooks setting copy', () => {
   })
 
   it('keeps the prod description', async () => {
-    expect(await loadDescription()).toMatch(/^Shows working, waiting, and done states in Orca\./)
+    expect(await loadDescription()).toMatch(/^Show when agents are working, waiting or done\./)
   })
 })

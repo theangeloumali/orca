@@ -1,44 +1,52 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from 'vitest'
-import type React from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { createElement } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { anchorToDocumentClock } from './shared-animation-clock'
+
+const NAME = 'agent-icon-spin'
+
+function renderIcons(count: number): HTMLElement[] {
+  render(
+    createElement(
+      'div',
+      null,
+      Array.from({ length: count }, (_, index) =>
+        createElement('span', {
+          key: index,
+          'data-testid': 'icon',
+          onAnimationStart: (event) => anchorToDocumentClock(event, NAME)
+        })
+      )
+    )
+  )
+  return screen.getAllByTestId('icon')
+}
 
 // The fork's state icons anchor every keyframe name they run, so this must stay exported.
 describe('anchorToDocumentClock', () => {
+  afterEach(cleanup)
+
   it('pins a matching animation to the shared clock', () => {
-    const el = document.createElement('span')
-    const animation = { animationName: 'agent-icon-spin', startTime: 5 }
-    Object.defineProperty(el, 'getAnimations', { value: () => [animation] })
-    anchorToDocumentClock(
-      {
-        animationName: 'agent-icon-spin',
-        target: el
-      } as unknown as React.AnimationEvent<HTMLElement>,
-      'agent-icon-spin'
-    )
+    const [icon] = renderIcons(1)
+    const animation = { animationName: NAME, startTime: 5 }
+    Object.defineProperty(icon, 'getAnimations', { value: () => [animation] })
+    fireEvent.animationStart(icon!, { animationName: NAME })
     expect(animation.startTime).toBe(0)
   })
 
   it('batches document.getAnimations into one pass per frame', async () => {
-    const first = document.createElement('span')
-    const second = document.createElement('span')
-    document.body.append(first, second)
+    const icons = renderIcons(2)
     const running = (startTime: number) => ({
-      animationName: 'agent-icon-spin',
+      animationName: NAME,
       playState: 'running',
       startTime
     })
     const animations = [running(5), running(7)]
     const getAnimations = vi.fn(() => animations)
     Object.defineProperty(document, 'getAnimations', { value: getAnimations, configurable: true })
-    for (const el of [first, second]) {
-      anchorToDocumentClock(
-        {
-          animationName: 'agent-icon-spin',
-          target: el
-        } as unknown as React.AnimationEvent<HTMLElement>,
-        'agent-icon-spin'
-      )
+    for (const icon of icons) {
+      fireEvent.animationStart(icon, { animationName: NAME })
     }
     await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
     await Promise.resolve()
@@ -48,13 +56,10 @@ describe('anchorToDocumentClock', () => {
   })
 
   it('ignores another animation name', () => {
-    const el = document.createElement('span')
+    const [icon] = renderIcons(1)
     const animation = { animationName: 'other', startTime: 5 }
-    Object.defineProperty(el, 'getAnimations', { value: () => [animation] })
-    anchorToDocumentClock(
-      { animationName: 'other', target: el } as unknown as React.AnimationEvent<HTMLElement>,
-      'agent-icon-spin'
-    )
+    Object.defineProperty(icon, 'getAnimations', { value: () => [animation] })
+    fireEvent.animationStart(icon!, { animationName: 'other' })
     expect(animation.startTime).toBe(5)
   })
 })

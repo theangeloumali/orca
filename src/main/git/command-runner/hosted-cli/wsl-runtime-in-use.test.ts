@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { LocalWindowsRuntimePreference } from '../../../../shared/execution-host/project-runtime-preference'
-import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { AskRepo } from '../../../../shared/wsl-move/wsl-drive-runtime-ask'
+import type { LocalWindowsRuntimePreference } from '#shared/execution-host/project-runtime-preference'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
+import type { AskRepo } from '#shared/wsl-move/wsl-drive-runtime-ask'
 import { isAnyWslRuntimeInUse } from './wsl-runtime-in-use'
 
 type ProbeSettings = Pick<

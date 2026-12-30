@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TerminalMcpLaunch } from './terminal-mcp-delivery'
 
 const paths = vi.hoisted(() => ({ userData: '', piAgentDir: '' }))
-vi.mock('../../../shared/app-lifecycle/app-environment', () => ({
+vi.mock('#shared/app-lifecycle/app-environment', () => ({
   getAppEnvironment: () => ({ getPath: () => paths.userData, isPackaged: () => false })
 }))
 // Stands in for a Pi new enough for registerMcpServer.

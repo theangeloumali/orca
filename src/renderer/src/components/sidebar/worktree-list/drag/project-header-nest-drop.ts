@@ -1,10 +1,10 @@
-import { getLogicalRepoOrderRankById } from '../../../../../../shared/sidebar-list/sections/project-section-order'
-import { getEffectiveProjectGroupManualRank } from '../../../../../../shared/project/groups/project-groups'
+import { getLogicalRepoOrderRankById } from '#shared/sidebar-list/sections/project-section-order'
+import { getEffectiveProjectGroupManualRank } from '#shared/project/groups/project-groups'
 import {
   canonicalExecutionHostId,
   getRepoExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { sharesProjectGroupCatalog } from '../../../../../../shared/project/groups/project-group-device-targets'
+} from '#shared/execution-host/execution-host'
+import { sharesProjectGroupCatalog } from '#shared/sidebar-list/project-groups/project-group-device-targets'
 import { isSameRepoRow } from '@/store/repos/repo-host-identity'
 import { findHeaderInNestBand, type ProjectGroupNestTarget } from './project-group-header-nest-drop'
 import type { ProjectGroupHeaderDragRect } from './project-group-header-drop'
@@ -13,7 +13,7 @@ import {
   getProjectGroupOrderForSidebarDrop
 } from './project-header-drop'
 import type { ProjectHeaderDragSession, RepoDrop } from './project-header-drag-contract'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { Repo } from '#shared/repository/repo-types'
 
 export type NestableProject = Pick<
   Repo,

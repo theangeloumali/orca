@@ -6,7 +6,7 @@ import {
   runRebootResumeSweep,
   type RebootResumeSweepDeps
 } from './reboot-resume-sweep'
-import type { AgentResumeWindow } from '../../agent-resume/agent-resume-window'
+import type { AgentResumeWindow } from '../../../daemon/resume-window/agent-resume-window'
 import type { RebootResumePane } from './slept-workspace-wake'
 
 function pane(tabId: string, heldByMain: boolean): RebootResumePane {
@@ -173,7 +173,7 @@ describe('runRebootResumeSweep', () => {
       deps
     )
     await vi.waitFor(() => expect(started).toBe(REBOOT_RESUME_START_CONCURRENCY))
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await new Promise((resolve) => setTimeout(resolve, 0))
     expect(started).toBe(3)
     gates[0]?.release()
     await vi.waitFor(() => expect(started).toBe(4))

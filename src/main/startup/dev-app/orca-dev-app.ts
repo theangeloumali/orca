@@ -1,4 +1,4 @@
-import { IS_ORCA_DEV_APP } from '../../../shared/fork/orca-dev-app-flag'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 
 export { IS_ORCA_DEV_APP }
 export {
@@ -6,7 +6,7 @@ export {
   ORCA_DEV_LAUNCH_MARKER_FILE,
   getOrcaDevAppUserDataPath,
   getOrcaProdUserDataPath
-} from './orca-dev-app-paths'
+} from '#shared/fork/orca-dev-app-paths'
 
 export const ORCA_DEV_APP_NAME = 'Orca Dev'
 export const ORCA_DEV_APP_USER_MODEL_ID = 'com.theangeloumali.orca.dev'

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { hexToRgb, type Rgba } from '../../../shared/color/rgba-contrast'
+import { hexToRgb, type Rgba } from '#shared/color/rgba-contrast'
 
 export type Tokens = ReadonlyMap<string, string>
 

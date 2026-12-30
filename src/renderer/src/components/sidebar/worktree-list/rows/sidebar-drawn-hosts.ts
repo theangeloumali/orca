@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { ExecutionHostRegistryEntry } from '../../../../../../shared/execution-host/execution-host-registry-entry'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { ExecutionHostRegistryEntry } from '#shared/execution-host/execution-host-registry-entry'
 
 export type SidebarDrawnHosts = {
   hosts: readonly Pick<ExecutionHostRegistryEntry, 'id' | 'label' | 'isDefaultLocalLabel'>[]

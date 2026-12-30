@@ -70,6 +70,14 @@ export function runtimeTargetForProjectGroupOwner(
   return owner ? ipcOrRuntimeTargetForHostId(hostId ?? getRepoExecutionHostId(owner)) : null
 }
 
+function groupBelongsToCatalog(
+  group: ProjectGroupOwnerRecord,
+  catalogHostId: ExecutionHostId
+): boolean {
+  const groupCatalog = ipcOrRuntimeTargetForHostId(getRepoExecutionHostId(group))
+  return groupCatalog !== null && getRuntimeTargetHostId(groupCatalog) === catalogHostId
+}
+
 /** Refuse known groups absent from the target catalog; host would silently clear unknown membership. */
 export function isProjectGroupJoinableFromCatalog(
   projectGroups: readonly ProjectGroupOwnerRecord[],
@@ -78,11 +86,5 @@ export function isProjectGroupJoinableFromCatalog(
 ): boolean {
   const catalogHostId = getRuntimeTargetHostId(catalog)
   const copies = projectGroups.filter((group) => group.id === groupId)
-  return (
-    copies.length === 0 ||
-    copies.some((group) => {
-      const groupCatalog = ipcOrRuntimeTargetForHostId(getRepoExecutionHostId(group))
-      return groupCatalog !== null && getRuntimeTargetHostId(groupCatalog) === catalogHostId
-    })
-  )
+  return copies.length === 0 || copies.some((group) => groupBelongsToCatalog(group, catalogHostId))
 }

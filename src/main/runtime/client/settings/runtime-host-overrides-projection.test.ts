@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { projectRuntimeHostOverrides } from './runtime-host-overrides-projection'
 
 describe('projectRuntimeHostOverrides', () => {
-  it('shares labels, colors and tints but keeps worktree roots private', () => {
+  it('shares labels, colors and tints but keeps the echo preference private', () => {
     expect(
       projectRuntimeHostOverrides({
         'ssh:m1': {
           displayLabel: ' M1 Max ',
           color: '#3b82f6',
           sectionTint: 'strong',
-          defaultWorktreeLocation: '/Users/me/wt'
+          terminalRemotePredictiveEcho: 'always'
         }
       })
     ).toEqual({ 'ssh:m1': { displayLabel: 'M1 Max', color: '#3b82f6', sectionTint: 'strong' } })
@@ -19,7 +19,7 @@ describe('projectRuntimeHostOverrides', () => {
     expect(
       projectRuntimeHostOverrides({
         local: { color: 'none' },
-        'ssh:nas': { defaultWorktreeLocation: '/srv' }
+        'ssh:nas': { terminalRemotePredictiveEcho: 'off' }
       })
     ).toEqual({ local: { color: 'none' } })
   })

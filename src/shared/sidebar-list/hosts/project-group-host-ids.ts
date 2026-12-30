@@ -9,9 +9,11 @@ import type { Repo } from '../../repository/repo-types'
 
 const NO_HOST_IDS: readonly ExecutionHostId[] = []
 
+type GroupedRepo = Pick<Repo, 'projectGroupId' | 'hiddenAt' | 'connectionId' | 'executionHostId'>
+
 /** A group's projects' hosts, nested groups' included; built in one pass on first call. */
 export function createProjectGroupHostLookup(
-  repos: readonly Repo[],
+  repos: readonly GroupedRepo[],
   projectGroups: readonly ProjectGroup[],
   defaultHostId: ExecutionHostId
 ): (groupId: string) => readonly ExecutionHostId[] {

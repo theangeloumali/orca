@@ -6,13 +6,13 @@ import {
   type ProjectGroupColorCopy,
   type ProjectGroupTint,
   type ProjectGroupTints
-} from '../../../../../../shared/project/groups/project-group-appearance'
+} from '#shared/project/groups/project-group-appearance'
 import {
   SIDEBAR_CONTRAST_THEMES,
   hostTintPercents,
   type HostTintPercents,
   type SidebarContrastPalette
-} from '../../../../../../shared/execution-host/host-tint-contrast'
+} from '#shared/execution-host/host-tint-contrast'
 
 export type GroupRowAppearance = {
   groupId: string

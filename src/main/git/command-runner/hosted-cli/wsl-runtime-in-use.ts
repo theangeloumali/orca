@@ -1,17 +1,17 @@
-import { resolveLocalAccountRuntimeTarget } from '../../../../shared/agent-accounts/local-account-runtime'
-import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
+import { resolveLocalAccountRuntimeTarget } from '#shared/agent-accounts/local-account-runtime'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
-} from '../../../../shared/execution-host/execution-host'
-import { normalizeGlobalWindowsRuntimeDefault } from '../../../../shared/execution-host/project-runtime-preference'
-import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import { splitWorktreeId } from '../../../../shared/worktree/id'
-import type { AskProject, AskRepo } from '../../../../shared/wsl-move/wsl-drive-runtime-ask'
+} from '#shared/execution-host/execution-host'
+import { normalizeGlobalWindowsRuntimeDefault } from '#shared/execution-host/project-runtime-preference'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import { splitWorktreeId } from '#shared/worktree/id'
+import type { AskProject, AskRepo } from '#shared/wsl-move/wsl-drive-runtime-ask'
 import {
   localWorkspacePaths,
   projectRunsInWsl
-} from '../../../../shared/wsl-move/wsl-drive-runtime-global-switch'
+} from '#shared/wsl-move/wsl-drive-runtime-global-switch'
 
 type WslRuntimeInUseStore = {
   getProjects: () => readonly AskProject[]

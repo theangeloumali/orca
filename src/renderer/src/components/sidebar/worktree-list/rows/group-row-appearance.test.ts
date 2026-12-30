@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hostTintPercents } from '../../../../../../shared/execution-host/host-tint-contrast'
+import { hostTintPercents } from '#shared/execution-host/host-tint-contrast'
 import { buildGroupRowAppearance, getShownColor, groupColorStyle } from './group-row-appearance'
 
 const RED = { id: 'red', parentGroupId: null, color: '#ef4444', updatedAt: 0 }

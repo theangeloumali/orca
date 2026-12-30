@@ -3,7 +3,9 @@ import { createReadStream } from 'node:fs'
 import { mkdir, open, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
-import type { UpdateStatus } from '../../../shared/updater/update-status-types'
+import { errorMessage } from '#shared/errors/error-message'
+import type { UpdateStatus } from '#shared/updater/update-status-types'
+import type { UpdateInstallTrigger } from '../lifecycle/updater-state'
 import {
   FORK_RELEASE_CHECKSUMS_ASSET,
   isGitHubRelease,
@@ -42,7 +44,8 @@ export type ForkUpdaterDeps = {
   /** Resolves once the detached process has started. */
   spawnDetached: (command: string, args: string[]) => Promise<void>
   /** Orca's own pre-update cleanup (saves agent sign-ins, flushes the store). */
-  beforeQuit: () => Promise<void>
+  beforeQuit: (trigger: UpdateInstallTrigger) => Promise<void>
+  onInstallStopped: () => void
   /** Runs `listener` as the process exits, after every quit step; returns an unsubscribe. */
   onAppExit: (listener: () => void) => () => void
   quit: () => void
@@ -121,9 +124,12 @@ export class ForkUpdater {
   }
 
   /** Quits Orca and hands the verified build to a step that outlives it; false when nothing started. */
-  async install(): Promise<boolean> {
+  async install(trigger: UpdateInstallTrigger = 'manual'): Promise<boolean> {
+    if (this.installing) {
+      return true
+    }
     const prepared = this.prepared
-    if (!prepared || this.installing || this.busy) {
+    if (!prepared || this.busy) {
       return false
     }
     this.installing = true
@@ -134,7 +140,7 @@ export class ForkUpdater {
         throw new Error('The downloaded update changed on disk; check for updates again')
       }
       if (this.deps.platform === 'win32') {
-        await this.deps.beforeQuit()
+        await this.deps.beforeQuit(trigger)
         const args = ['--updated', '/S', '--force-run']
         const installDirectory = this.deps.windowsInstallDirectory()
         if (installDirectory) {
@@ -171,13 +177,14 @@ export class ForkUpdater {
         }),
         { mode: 0o700 }
       )
-      await this.deps.beforeQuit()
+      await this.deps.beforeQuit(trigger)
       // The swap waits for Orca's process to exit, so it can start before quitting.
       await this.deps.spawnDetached('/bin/sh', [scriptPath])
       this.quitOrResume(() => {})
       return true
     } catch (error) {
       this.installing = false
+      this.deps.onInstallStopped()
       this.publishError(error, true)
       return false
     }
@@ -201,6 +208,7 @@ export class ForkUpdater {
     setTimeout(() => {
       unsubscribe()
       this.installing = false
+      this.deps.onInstallStopped()
       if (this.prepared) {
         this.deps.publish({ state: 'downloaded', version: this.prepared.version })
       }
@@ -309,7 +317,7 @@ export class ForkUpdater {
   private publishError(error: unknown, userInitiated: boolean): void {
     this.deps.publish({
       state: 'error',
-      message: error instanceof Error ? error.message : String(error),
+      message: errorMessage(error),
       userInitiated,
       retryable: true
     })

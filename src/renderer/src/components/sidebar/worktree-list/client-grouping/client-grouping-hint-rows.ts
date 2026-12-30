@@ -1,13 +1,13 @@
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
+} from '#shared/execution-host/execution-host'
+import { PINNED_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
 import type {
   ClientGroupingHintRow,
   HostSectionRow
-} from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-export { getClientGroupingHintRows } from '../../../../../../shared/project/groups/client-grouping-hints'
+} from '#shared/sidebar-list/hosts/host-section-rows'
+export { getClientGroupingHintRows } from '#shared/sidebar-list/project-groups/client-grouping-hints'
 
 /** The first row below the Pinned section, or 0 when nothing is pinned. */
 function getBelowPinnedIndex(rows: readonly HostSectionRow[]): number {

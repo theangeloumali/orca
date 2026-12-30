@@ -3,8 +3,8 @@ import { readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
 import { expect } from './orca-app'
-import { isRecord } from '../../../src/shared/agent-status/child-work/agent-status-child-work-value-guards'
-import { readPersistedProfileState } from './persisted-profile-state'
+import { isPlainRecord } from '../../../src/shared/validation/plain-record'
+import { readPersistedProfileState } from '../../e2e/desktop/electron-fixtures/persisted-profile-state'
 import {
   execInTerminal,
   splitActiveTerminalPane,
@@ -16,12 +16,16 @@ import {
   switchToWorktree,
   waitForActiveWorktree,
   waitForSessionReady
-} from './store'
+} from '../../e2e/desktop/renderer-probes/store'
 import { attachRepoAndOpenTerminal } from './orca-restart'
-import { createHostRendererTerminalTab } from './host-created-terminal-retention-oracle'
+import {
+  createWorktree,
+  openTerminalTab
+} from '../../e2e/agents/session-fixtures/reboot-agent-panes'
 import { PROTOCOL_VERSION } from '../../../src/main/daemon/protocol/daemon-protocol-version'
 import {
   readStubEvents,
+  withoutLauncherFlags,
   type StubEvent
 } from '../../e2e/agents/session-fixtures/logging-stub-claude'
 
@@ -110,7 +114,8 @@ export type PersistedRecord = {
   providerSession?: { id?: unknown }
 }
 
-export const recordOf = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {})
+export const recordOf = (value: unknown): Record<string, unknown> =>
+  isPlainRecord(value) ? value : {}
 
 export function persistedWorkspaceSession(userDataDir: string): Record<string, unknown> {
   return recordOf(readPersistedProfileState(userDataDir).workspaceSession)
@@ -141,17 +146,6 @@ export async function paneDiagnostics(page: Page, paneKeys: string[]) {
       }
     })
   }, paneKeys)
-}
-
-export async function createWorktree(page: Page, name: string): Promise<string> {
-  return page.evaluate(async (worktreeName) => {
-    const state = window.__store!.getState()
-    const repoId = state.allWorktrees()[0]?.repoId
-    if (!repoId) {
-      throw new Error('seed repo was not loaded')
-    }
-    return (await state.createWorktree(repoId, worktreeName, undefined, 'skip')).worktree.id
-  }, name)
 }
 
 export async function readWorktreePath(page: Page, worktreeId: string): Promise<string> {
@@ -203,7 +197,7 @@ export type ScenarioSeed = Omit<Scenario, 'pane'> & { split: Omit<AgentPane, 'se
 export function startsOf(events: StubEvent[], pane: AgentPane): { argv: string[]; cwd: string }[] {
   return events.flatMap((event) =>
     event.kind === 'start' && event.paneKey === pane.paneKey
-      ? [{ argv: event.argv.slice(-2), cwd: event.cwd }]
+      ? [{ argv: withoutLauncherFlags(event.argv), cwd: event.cwd }]
       : []
   )
 }
@@ -244,11 +238,11 @@ export async function arrangeFourAgents(
   const stamp = Date.now()
   const [splitA, splitB] = await readPaneKeys(page, tabId)
   // C: a second tab of this workspace, left hidden behind the first.
-  const tabC = await createHostRendererTerminalTab(page, worktreeId)
+  const tabC = await openTerminalTab(page, worktreeId)
   const splitC = await readSinglePane(page, tabC)
   // D: another workspace, not the one shown at relaunch.
   const worktreeD = await createWorktree(page, `reboot-bg-${stamp}`)
-  const tabD = await createHostRendererTerminalTab(page, worktreeD)
+  const tabD = await openTerminalTab(page, worktreeD)
   const splitD = await readSinglePane(page, tabD)
   const worktreeDPath = await readWorktreePath(page, worktreeD)
 

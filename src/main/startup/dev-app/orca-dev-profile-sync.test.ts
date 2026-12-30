@@ -11,12 +11,12 @@ import {
 import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
-import type * as SeededProfileStateDomains from '../../../shared/orca-profiles/seeded-profile-state-domains'
+import type * as SeededProfileStateDomains from '#shared/orca-profiles/seeded-profile-state-domains'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openProfileStateDatabase } from '../../persistence/profile-state/database/profile-state-database'
 import { importProfileStateJson } from '../../persistence/profile-state/documents/profile-state-documents'
 import { readProfileStateDomains } from '../../persistence/profile-state/documents/profile-state-domain-reader'
-import { getOrcaProfileStateDatabaseFile } from '../../../shared/orca-profiles/profile-state-storage-paths'
+import { getOrcaProfileStateDatabaseFile } from '#shared/orca-profiles/profile-state-storage-paths'
 import { syncOrcaDevProfilesFromProd } from './orca-dev-profile-sync'
 
 const midSync = vi.hoisted(() => {
@@ -25,7 +25,7 @@ const midSync = vi.hoisted(() => {
 })
 
 // Runs between the prod DB read and the index publish, like a prod write landing mid-sync.
-vi.mock('../../../shared/orca-profiles/seeded-profile-state-domains', async (importOriginal) => {
+vi.mock('#shared/orca-profiles/seeded-profile-state-domains', async (importOriginal) => {
   const actual = await importOriginal<typeof SeededProfileStateDomains>()
   return {
     ...actual,

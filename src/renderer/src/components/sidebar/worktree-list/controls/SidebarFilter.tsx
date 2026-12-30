@@ -13,8 +13,10 @@ import {
   SquareTerminal
 } from 'lucide-react'
 import { canHidePoppedOut } from '@/lib/workspace/ownership/window-ownership-client'
-import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Button } from '@/components/ui/button'
+import { Collapse } from '@/components/ui/collapse'
 import {
   Command,
   CommandEmpty,
@@ -43,8 +45,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { withoutHiddenRepos } from '../../../../../../shared/project/catalog/hidden-projects'
 
-const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set()
+
+const isPlainKey = (event: React.KeyboardEvent, key: string): boolean =>
+  event.key === key && !(event.shiftKey || event.ctrlKey || event.altKey || event.metaKey)
+
+const lastSwitchIn = (menu: Element | null): HTMLElement | undefined =>
+  Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]') ?? []).at(-1)
 
 type SidebarFilterProps = {
   preserveWorkspaceBoardOpen?: boolean
@@ -65,19 +72,18 @@ const SidebarFilter = React.memo(function SidebarFilter({
     'auto.components.sidebar.SidebarFilter.489d1c8c9f',
     'Search projects...'
   )
-  const showSleepingWorkspaces = useAppStore((s) => s.showSleepingWorkspaces)
+  const showSleepingWorkspaces = useAppStoreKey('showSleepingWorkspaces')
   // Expose user bindings here so the filter menu also teaches the sleeping-workspace shortcut.
   const sleepingShortcut = useShortcutLabel('sidebar.sleepingWorkspaces.toggle')
-  const hideDefaultBranchWorkspace = useAppStore((s) => s.hideDefaultBranchWorkspace)
-  const hideAutomationGeneratedWorkspaces = useAppStore((s) => s.hideAutomationGeneratedWorkspaces)
-  const hideCliCreatedWorkspaces = useAppStore((s) => s.hideCliCreatedWorkspaces)
-  const hideDetachedHeadWorkspaces = useAppStore((s) => s.hideDetachedHeadWorkspaces)
-  const hidePoppedOutWorkspaces = useAppStore((s) => s.hidePoppedOutWorkspaces)
-  const alwaysShowDefaultBranchWorkspace = useAppStore((s) => s.alwaysShowDefaultBranchWorkspace)
-  const showOnlyRunningTerminals = useAppStore((s) => s.showOnlyRunningTerminals)
-
-  const filterRepoIds = useAppStore((s) => s.filterRepoIds)
-  const allRepos = useAppStore((s) => s.repos)
+  const hideDefaultBranchWorkspace = useAppStoreKey('hideDefaultBranchWorkspace')
+  const hideAutomationGeneratedWorkspaces = useAppStoreKey('hideAutomationGeneratedWorkspaces')
+  const hideCliCreatedWorkspaces = useAppStoreKey('hideCliCreatedWorkspaces')
+  const hideDetachedHeadWorkspaces = useAppStoreKey('hideDetachedHeadWorkspaces')
+  const hidePoppedOutWorkspaces = useAppStoreKey('hidePoppedOutWorkspaces')
+  const alwaysShowDefaultBranchWorkspace = useAppStoreKey('alwaysShowDefaultBranchWorkspace')
+  const filterRepoIds = useAppStoreKey('filterRepoIds')
+  const allRepos = useAppStoreKey('repos')
+  const showOnlyRunningTerminals = useAppStoreKey('showOnlyRunningTerminals')
   const repos = useMemo(() => withoutHiddenRepos(allRepos), [allRepos])
   const {
     setHideDefaultBranchWorkspace,
@@ -89,7 +95,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
     setShowOnlyRunningTerminals,
     setFilterRepoIds,
     addRepo
-  } = getAppStoreState()
+  } = appStoreActions
   const showHidePoppedOut = canHidePoppedOut()
 
   const [open, setOpen] = useState(false)
@@ -185,6 +191,14 @@ const SidebarFilter = React.memo(function SidebarFilter({
         align="start"
         sideOffset={8}
         className="w-72"
+        onKeyDown={(event) => {
+          if (
+            isPlainKey(event, 'ArrowDown') &&
+            event.target === lastSwitchIn(event.currentTarget)
+          ) {
+            event.currentTarget.querySelector('input')?.focus()
+          }
+        }}
         data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
       >
         <FilterToggleRow
@@ -205,7 +219,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
           shortcutLabel={isUnassignedShortcutLabel(sleepingShortcut) ? undefined : sleepingShortcut}
         />
         {/* Show the exemption only while its parent sleeping-workspace filter can use it. */}
-        {!showSleepingWorkspaces && (
+        <Collapse open={!showSleepingWorkspaces}>
           <FilterToggleRow
             indented
             icon={<GitBranch className="size-3.5" />}
@@ -220,7 +234,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
             checked={alwaysShowDefaultBranchWorkspace}
             onChange={setAlwaysShowDefaultBranchWorkspace}
           />
-        )}
+        </Collapse>
         <FilterToggleRow
           icon={<GitBranch className="size-3.5" />}
           label={t('auto.components.sidebar.SidebarFilter.e5cb32a898', 'Hide default branch')}
@@ -307,7 +321,14 @@ const SidebarFilter = React.memo(function SidebarFilter({
                   setCommandValueOverride(null)
                   setQuery(nextQuery)
                 }}
-                onKeyDown={(event) => event.stopPropagation()}
+                onKeyDown={(event) => {
+                  event.stopPropagation()
+                  // The only keyboard way to the switches above; elsewhere in the text Arrow Up moves the caret.
+                  if (isPlainKey(event, 'ArrowUp') && event.currentTarget.selectionEnd === 0) {
+                    event.preventDefault()
+                    lastSwitchIn(event.currentTarget.closest('[role="menu"]'))?.focus()
+                  }
+                }}
                 className="h-8 py-2 text-xs"
                 wrapperClassName="mx-1 rounded-[7px] border border-border/70 px-2"
                 iconClassName="h-3.5 w-3.5"

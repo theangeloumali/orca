@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/class-names'
+import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { useTranslate } from '@/i18n/use-translate'
 import { getFolderWorkspacePathStatusDescription } from '@/lib/workspace/paths/folder-workspace-path-status'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
@@ -53,10 +54,10 @@ export function ProjectGroupHeaderMenu({
 }: {
   groupId: string
   /** The color this header shows, from the row-appearance map. */
-  shownColor: ShownGroupColor
+  shownColor?: ShownGroupColor
   /** The list's displayed fold, so collapse-all follows the filter session. */
-  collapsedGroups: ReadonlySet<string>
-  onToggleSubtree: (groupId: string) => boolean
+  collapsedGroups?: ReadonlySet<string>
+  onToggleSubtree?: (groupId: string) => boolean
   /** Owner host of the group row, so rename/delete route to the host that holds it. */
   hostId?: ExecutionHostId
   label: string
@@ -73,12 +74,14 @@ export function ProjectGroupHeaderMenu({
   const hasOpened = useLatchedOpen(open)
   return (
     <>
-      <ProjectGroupCollapseAllButton
-        groupId={groupId}
-        label={label}
-        collapsedGroups={collapsedGroups}
-        onToggleSubtree={onToggleSubtree}
-      />
+      {collapsedGroups && onToggleSubtree ? (
+        <ProjectGroupCollapseAllButton
+          groupId={groupId}
+          label={label}
+          collapsedGroups={collapsedGroups}
+          onToggleSubtree={onToggleSubtree}
+        />
+      ) : null}
       <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button
@@ -258,6 +261,7 @@ export function ProjectGroupCreateWorkspaceButton({
               'cursor-not-allowed text-muted-foreground/60 hover:bg-transparent hover:text-muted-foreground/60'
           )}
           aria-label={createLabel}
+          {...keepPaneFocusPressProps}
           aria-disabled={disabled}
           onKeyDown={stopRepoHeaderKeyboardToggle}
           onPointerDown={handleRepoHeaderActionPointerDown}

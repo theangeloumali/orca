@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { ClientGroupingHintRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { ClientGroupingHintRow } from '#shared/sidebar-list/hosts/host-section-rows'
 import { ClientGroupingHint } from './ClientGroupingHint'
 
 function hintRow(

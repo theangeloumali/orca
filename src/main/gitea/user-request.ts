@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
-import { mainSessionFetch } from '../network/main-session-fetch'
 import { apiUrl } from './api-request'
 import { giteaAuthHeadersForBaseUrl } from './auth-config'
+import { fetchSendingGiteaToken } from './token-fetch'
 
 type GiteaUserFailure = { ok: false; reason: 'rejected' | 'unreachable' | 'notGiteaServer' }
 
@@ -39,13 +39,17 @@ function getWithToken(
   token: string,
   signal: AbortSignal
 ): Promise<Response> {
-  return mainSessionFetch(apiUrl(apiBaseUrl, path), {
-    headers: {
-      Accept: 'application/json',
-      ...giteaAuthHeadersForBaseUrl(apiBaseUrl, { apiBaseUrl, token })
+  return fetchSendingGiteaToken(
+    apiUrl(apiBaseUrl, path),
+    {
+      headers: {
+        Accept: 'application/json',
+        ...giteaAuthHeadersForBaseUrl(apiBaseUrl, { apiBaseUrl, token })
+      },
+      signal
     },
-    signal
-  })
+    apiBaseUrl
+  )
 }
 
 // Proves the token without /user: Forgejo instances that require sign-in refuse /version anonymously.

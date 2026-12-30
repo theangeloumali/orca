@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
+import type { AgentHookInstallStatus } from '#shared/agent-hook-listener/configuration/agent-hook-types'
 
 const writers = vi.hoisted(() => {
   const status = (managedHooksPresent: boolean): AgentHookInstallStatus => ({
@@ -17,7 +17,8 @@ const writers = vi.hoisted(() => {
 })
 
 vi.mock('./managed-agent-hook-registry', () => ({
-  MANAGED_AGENT_HOOK_INSTALLERS: [['claude', writers.install]],
+  selectedInstallers: () => [['claude', writers.install]],
+  runInstaller: () => writers.install(),
   MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS: [['claude', writers.refresh]],
   MANAGED_AGENT_HOOK_REMOVERS: [['claude', writers.remove]],
   MANAGED_AGENT_HOOK_ASYNC_REMOVERS: [['claude', writers.remove]],

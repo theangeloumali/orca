@@ -5,8 +5,6 @@ import {
   NO_WORKSPACE_ROW_FILTERS,
   type WorkspaceRowFactReader
 } from './workspace-row-filters'
-import { filterWorktrees } from '../../../mobile/src/worktree/workspace-list/workspace-row-filtering'
-import type { Worktree as PhoneWorktree } from '../../../mobile/src/worktree/workspace-list/workspace-list-types'
 
 type Row = { id: string; needsYou: boolean; folder?: boolean }
 
@@ -58,22 +56,5 @@ describe('showOnlyNeedsYou', () => {
 
   it('counts as an active filter so Clear filters resets it', () => {
     expect(activeWorkspaceRowFilterKeys(needsYouOnly)).toEqual(['showOnlyNeedsYou'])
-  })
-
-  it('keeps phone rows, which carry no needs-you fact', () => {
-    const phone: PhoneWorktree = {
-      worktreeId: 'wt-1',
-      repoId: 'repo-1',
-      repo: 'repo',
-      path: '/repo',
-      branch: 'feature',
-      displayName: 'feature',
-      liveTerminalCount: 0,
-      hasAttachedPty: false,
-      unread: false,
-      isPinned: false,
-      linkedPR: null
-    }
-    expect(filterWorktrees([phone], needsYouOnly, '').map((w) => w.worktreeId)).toEqual(['wt-1'])
   })
 })

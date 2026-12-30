@@ -3,8 +3,8 @@ import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
 } from '../../worker-threads/worker-thread-entry-path'
-import { isRecord } from '../../persistence/profile-state/documents/profile-state-document-validation'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { isPlainRecord } from '#shared/validation/plain-record'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { getOrcaProdUserDataPath } from './orca-dev-app'
 import type { OrcaDevProfileSyncPaths, OrcaDevProfileSyncReport } from './orca-dev-profile-sync'
 
@@ -48,15 +48,15 @@ export function runOrcaDevProfileSync(
 }
 
 function parseWorkerResponse(response: unknown): OrcaDevProfileSyncResult {
-  if (!isRecord(response) || response.ok !== true || !isSyncReport(response.report)) {
-    const error = isRecord(response) ? String(response.error) : 'Invalid worker response'
+  if (!isPlainRecord(response) || response.ok !== true || !isSyncReport(response.report)) {
+    const error = isPlainRecord(response) ? String(response.error) : 'Invalid worker response'
     return { kind: 'failed', error }
   }
   return response.report
 }
 
 function isSyncReport(value: unknown): value is OrcaDevProfileSyncReport {
-  return isRecord(value) && (value.kind === 'done' || value.kind === 'prod-missing')
+  return isPlainRecord(value) && (value.kind === 'done' || value.kind === 'prod-missing')
 }
 
 export async function syncOrcaDevProfileAtStartup(): Promise<void> {

@@ -37,7 +37,7 @@ export function useHostOrganizeHints(args: {
   connState: ConnectionState
   repos: readonly SectionRepo[]
   projectGroups: readonly ProjectGroup[]
-  rows: readonly Worktree[]
+  rows: readonly Worktree[] | null
   onChanged: () => void
 }) {
   const { client, connState, repos, projectGroups, rows, onChanged } = args

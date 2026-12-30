@@ -1,4 +1,4 @@
-import { isRecord } from '../../persistence/profile-state/documents/profile-state-document-validation'
+import { isPlainRecord } from '#shared/validation/plain-record'
 
 // Fields Orca Dev keeps as its own instead of taking prod's.
 const ORCA_DEV_OWNED_FIELDS: ReadonlyMap<string, readonly string[]> = new Map([
@@ -33,11 +33,11 @@ export function withOrcaDevOwnedFields(
   const merged = new Map(prod)
   for (const [domain, fields] of ORCA_DEV_OWNED_FIELDS) {
     const prodValue = prod.get(domain)
-    if (!isRecord(prodValue)) {
+    if (!isPlainRecord(prodValue)) {
       continue
     }
     const devValue = dev.get(domain)
-    const devOwned = isRecord(devValue)
+    const devOwned = isPlainRecord(devValue)
       ? Object.entries(devValue).filter(([field]) => fields.includes(field))
       : []
     const prodShared = Object.entries(prodValue).filter(([field]) => !fields.includes(field))

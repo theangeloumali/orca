@@ -1,7 +1,7 @@
 // Wakes the agents a resume window cut off, a few at a time: main starts the panes it holds, the window
 // the rest (main too, when no window takes them).
-import { forEachWithConcurrency } from '../../../../shared/concurrency/map-with-concurrency'
-import type { AgentResumeWindow } from '../../agent-resume/agent-resume-window'
+import { forEachWithConcurrency } from '#shared/concurrency/map-with-concurrency'
+import type { AgentResumeWindow } from '../../../daemon/resume-window/agent-resume-window'
 import type { RestoredPane } from '../../terminal/recovery/restored-pane-start'
 import type { RebootResumePane } from './slept-workspace-wake'
 

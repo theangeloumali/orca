@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  HostHeaderRow,
-  HostSectionRow
-} from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+import type { HostHeaderRow, HostSectionRow } from '#shared/sidebar-list/hosts/host-section-rows'
 import { makeWorktree } from '../../../../store/slices/worktrees/worktree.test-fixture'
-import { getWorktreeDragGroups, getWorktreeDragIndexes } from './groups'
+import { getWorktreeDragGroupKeys, getWorktreeDragGroups } from './groups'
 
 const hostHeader: HostHeaderRow = {
   type: 'host-header',
@@ -42,7 +39,7 @@ describe('Machines lane drag keys', () => {
   it('keys the drag group the way the row indexes key the row', () => {
     const rows = [hostHeader, allHeader, allItem]
     const [group] = getWorktreeDragGroups(rows)
-    const { groupKeyByRowKey } = getWorktreeDragIndexes(rows)
+    const groupKeyByRowKey = getWorktreeDragGroupKeys(rows)
 
     expect(group.key).toBe('host:ssh:box|all')
     expect(groupKeyByRowKey.get('all:wt')).toBe(group.key)

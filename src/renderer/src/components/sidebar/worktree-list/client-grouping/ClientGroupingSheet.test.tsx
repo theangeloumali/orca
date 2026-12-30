@@ -4,9 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { RepoHostTarget } from '../../../../../../shared/repository/repo-host-identity'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import type { RepoHostTarget } from '#shared/repository/repo-host-identity'
+import type { Repo } from '#shared/repository/repo-types'
 import { ClientGroupingSheet } from './ClientGroupingSheet'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))

@@ -1,5 +1,5 @@
-import type { AgentListStatus } from '../../../../shared/agent-status/presentation/agent-list-status'
-import type { WorktreeStatus } from '../../../../shared/worktree/row-display/worktree-status-rollup'
+import type { AgentListStatus } from '#shared/agent-status/presentation/agent-list-status'
+import type { WorktreeStatus } from '#shared/worktree/row-display/worktree-status-rollup'
 
 export type AgentIconState =
   | 'permission'

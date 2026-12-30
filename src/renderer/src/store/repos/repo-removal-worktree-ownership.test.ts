@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestStore } from '../testing/app-store-test-fixture'
 import { makeWorktree } from '../slices/worktrees/worktree.test-fixture'
-import type { Repo } from '../../../../shared/repository/repo-types'
-import type { Worktree } from '../../../../shared/worktree/types'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { countOpenRepoTerminalTabs, getKnownRepoWorktreeIds } from './repo-removal'
+import type { Repo } from '#shared/repository/repo-types'
+import type { Worktree } from '#shared/worktree/types'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import { countOpenTerminalTabs, getKnownRepoWorktreeIds } from './repo-worktree-ids'
 import { countLinkedRepoWorkspaces } from './repo-worktree-ownership'
 
 const REPO_ID = 'same-repo'
@@ -54,7 +54,7 @@ describe('worktree ownership for an SSH project', () => {
   it('counts an unstamped worktree under its SSH repo row', () => {
     const state = catalog([sshRow], [unstamped])
     expect(getKnownRepoWorktreeIds(state, REPO_ID, SSH_HOST)).toEqual([unstamped.id])
-    expect(countOpenRepoTerminalTabs(state, REPO_ID, SSH_HOST)).toBe(1)
+    expect(countOpenTerminalTabs(state, getKnownRepoWorktreeIds(state, REPO_ID, SSH_HOST))).toBe(1)
     expect(countLinkedRepoWorkspaces(state, REPO_ID, SSH_HOST)).toBe(1)
   })
 
@@ -71,7 +71,7 @@ describe('worktree ownership for an SSH project', () => {
       legacyUnstamped.id
     ])
     expect(getKnownRepoWorktreeIds(state, REPO_ID, SSH_HOST)).toEqual([sshStamped.id])
-    expect(countOpenRepoTerminalTabs(state, REPO_ID, SSH_HOST)).toBe(1)
+    expect(countOpenTerminalTabs(state, getKnownRepoWorktreeIds(state, REPO_ID, SSH_HOST))).toBe(1)
     expect(countLinkedRepoWorkspaces(state, REPO_ID, SSH_HOST)).toBe(1)
   })
 })

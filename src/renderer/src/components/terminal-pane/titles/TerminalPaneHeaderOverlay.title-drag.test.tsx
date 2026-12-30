@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import { PANE_DRAG_THRESHOLD_PX } from '@/lib/pane-manager/pane-layout/pane-drag-pointer'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { isTerminalLeafId } from '../../../../../shared/workspace-layout/stable-pane-id'
+import { isTerminalLeafId } from '#shared/workspace-layout/stable-pane-id'
 import TerminalPaneHeaderOverlay from './TerminalPaneHeaderOverlay'
 
 const noop = (): void => {}
@@ -70,8 +70,8 @@ function Harness(): React.JSX.Element {
         paneTitles={{ 1: 'Build' }}
         sessionRestoredBannerPaneIds={new Map()}
         paneTitleOverlayRects={{
-          1: { left: 0, top: 0, width: 300 },
-          2: { left: 300, top: 0, width: 300 }
+          1: { left: 0, top: 0, width: 300, splitSide: 'right' },
+          2: { left: 300, top: 0, width: 300, splitSide: 'right' }
         }}
         renamingPaneId={renamingPaneId}
         renameValue="Build"

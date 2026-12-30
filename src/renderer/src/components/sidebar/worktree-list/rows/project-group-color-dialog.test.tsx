@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
-import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import { GroupColorDialogHost } from './GroupColorDialogHost'
 import { ProjectGroupHeaderMenu } from './project-group-header-actions'
 
@@ -58,5 +58,33 @@ describe('group custom color dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
     expect(toggleGroup).not.toHaveBeenCalled()
+  })
+})
+
+describe('group menu in a list that draws neither colors nor collapse-all', () => {
+  it('offers only what that list can do', async () => {
+    render(
+      <TooltipProvider>
+        <ProjectGroupHeaderMenu
+          groupId="clients"
+          label="Clients"
+          projectGroup={null}
+          onRename={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+
+    expect(
+      screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))
+    ).toEqual(['Group actions for Clients'])
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Group actions for Clients' }), {
+      key: 'Enter'
+    })
+    await screen.findByRole('menuitem', { name: 'Rename group' })
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Rename group',
+      'Delete group'
+    ])
   })
 })

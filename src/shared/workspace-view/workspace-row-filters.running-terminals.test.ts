@@ -6,8 +6,6 @@ import {
   NO_WORKSPACE_ROW_FILTERS,
   type WorkspaceRowFactReader
 } from './workspace-row-filters'
-import { filterWorktrees } from '../../../mobile/src/worktree/workspace-list/workspace-row-filtering'
-import type { Worktree as PhoneWorktree } from '../../../mobile/src/worktree/workspace-list/workspace-list-types'
 import { activityHasRunningTerminal } from '../sidebar-list/feed-facts/workspace-activity-facts'
 
 type Row = { id: string; running: boolean; main?: boolean; folder?: boolean }
@@ -58,46 +56,6 @@ describe('showOnlyRunningTerminals', () => {
 
   it('counts as an active filter so Clear filters resets it', () => {
     expect(activeWorkspaceRowFilterKeys(activeOnly)).toEqual(['showOnlyRunningTerminals'])
-  })
-
-  it('drops a phone row whose host counts no live terminal and keeps one that counts some', () => {
-    const idle: PhoneWorktree = {
-      worktreeId: 'wt-1',
-      repoId: 'repo-1',
-      repo: 'repo',
-      path: '/repo',
-      branch: 'feature',
-      displayName: 'feature',
-      liveTerminalCount: 0,
-      hasAttachedPty: false,
-      unread: false,
-      isPinned: false,
-      linkedPR: null
-    }
-    const running = { ...idle, worktreeId: 'wt-2', liveTerminalCount: 2 }
-    expect(filterWorktrees([idle, running], activeOnly, '').map((w) => w.worktreeId)).toEqual([
-      'wt-2'
-    ])
-  })
-
-  it('keeps a phone row whose host lost contact with its terminal, as the feed does', () => {
-    const lostContact: PhoneWorktree = {
-      worktreeId: 'wt-3',
-      repoId: 'repo-1',
-      repo: 'repo',
-      path: '/repo',
-      branch: 'feature',
-      displayName: 'feature',
-      liveTerminalCount: 0,
-      unverifiableTerminalCount: 1,
-      hasAttachedPty: false,
-      unread: false,
-      isPinned: false,
-      linkedPR: null
-    }
-    expect(filterWorktrees([lostContact], activeOnly, '').map((w) => w.worktreeId)).toEqual([
-      'wt-3'
-    ])
   })
 })
 

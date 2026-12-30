@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildSidebarFeedRows,
-  type SidebarFeedCatalog,
-  type SidebarFeedView
-} from './sidebar-feed-rows'
+import type { SidebarFeedCatalog } from '../catalog/sidebar-feed-catalog'
+import { buildSidebarFeedRows, type SidebarFeedView } from './sidebar-feed-rows'
 import type { SidebarFeedDomains } from './sidebar-feed-domains'
 import type { ProjectGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'

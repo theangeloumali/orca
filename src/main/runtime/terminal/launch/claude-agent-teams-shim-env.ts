@@ -1,20 +1,18 @@
+import { randomUUID } from 'node:crypto'
 import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { accessSync, constants, existsSync } from 'node:fs'
+import { accessSync, constants, statSync } from 'node:fs'
 import { delimiter, dirname, isAbsolute, join } from 'node:path'
 import {
   addClaudeTeammateModeAuto,
   addClaudeTeammateModeInProcess,
   isDirectClaudeCommand,
   type ClaudeAgentTeamsMode
-} from '../../../../shared/agent-launch/startup/claude-agent-teams-tmux-compat'
-import {
-  getAppEnvironment,
-  hasAppEnvironment
-} from '../../../../shared/app-lifecycle/app-environment'
-import { getOrcaCliCommandNameForPlatform } from '../../../../shared/cli/orca-cli-command-name'
+} from '#shared/agent-launch/startup/claude-agent-teams-tmux-compat'
+import { getAppEnvironment, hasAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import { getOrcaCliCommandNameForPlatform } from '#shared/cli/orca-cli-command-name'
 import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'
 import { resolvePathEnvKey } from '../../../pty/environment/windows-path-segment-merge'
-import { getOrcaHomeStateDir } from '../../../startup/dev-app/orca-home-state-dir'
+import { getOrcaHomeStateDir } from '../../../credentials/orca-home-state-dir'
 
 export type ClaudeAgentTeamsLaunchPlan = {
   command: string
@@ -121,7 +119,7 @@ function findExecutableOnPath(command: string, pathValue: string | undefined): s
 
 function isExecutableFile(candidate: string): boolean {
   try {
-    if (!existsSync(candidate)) {
+    if (!statSync(candidate).isFile()) {
       return false
     }
     accessSync(candidate, process.platform === 'win32' ? constants.F_OK : constants.X_OK)
@@ -178,7 +176,7 @@ async function writeIfChanged(path: string, content: string): Promise<void> {
     // Missing/unreadable shims are replaced below.
   }
   await mkdir(dirname(path), { recursive: true })
-  const tmp = `${path}.${process.pid}.${Date.now()}.tmp`
+  const tmp = `${path}.${process.pid}.${randomUUID()}.tmp`
   let renamed = false
   try {
     await writeFile(tmp, content, 'utf8')

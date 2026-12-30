@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import type { ElectronApplication } from '@stablyai/playwright-test'
 import { test, expect } from './helpers/orca-app'
 import { TEST_REPO_PATH_FILE } from './global-setup'
-import { waitForSessionReady } from './helpers/store'
+import { waitForSessionReady } from '../e2e/desktop/renderer-probes/store'
 import { createRestartSession } from './helpers/orca-restart'
 import {
   readStubEvents,

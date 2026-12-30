@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
-import { serveServiceNamespace } from '../../../../shared/remote-runtime/serve-supervisor/serve-service-unit-removal'
+import { serveServiceNamespace } from '#shared/remote-runtime/serve-supervisor/serve-service-unit-removal'
 
 export type ServeServiceManager = 'launchd' | 'systemd'
 

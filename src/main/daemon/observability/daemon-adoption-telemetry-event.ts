@@ -1,16 +1,16 @@
 import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import {
   classifyDaemonAppVersionMatch,
   classifyDaemonPtyCwd,
   classifyDaemonSpawnerPath,
   isMacTccFolderClass,
   type DaemonSpawnerPathClass
-} from '../../../shared/telemetry/daemon-adoption-telemetry'
-import { bucketDaemonLiveSessionCount } from '../../../shared/telemetry/daemon-lifecycle-telemetry'
-import type { EventProps } from '../../../shared/telemetry/telemetry-event-classification'
+} from '#shared/telemetry/daemon-adoption-telemetry'
+import { bucketDaemonLiveSessionCount } from '#shared/telemetry/daemon-lifecycle-telemetry'
+import type { EventProps } from '#shared/telemetry/telemetry-event-classification'
 import { track } from '../../telemetry/client'
 import { readDaemonPidRecordAsync } from '../endpoint/identity/daemon-endpoint-incarnation'
 import { getDaemonMacCodeIdentity } from '../executable-host/macos/daemon-mac-code-identity'
@@ -23,6 +23,11 @@ import type { ParsedDaemonPid } from '../endpoint/identity/daemon-pid-file-parse
 import type { MacDaemonTccAttributionHealth } from '../permissions/daemon-tcc-attribution'
 import type { DaemonEndpointIdentity } from '../protocol/daemon-hello-protocol'
 import {
+  hasDaemonDeniedFolder,
+  noteDaemonFolderDenied,
+  noteDaemonFolderReadable
+} from '../permissions/daemon-denied-folders'
+import {
   clearDaemonFolderAccessMismatch,
   recordDaemonFolderAccessMismatch
 } from '../permissions/daemon-folder-access-mismatch'
@@ -33,7 +38,11 @@ import {
   runTccDenialCapture
 } from '../permissions/tcc-denial-capture'
 
-type FolderDenialHealer = (cwd: string, denyingDaemonPid: number | undefined) => Promise<unknown>
+type FolderDenialHealer = (
+  cwd: string,
+  denyingDaemonPid: number | undefined,
+  isStillDenied: () => boolean
+) => Promise<unknown>
 let folderDenialHealer: FolderDenialHealer | null = null
 
 /** Daemon init installs the heal; importing it here would cycle through the daemon restart path. */
@@ -131,6 +140,13 @@ export async function trackDaemonPtyCwdVerdict(
   }
 }
 
+async function findDaemonPid(
+  daemonIdentity: DaemonEndpointIdentity | null,
+  pidPath: string | null
+): Promise<number | undefined> {
+  return daemonIdentity?.pid ?? (await readDaemonPidRecordAsync(pidPath))?.pid
+}
+
 type PendingDenial = { reallowed: boolean }
 
 // A denial's app-side read can finish after the same helper read that folder class again; only
@@ -168,12 +184,15 @@ export async function reportDaemonPtyCwdVerdict(args: {
     const cwdClass = classifyDaemonPtyCwd(cwd, homedir())
     const tccFolderClass =
       process.platform === 'darwin' && isMacTccFolderClass(cwdClass) ? cwdClass : null
-    const helperClass = `${args.daemonIdentity?.pid}:${args.daemonIdentity?.launchNonce}:${cwdClass}`
+    const accessScope = tccFolderClass ?? cwd
+    const pendingDenialKey = `${args.daemonIdentity?.pid}:${args.daemonIdentity?.launchNonce}:${accessScope}`
+    const reportingDaemonPid = findDaemonPid(args.daemonIdentity, args.pidPath)
     if (args.cwdReadableByDaemon === true) {
-      for (const denial of pendingDenials.get(helperClass) ?? []) {
+      for (const denial of pendingDenials.get(pendingDenialKey) ?? []) {
         denial.reallowed = true
       }
       clearDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
+      noteDaemonFolderReadable(await reportingDaemonPid, accessScope)
       // TCC-gated folders only: elsewhere a readable cwd says nothing about the theory.
       if (tccFolderClass) {
         noteHelperFolderReadable(args.daemonIdentity, tccFolderClass)
@@ -181,7 +200,7 @@ export async function reportDaemonPtyCwdVerdict(args: {
       }
       return
     }
-    const { denial, settle } = trackPendingDenial(helperClass)
+    const { denial, settle } = trackPendingDenial(pendingDenialKey)
     let capture: Awaited<ReturnType<typeof prepareTccDenialCapture>> | null = null
     let diverged = false
     try {
@@ -202,7 +221,11 @@ export async function reportDaemonPtyCwdVerdict(args: {
     }
     // Show the notice before waiting for the codesign probe.
     recordDaemonFolderAccessMismatch(args.daemonIdentity, cwd)
-    void folderDenialHealer?.(cwd, args.daemonIdentity?.pid).catch((error: unknown) => {
+    const denyingDaemonPid = await reportingDaemonPid
+    noteDaemonFolderDenied(denyingDaemonPid, accessScope)
+    void folderDenialHealer?.(cwd, denyingDaemonPid, () =>
+      hasDaemonDeniedFolder(denyingDaemonPid)
+    ).catch((error: unknown) => {
       console.warn('[daemon] terminal service heal after folder denial failed', error)
     })
     if (capture) {

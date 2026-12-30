@@ -20,6 +20,6 @@ describe('Claude subagent navigation setting copy', () => {
   })
 
   it('keeps the prod description', async () => {
-    expect(await loadDescription()).toMatch(/^Open Claude subagents from the sidebar\./)
+    expect(await loadDescription()).toMatch(/^Open subagents from the sidebar /)
   })
 })

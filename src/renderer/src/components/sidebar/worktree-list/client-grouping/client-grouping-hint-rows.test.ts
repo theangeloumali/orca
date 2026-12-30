@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type {
-  HostHeaderRow,
-  HostSectionRow
-} from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-import { suggestClientGroups } from '../../../../../../shared/project/groups/client-suggestions'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { Repo } from '#shared/repository/repo-types'
+import type { HostHeaderRow, HostSectionRow } from '#shared/sidebar-list/hosts/host-section-rows'
+import { suggestClientGroups } from '#shared/sidebar-list/project-groups/client-suggestions'
 import { makeWorktree } from '../../../../store/slices/worktrees/worktree.test-fixture'
 import { estimateRenderRowSize, HOST_HEADER_ROW_HEIGHT } from '../viewport/virtual-rows'
 import {

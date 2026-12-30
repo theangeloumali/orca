@@ -6,7 +6,7 @@ import type * as repositoryRef from './repository-ref'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSecretStore } from '../../shared/secure-storage/secret-store'
+import { setSecretStore } from '#shared/secure-storage/secret-store'
 
 const home = vi.hoisted(() => ({ dir: '' }))
 vi.mock('node:os', async (actual) => ({
@@ -35,24 +35,21 @@ const remote = vi.hoisted(() => ({ url: '' }))
 vi.mock('../source-control/hosted-review-execution-host', () => ({
   hostedReviewSshConnectionId: () => null
 }))
-// Stands in for ssh -G: maps a Host alias to its HostName, or throws to simulate a failed probe.
 const sshConfig = vi.hoisted(() => ({ aliases: new Map<string, string>(), fails: false }))
-async function fakeSshHostnameResolver(host: string): Promise<{ hostname: string | null }> {
-  if (sshConfig.fails) {
-    throw new Error('ssh -G failed')
-  }
-  return { hostname: sshConfig.aliases.get(host) ?? null }
-}
-vi.mock('./repository-ref', async (actual) => {
-  const real = await actual<typeof repositoryRef>()
-  return {
-    ...real,
-    getGiteaRepoRef: async () => {
-      const parsed = real.parseGiteaRepoRef(remote.url)
-      return parsed && real.resolveGiteaSshHostname(parsed, {}, fakeSshHostnameResolver)
-    }
-  }
-})
+vi.mock('../github/repositories/github-ssh-host-alias-resolution', () => ({
+  resolveSshConfigHostname: async (host: string) => ({
+    hostname: sshConfig.fails ? null : (sshConfig.aliases.get(host) ?? host),
+    resolved: !sshConfig.fails
+  })
+}))
+vi.mock('../git/remotes/remote-ref-probe-cache', () => ({
+  createRemoteRefProbeCache: (parse: (remoteUrl: string) => unknown) => ({
+    get: async () => parse(remote.url)
+  })
+}))
+vi.mock('../shell-environment/login-shell-environment', () => ({
+  captureLoginShellEnvironment: async () => ({ env: process.env })
+}))
 
 const { connectGitea, disconnectGitea, getGiteaConnectionStatus } =
   await import('./credential-connection')
@@ -576,9 +573,12 @@ describe('Gitea auth for SSH host aliases', () => {
   const SAVED_ON_PORT = 'https://git.example.test:3000'
   const ALIAS_REMOTE = 'git@nas:angelo/orca.git'
 
-  async function prAuthorizationFor(url: string): Promise<FetchCall | undefined> {
+  async function prAuthorizationFor(
+    url: string,
+    savedBaseUrl = SAVED_ON_PORT
+  ): Promise<FetchCall | undefined> {
     stubFetch(userResponse)
-    await connectGitea({ baseUrl: SAVED_ON_PORT, token: FAKE_TOKEN })
+    await connectGitea({ baseUrl: savedBaseUrl, token: FAKE_TOKEN })
     _resetGiteaCredentialCache()
     fetchCalls = []
     remote.url = url
@@ -592,6 +592,28 @@ describe('Gitea auth for SSH host aliases', () => {
     expect(await prAuthorizationFor(ALIAS_REMOTE)).toEqual({
       url: `${apiBaseFor(SAVED_ON_PORT)}/repos/angelo/orca/pulls/1`,
       authorization: `token ${FAKE_TOKEN}`
+    })
+  })
+
+  it('keeps the token on the saved server when its short name is also an SSH alias', async () => {
+    sshConfig.aliases.set('gitea', 'gitea.lan.test')
+    expect(await prAuthorizationFor('git@gitea:angelo/orca.git', 'https://gitea:3000')).toEqual({
+      url: `${apiBaseFor('https://gitea:3000')}/repos/angelo/orca/pulls/1`,
+      authorization: `token ${FAKE_TOKEN}`
+    })
+  })
+
+  it('follows the environment server when an older saved server has the alias name', async () => {
+    sshConfig.aliases.set('gitea', 'git.example.test')
+    await prAuthorizationFor(DEFAULT_REMOTE, 'https://gitea:3000')
+    vi.stubEnv('ORCA_GITEA_TOKEN', 'fake-env-token')
+    vi.stubEnv('ORCA_GITEA_API_BASE_URL', SAVED_ON_PORT)
+    fetchCalls = []
+    remote.url = 'git@gitea:angelo/orca.git'
+    await getGiteaPullRequest('/repo', 1)
+    expect(fetchCalls[0]).toEqual({
+      url: `${apiBaseFor(SAVED_ON_PORT)}/repos/angelo/orca/pulls/1`,
+      authorization: 'token fake-env-token'
     })
   })
 

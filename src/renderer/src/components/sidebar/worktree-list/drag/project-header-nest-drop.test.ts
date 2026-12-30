@@ -7,7 +7,7 @@ import {
 } from './project-header-nest-drop'
 import { commitProjectHeaderDragDrop } from './project-header-drag-commit'
 import type { ProjectHeaderDragSession } from './project-header-drag-contract'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { Repo } from '#shared/repository/repo-types'
 
 // Group headers are 30px tall; the middle band of "work" runs from 109 to 121.
 const groupRects = [

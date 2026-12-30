@@ -7,7 +7,7 @@ import { performance } from 'node:perf_hooks'
 import {
   ORCA_DEV_LAUNCH_MARKER_FILE,
   getOrcaDevAppUserDataPath
-} from '../../../src/main/startup/dev-app/orca-dev-app-paths.ts'
+} from '../../../src/shared/fork/orca-dev-app-paths.ts'
 import { createMacSwapOps, swapOrcaDevApp } from './orca-dev-app-swap.mjs'
 
 const { resolveBuilderAppIdentity } = createRequire(import.meta.url)(

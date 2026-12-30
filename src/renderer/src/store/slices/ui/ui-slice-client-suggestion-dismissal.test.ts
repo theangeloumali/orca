@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
-import { createUIStore, makePersistedUI } from './ui-slice-test-harness'
+import type { PersistedUIState } from '#shared/orca-profiles/persisted-ui-state-types'
+import { getDefaultUIState } from '#shared/orca-profiles/constants'
+import { createTestStore } from '../../testing/app-store-test-fixture'
 
 // One persisted file shared by every window, like main's ui store.
 function stubPersistedUI(): { current: PersistedUIState } {
-  const persisted = { current: makePersistedUI() }
+  const persisted: { current: PersistedUIState } = { current: getDefaultUIState() }
   vi.stubGlobal('window', {
     api: {
       ui: {
@@ -29,8 +30,8 @@ describe('dismissClientSuggestions persistence', () => {
 
   it("keeps both windows' dismissals when each dismisses a different machine", async () => {
     const persisted = stubPersistedUI()
-    const firstWindow = createUIStore()
-    const secondWindow = createUIStore()
+    const firstWindow = createTestStore()
+    const secondWindow = createTestStore()
 
     firstWindow.getState().dismissClientSuggestions('local\u0000repo-a')
     await settle()
@@ -47,7 +48,7 @@ describe('dismissClientSuggestions persistence', () => {
 
   it('shows the dismissal at once, before the persisted read returns', () => {
     stubPersistedUI()
-    const store = createUIStore()
+    const store = createTestStore()
     store.getState().dismissClientSuggestions('local\u0000repo-a')
     expect(store.getState().dismissedClientSuggestionsKey).toBe('local\u0000repo-a')
   })
@@ -60,7 +61,7 @@ describe('dismissIdleProjects', () => {
 
   it('keeps earlier idle dismissals in this window, as the saved profile does', () => {
     const persisted = stubPersistedUI()
-    const store = createUIStore()
+    const store = createTestStore()
     store.getState().dismissIdleProjects('local\u0000repo-a\nlocal\u0000repo-b')
     store.getState().dismissIdleProjects('local\u0000repo-c')
     const expected = 'local\u0000repo-a\nlocal\u0000repo-b\nlocal\u0000repo-c'

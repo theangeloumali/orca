@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 import type React from 'react'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { Repo } from '#shared/repository/repo-types'
 
 /** Stable for the list's lifetime, so memoized header menus never re-render on selection changes. */
 export type ProjectHeaderSelectionActions = {

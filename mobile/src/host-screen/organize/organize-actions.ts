@@ -3,7 +3,7 @@ import {
   getRepoSshConnectionId,
   type ExecutionHostId
 } from '../../../../src/shared/execution-host/execution-host'
-import type { ClientSuggestion } from '../../../../src/shared/project/groups/client-suggestions'
+import type { ClientSuggestion } from '../../../../src/shared/sidebar-list/project-groups/client-suggestions'
 import type { SectionRepo } from '../../worktree/workspace-list/workspace-list-types'
 
 type ArchiveParams = { repo: string; repoHostId: ExecutionHostId; hidden: true }

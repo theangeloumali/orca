@@ -1,16 +1,29 @@
+import type {
+  TerminalServiceHealResult,
+  TerminalServiceHealSkipReason
+} from '#shared/terminal/daemon/terminal-service-heal-result'
 import { readDaemonPidRecordAsync } from '../endpoint/identity/daemon-endpoint-incarnation'
 import type { ParsedDaemonPid } from '../endpoint/identity/daemon-pid-file-parse'
 import { restartDaemon } from '../providers/lifecycle/daemon-provider-restart'
+import { getCurrentDaemonAdapter } from '../providers/lifecycle/daemon-provider-routing'
 import {
   getDaemonEndpointFacts,
-  getDaemonProvider,
-  getProviderRelayHostClient
+  getDaemonProvider
 } from '../providers/lifecycle/daemon-provider-state'
-import { openAgentResumeWindow } from '../../runtime/agent-resume/agent-resume-window'
+import {
+  DaemonRestartConflictError,
+  type RestartDaemonResult
+} from '../providers/lifecycle/daemon-restart-state'
+import { openAgentResumeWindow } from '../resume-window/agent-resume-window'
 import { isDaemonOlderThanBundleInstall } from './bundle-install-staleness'
 import { oldestServiceStart, readTerminalHostStartedAtMs } from './terminal-host-start'
 import { runHealRestart } from './heal-restart-in-flight'
-import { chatsMayBeWorking, createHealChatWait, type HealChatWaitDeps } from './heal-chat-wait'
+import {
+  attachedChatWorking,
+  chatsMayBeWorking,
+  createHealChatWait,
+  type HealChatWaitDeps
+} from './heal-chat-wait'
 import { listProviderRelayInstance } from '../../provider-relay/provider-relay-instance-listing'
 
 export type TerminalServiceHealReason =
@@ -18,22 +31,11 @@ export type TerminalServiceHealReason =
   | 'folder_access_denied'
   | 'remote_request'
 
-export type TerminalServiceHealSkipReason =
-  | 'not_macos'
-  | 'not_stale'
-  | 'fresh_service_also_denied'
-  | 'rate_limited'
-  | 'in_flight'
-  | 'no_service'
-  | 'service_replaced'
-  | 'chats_working'
-
-export type TerminalServiceHealResult =
-  | { status: 'healed'; restartedTerminals: number }
-  | { status: 'skipped'; reason: TerminalServiceHealSkipReason }
-
 /** expectedDaemonPid: heal only if that daemon is still the current one. */
-export type TerminalServiceHealRequest = { expectedDaemonPid?: number }
+export type TerminalServiceHealRequest = {
+  expectedDaemonPid?: number
+  stillNeeded?: () => boolean
+}
 
 type DaemonRecord = Pick<ParsedDaemonPid, 'pid' | 'startedAtMs'> &
   Partial<Pick<ParsedDaemonPid, 'launchNonce'>>
@@ -45,7 +47,7 @@ export type TerminalServiceHealDeps = {
   readDaemonRecord: () => Promise<DaemonRecord | null>
   isOlderThanBundleInstall: (daemonStartedAtMs: number | null) => Promise<boolean>
   readTerminalHostStartedAtMs: (daemon: DaemonRecord) => Promise<number | null>
-  restart: (expectedDaemonPid: number) => Promise<{ killedCount: number }>
+  restart: (expectedDaemonPid: number) => Promise<RestartDaemonResult>
   openResumeWindow: typeof openAgentResumeWindow
 } & HealChatWaitDeps
 
@@ -75,21 +77,16 @@ const REAL_DEPS: TerminalServiceHealDeps = {
       setTimeout(resolve, ms).unref()
     }),
   chatsWorking: async () => {
-    const client = getProviderRelayHostClient()
-    const instance = client?.getDaemonIdentity()?.launchNonce
-    if (!client || !instance) {
+    const provider = getDaemonProvider()
+    const client = provider && getCurrentDaemonAdapter(provider).getProviderRelayClient()
+    if (!client) {
       return false
     }
-    const [relays, registry] = await Promise.all([
-      // Read only: a heal's look must not end relays this build cannot reattach.
-      listProviderRelayInstance(client, instance, true, true),
-      import('../../native-chat/agent-session-wire/host/structured-agent-session-registry')
-    ])
-    const reads = registry.getStructuredAgentSessionHost()?.reads
-    return chatsMayBeWorking(
-      relays ? [...relays.values()] : null,
-      (await reads?.relayedAgentWorking()) === true
-    )
+    await client.ensureConnected()
+    const instance = client.getDaemonIdentity()?.launchNonce
+    // Read only: a heal's look must not end relays this build cannot reattach.
+    const relays = instance ? await listProviderRelayInstance(client, instance, true, true) : null
+    return chatsMayBeWorking(relays ? [...relays.values()] : null, await attachedChatWorking())
   }
 }
 
@@ -152,14 +149,6 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
     const automatic = reason !== 'remote_request'
     healInFlight = true
     try {
-      if (automatic && (await chatWait.stillWorking())) {
-        // The retry rereads the pid record, so a service replaced meanwhile is skipped.
-        const expectedDaemonPid = request.record?.pid ?? request.expectedDaemonPid
-        chatWait.retryLater(() =>
-          heal(reason, expectedDaemonPid === undefined ? {} : { expectedDaemonPid })
-        )
-        return skipped('chats_working')
-      }
       const record = request.record ?? (await deps.readDaemonRecord())
       if (record?.startedAtMs == null) {
         return skipped('not_stale')
@@ -170,6 +159,13 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       if (automatic && healedDaemonPids.has(record.pid)) {
         return skipped('rate_limited')
       }
+      if (automatic && (await chatWait.stillWorking(record.pid))) {
+        // The retry rereads the pid record, so a service replaced meanwhile is skipped.
+        chatWait.retryLater(record.pid, () =>
+          heal(reason, { expectedDaemonPid: record.pid, stillNeeded: request.stillNeeded })
+        )
+        return skipped('chats_working')
+      }
       // Agents active since the oldest shell resume, including ones in an adopted terminal host.
       const startedAtMs =
         oldestServiceStart(record.startedAtMs, await deps.readTerminalHostStartedAtMs(record)) ??
@@ -178,11 +174,17 @@ export function createTerminalServiceHealer(deps: TerminalServiceHealDeps = REAL
       if (reason === 'stale_after_update' && !(await deps.isOlderThanBundleInstall(startedAtMs))) {
         return skipped('not_stale')
       }
+      if (request.stillNeeded?.() === false) {
+        return skipped('not_stale')
+      }
       lastAttemptAtMs = deps.now()
       if (automatic) {
         lastAutomaticAttemptAtMs = lastAttemptAtMs
       }
-      const { killedCount } = await runHealRestart(() => deps.restart(record.pid))
+      const { status, killedCount } = await runHealRestart(() => deps.restart(record.pid))
+      if (status !== 'restarted') {
+        throw new DaemonRestartConflictError(`The terminal service was not replaced: ${status}`)
+      }
       healedDaemonPids.add(record.pid)
       deps.openResumeWindow({
         reason: 'heal',

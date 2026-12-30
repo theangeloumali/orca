@@ -2,11 +2,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { _resetPreflightCache, runPreflightCheck } from './agent-detection'
 import { assertWslDistroRunningForExec } from '../wsl/discovery/wsl-background-exec-gate'
 import { WslDistroStoppedError } from '../wsl/filesystem/wsl-unc-access-gate'
-import { isCommandAvailable } from '../ipc/preflight/preflight-command-exec'
+import { isCommandAvailable } from './preflight-command-exec'
 import { setWslRuntimeInUseProbe } from '../git/command-runner/hosted-cli/default-wsl-cli-fallback'
 
 // Native Windows has git and gh but no glab; only the default distro "Ubuntu" has glab.
-vi.mock('../ipc/preflight/preflight-command-exec', () => ({
+vi.mock('./preflight-command-exec', () => ({
   findRunnableLocalCommand: vi.fn(async (command: string) =>
     command === 'glab' ? { status: 'absent' } : { status: 'available', binary: command }
   ),

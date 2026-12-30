@@ -1,11 +1,8 @@
 import React from 'react'
-import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/host/WorktreeHostContextBadge'
-import { useHostDisplayLabel } from '@/components/sidebar/worktree-list/controls/use-host-display-label'
-import {
-  getRepoExecutionHostId,
-  isLocalExecutionHost
-} from '../../../../shared/execution-host/execution-host'
-import type { Repo } from '../../../../shared/repository/repo-types'
+import { Badge } from '@/components/ui/badge'
+import { useHostDisplayLabel } from '@/runtime/hosts/display/use-host-display-label'
+import { getRepoExecutionHostId, isLocalExecutionHost } from '#shared/execution-host/execution-host'
+import type { Repo } from '#shared/repository/repo-types'
 
 /** Names the machine of a project that is not on this computer; nothing for this computer's. */
 export function RepoDeviceBadge({
@@ -22,5 +19,9 @@ function RemoteDeviceBadge({
 }: {
   hostId: ReturnType<typeof getRepoExecutionHostId>
 }): React.JSX.Element {
-  return <WorktreeHostContextBadge label={useHostDisplayLabel(hostId)} />
+  return (
+    <Badge variant="hostContext" className="max-w-[7rem]">
+      <span className="truncate">{useHostDisplayLabel(hostId)}</span>
+    </Badge>
+  )
 }

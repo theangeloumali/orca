@@ -3,17 +3,17 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useStore } from 'zustand'
 import { afterEach, expect, it, vi } from 'vitest'
-import { createUIStore } from '@/store/slices/ui/ui-slice-test-harness'
+import { createTestStore } from '@/store/testing/app-store-test-fixture'
 import type { AppState } from '@/store/types'
-import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
-import { toAppSshPtyId } from '../../../../../../shared/remote-runtime/ssh/ssh-pty-id'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import { toAppSshPtyId } from '#shared/remote-runtime/ssh/ssh-pty-id'
+import type { Repo } from '#shared/repository/repo-types'
 import { repo } from '../grouping/worktree-list-groups-test-fixtures'
 import { useSidebarWorktreeFilters, type SidebarWorktreeFilters } from './use-filters'
 
-let store = createUIStore()
+let store = createTestStore()
 vi.mock('@/store', async () => {
   const { useStore: useBoundStore } = await import('zustand')
   return {
@@ -30,13 +30,13 @@ vi.mock('@/store/slices/runtime-status/views/runtime-status-owner', () => ({
   readRuntimeStatuses: () => new Map()
 }))
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 let container: HTMLDivElement | null = null
 
 afterEach(() => {
   container?.remove()
   container = null
-  store = createUIStore()
+  store = createTestStore()
 })
 
 function renderFilters(): SidebarWorktreeFilters {

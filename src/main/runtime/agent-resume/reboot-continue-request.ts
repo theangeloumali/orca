@@ -1,4 +1,4 @@
-import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
+import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 
 /** A pane whose resumed agent was mid-turn when the reboot cut it. */
 export type RebootContinueRequest = {

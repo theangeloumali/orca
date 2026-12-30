@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
-import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import { createTestStore } from '@/store/testing/app-store-test-fixture'
 
 const acme = (overrides: Partial<ProjectGroup>): ProjectGroup => ({

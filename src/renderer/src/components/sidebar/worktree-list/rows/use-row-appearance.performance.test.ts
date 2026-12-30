@@ -2,14 +2,14 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
-import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
-import { ALL_EXECUTION_HOSTS_SCOPE } from '../../../../../../shared/execution-host/execution-host'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { ALL_EXECUTION_HOSTS_SCOPE } from '#shared/execution-host/execution-host'
 import {
   addHostSectionRows,
   type HostSectionOption
-} from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { Row } from '../../../../../../shared/sidebar-list/row-types'
+} from '#shared/sidebar-list/hosts/host-section-rows'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import type { Row } from '#shared/sidebar-list/row-types'
 import { makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
 import { useClientGroupingHintRows } from '../client-grouping/use-client-suggestions'
 import { repo, worktree } from '../grouping/worktree-list-groups-test-fixtures'

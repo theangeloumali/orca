@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useSidebarContrastPaletteStore } from '@/store/appearance/sidebar-contrast-palette'
 import { buildHostRowAppearance, type HostRowAppearance } from './host-row-appearance'
 
@@ -12,7 +12,10 @@ export function useHostRowAppearance(
   renderRows: Rows,
   orderedHosts: readonly { id: string }[] = NO_HOSTS
 ): (HostRowAppearance | null)[] {
-  const hostSettingOverrides = useAppStore((s) => s.settings?.hostSettingOverrides)
+  const hostSettingOverrides = useAppStoreKey(
+    'settings',
+    (settings) => settings?.hostSettingOverrides
+  )
   const palettes = useSidebarContrastPaletteStore((s) => s.palettes)
   // Auto colors follow the saved host order, not the visible headers, so filtering never repaints them.
   const orderedHostIds = useMemo(() => orderedHosts.map((host) => host.id), [orderedHosts])

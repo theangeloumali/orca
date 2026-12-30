@@ -11,7 +11,12 @@ import {
   showTab,
   type AgentPane
 } from '../../agents/session-fixtures/reboot-agent-panes'
-import { readStubEvents, type StubEvent } from '../../agents/session-fixtures/logging-stub-claude'
+import {
+  readStubEvents,
+  waitUntilStubLogStaysQuiet,
+  withoutLauncherFlags,
+  type StubEvent
+} from '../../agents/session-fixtures/logging-stub-claude'
 import {
   execInTerminal,
   splitActiveTerminalPane,
@@ -105,10 +110,9 @@ export async function arrangeFourAgents(
 }
 
 export function startsOf(events: StubEvent[], pane: AgentPane): { argv: string[]; cwd: string }[] {
-  // The launcher adds flags such as --plugin-dir ahead of the resume pair.
   return events.flatMap((event) =>
     event.kind === 'start' && event.paneKey === pane.paneKey
-      ? [{ argv: event.argv.slice(-2), cwd: event.cwd }]
+      ? [{ argv: withoutLauncherFlags(event.argv), cwd: event.cwd }]
       : []
   )
 }
@@ -119,10 +123,14 @@ export function promptsOf(events: StubEvent[], pane: AgentPane): string[] {
   )
 }
 
-export async function viewEachHiddenPane(page: Page, panes: Pane[]): Promise<void> {
+export async function viewEachHiddenPane(
+  page: Page,
+  panes: Pane[],
+  stubLog: string
+): Promise<void> {
   for (const { worktreeId, tabId } of panes) {
     await showTab(page, worktreeId, tabId)
-    await page.waitForTimeout(PROMPT_SETTLE_MS)
+    await waitUntilStubLogStaysQuiet(stubLog, PROMPT_SETTLE_MS)
   }
 }
 

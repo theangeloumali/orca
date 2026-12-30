@@ -10,7 +10,7 @@ import {
 } from './host-section-header-path'
 import { buildHostHeaderRow, getRowHostId } from './host-section-row-owner'
 import type { AddHostSectionRowsArgs, HostSectionRow } from './host-section-rows'
-import { countWorkspaceRows } from './host-section-workspace-count'
+import { summarizeHostRows } from './host-section-workspace-count'
 import { localizeProjectHeader, localizeRowsToHost } from './project-header-localization'
 
 /** The Machines layout: each host's section wraps the project grouping, headers placed per host. */
@@ -191,7 +191,12 @@ export function addMachineSectionRows(
     const collapsed =
       args.forceCollapseHosts || (args.collapsedHostKeys?.has(`host:${host.id}`) ?? false)
     result.push(
-      buildHostHeaderRow(host, args.defaultHostId, collapsed, countWorkspaceRows(hostRows))
+      buildHostHeaderRow(
+        host,
+        args.defaultHostId,
+        collapsed,
+        summarizeHostRows(hostRows, collapsed && !args.forceCollapseHosts)
+      )
     )
     if (!collapsed) {
       result.push(

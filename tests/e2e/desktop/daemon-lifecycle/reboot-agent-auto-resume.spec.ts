@@ -6,6 +6,7 @@ import {
 } from '../../agents/session-fixtures/reboot-agent-panes'
 import {
   readStubEvents,
+  waitUntilStubLogStaysQuiet,
   writeLoggingStubClaude
 } from '../../agents/session-fixtures/logging-stub-claude'
 import { cleanupTestRepository } from '../../global-teardown'
@@ -73,7 +74,7 @@ for (const mode of ['reboot', 'crash'] as const) {
         )
         .toBe(true)
         .catch(() => {})
-      await page.waitForTimeout(PROMPT_SETTLE_MS)
+      await waitUntilStubLogStaysQuiet(stub.log, PROMPT_SETTLE_MS)
       const beforeViewing = readStubEvents(stub.log)
       const shownAfterRelaunch = await page.evaluate(() => {
         const state = window.__store!.getState()
@@ -100,7 +101,7 @@ for (const mode of ['reboot', 'crash'] as const) {
         }
       }
 
-      await viewEachHiddenPane(page, [paneC!, paneD!])
+      await viewEachHiddenPane(page, [paneC!, paneD!], stub.log)
       const afterViewing = readStubEvents(stub.log)
       for (const { name, pane, cwd } of [paneC!, paneD!]) {
         expect

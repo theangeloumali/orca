@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { ColorPicker } from '@/components/ui/color-picker'
@@ -7,22 +7,22 @@ import {
   AUTO_HOST_COLORS,
   HOST_COLOR_NONE,
   HOST_SECTION_TINTS
-} from '../../../../../shared/execution-host/host-appearance'
-import type { HostSectionTint } from '../../../../../shared/execution-host/host-setting-overrides'
+} from '#shared/execution-host/host-appearance'
+import type { HostSectionTint } from '#shared/execution-host/host-setting-overrides'
 import {
   DEFAULT_REPO_BADGE_COLOR,
   normalizeRepoBadgeColor
-} from '../../../../../shared/repository/appearance/repo-badge-color'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { pickerExecutionHosts } from '../../../../../shared/execution-host/managed-orcad-execution-host'
+} from '#shared/repository/appearance/repo-badge-color'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import { pickerExecutionHosts } from '#shared/execution-host/managed-orcad-execution-host'
 import { translateHostDisplayLabel } from '../../../runtime/hosts/display/execution-host-label'
 import { useBoundedHostRows } from '../../host-picker/use-bounded-host-rows'
 import { HostListSearchField } from '../../host-picker/HostListSearchField'
 import { HostListOverflowNote } from '../../host-picker/HostListOverflowNote'
 import { selectEphemeralVmHostLifecycles } from '@/store/slices/ephemeral-vm/ephemeral-vm-lifecycle'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { buildExecutionHostRegistry } from '../../../../../shared/execution-host/execution-host-registry'
-import { getHostDisplayLabelOverrides } from '../../../../../shared/execution-host/host-setting-overrides'
+import { buildExecutionHostRegistry } from '#shared/execution-host/execution-host-registry'
+import { getHostDisplayLabelOverrides } from '#shared/execution-host/host-setting-overrides'
 import {
   useHostAppearanceControls,
   useProjectGroupAppearanceControls,
@@ -56,7 +56,7 @@ export function SidebarColorsSetting({
   const entry = getSidebarColorsEntry()
   const devices = useColorableHosts()
   const deviceRows = useBoundedHostRows(devices)
-  const projectGroups = useAppStore((s) => s.projectGroups)
+  const projectGroups = useAppStoreKey('projectGroups')
   const groups = useMemo(() => orderSidebarColorGroups(projectGroups ?? []), [projectGroups])
 
   return (
@@ -94,13 +94,16 @@ export function SidebarColorsSetting({
 /** The registry the sidebar's host sections come from, VM hosts included; no Active Server read. */
 function useColorableHosts(): { id: ExecutionHostId; label: string }[] {
   const t = useTranslate()
-  const repos = useAppStore((s) => s.repos)
-  const settings = useAppStore((s) => s.settings)
-  const sshTargetLabels = useAppStore((s) => s.sshTargetLabels)
-  const sshConnectionStates = useAppStore((s) => s.sshConnectionStates)
+  const repos = useAppStoreKey('repos')
+  const settings = useAppStoreKey('settings')
+  const sshTargetLabels = useAppStoreKey('sshTargetLabels')
+  const sshConnectionStates = useAppStoreKey('sshConnectionStates')
   const runtimeStatusByEnvironmentId = useRuntimeStatusByEnvironmentId()
-  const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
-  const ephemeralVmHosts = useAppStore(selectEphemeralVmHostLifecycles)
+  const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
+  const ephemeralVmHosts = useAppStoreFields(
+    ['ephemeralVmRuntimesByWorkspaceId', 'wakingEphemeralVmWorkspaceIds'],
+    selectEphemeralVmHostLifecycles
+  )
   return useMemo(() => {
     const hosts = buildExecutionHostRegistry({
       repos,

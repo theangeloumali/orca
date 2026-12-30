@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
-import { AGENT_STATUS_HYDRATE_MAX_AGE_MS } from '../../../../shared/agent-status/contracts/agent-status-freshness'
+import type { SleepingAgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-resume'
+import { AGENT_STATUS_HYDRATE_MAX_AGE_MS } from '#shared/agent-status/contracts/agent-status-freshness'
 import { REBOOT_RESUME_PANE_CAP, rebootResumePanes } from './slept-workspace-wake'
 
 const NOW = 1_800_000_000_000

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import type {
-  HostHeaderRow,
-  HostSectionRow
-} from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+import { afterEach, describe, expect, it } from 'vitest'
+import { useAppStore } from '@/store'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import type { Repo } from '#shared/repository/repo-types'
+import { repo, worktree } from '../grouping/worktree-list-groups-test-fixtures'
+import { computeUnmountedSidebarRows } from './visible-worktrees'
+import type { HostHeaderRow, HostSectionRow } from '#shared/sidebar-list/hosts/host-section-rows'
 import {
   areAllProjectsCollapsed,
   getRenderedProjectCollapseKeys,
@@ -31,6 +33,8 @@ function projectHeader(key: string): HostSectionRow {
 const UNRELATED_KEYS = ['lineage:wt-1', 'pinned:host:runtime:remote', 'projects-section']
 
 describe('project collapse-all', () => {
+  afterEach(() => useAppStore.setState(useAppStore.getInitialState(), true))
+
   it('includes rendered machine section keys', () => {
     const rows = [
       hostHeader('local'),
@@ -48,22 +52,31 @@ describe('project collapse-all', () => {
   })
 
   it('round-trips machines and projects while leaving unrelated keys alone', () => {
-    const rows = [hostHeader('local'), projectHeader('repo:a'), hostHeader('runtime:remote')]
-    const keys = getRenderedProjectCollapseKeys(rows)
-    const start = new Set(UNRELATED_KEYS)
+    const here = { ...repo, id: 'a' }
+    const there: Repo = { ...repo, id: 'b', executionHostId: 'runtime:remote' }
+    useAppStore.setState({
+      repos: [here, there],
+      worktreesByRepo: {
+        a: [{ ...worktree, id: 'wt-a', repoId: 'a', hostId: 'local' }],
+        b: [{ ...worktree, id: 'wt-b', repoId: 'b', hostId: 'runtime:remote' }]
+      },
+      settings: getDefaultSettings('/home/me'),
+      groupBy: 'repo',
+      showSleepingWorkspaces: true,
+      showWorkspaceHostSections: true
+    })
+    const keys = getRenderedProjectCollapseKeys(computeUnmountedSidebarRows(new Set()))
+    const hostKeys = ['host:local', 'host:runtime:remote']
+    expect(keys).toEqual(expect.arrayContaining(hostKeys))
+    expect(keys).toHaveLength(4)
 
-    const collapsed = setAllProjectsCollapsed(start, keys, true)
+    const collapsed = setAllProjectsCollapsed(new Set(UNRELATED_KEYS), keys, true)
     expect(areAllProjectsCollapsed(keys, collapsed)).toBe(true)
-    expect([...collapsed].sort()).toEqual(
-      [...UNRELATED_KEYS, 'host:local', 'host:runtime:remote', 'repo:a'].sort()
-    )
+    expect([...collapsed].sort()).toEqual([...UNRELATED_KEYS, ...keys].sort())
 
-    // Collapsed machines hide their projects, so expand sees only the host keys rendered.
-    const expanded = setAllProjectsCollapsed(
-      collapsed,
-      ['host:local', 'host:runtime:remote'],
-      false
-    )
+    const keysWhileFolded = getRenderedProjectCollapseKeys(computeUnmountedSidebarRows(collapsed))
+    expect(keysWhileFolded.sort()).toEqual(hostKeys)
+    const expanded = setAllProjectsCollapsed(collapsed, keysWhileFolded, false)
     expect([...expanded].sort()).toEqual([...UNRELATED_KEYS].sort())
   })
 

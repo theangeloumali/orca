@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { IS_ORCA_DEV_APP, ORCA_DEV_LAUNCH_MARKER_FILE } from './orca-dev-app'
 
 export async function writeOrcaDevLaunchMarker(args: {

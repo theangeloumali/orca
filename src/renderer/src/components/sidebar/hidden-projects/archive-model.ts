@@ -2,19 +2,16 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
-} from '../../../../../shared/execution-host/execution-host'
+} from '#shared/execution-host/execution-host'
 import {
   createRepoRowExecutionHostLookup,
   resolveWorktreeExecutionHost,
   type ExecutionHostOwnerLookup
-} from '../../../../../shared/execution-host/worktree-execution-host-resolution'
-import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-projects'
-import {
-  getProjectLastActiveAt,
-  isIdleProject
-} from '../../../../../shared/project/catalog/idle-projects'
-import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { Worktree } from '../../../../../shared/worktree/types'
+} from '#shared/execution-host/worktree-execution-host-resolution'
+import { isRepoHidden } from '#shared/project/catalog/hidden-projects'
+import { getProjectLastActiveAt, isIdleProject } from '#shared/project/catalog/idle-projects'
+import type { Repo } from '#shared/repository/repo-types'
+import type { Worktree } from '#shared/worktree/types'
 import { getWorktreeVisitTimestamp } from '@/lib/workspace/activation/worktree-visit-recency'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 
@@ -123,7 +120,7 @@ export function createLastActiveAtSelector(): LastActiveAtSelector {
 export {
   getRepoRowIdentitiesKey,
   isIdleHintDismissed
-} from '../../../../../shared/project/catalog/idle-hint-dismissal'
+} from '#shared/project/catalog/idle-hint-dismissal'
 
 export function selectIdleListedRepos(
   repos: readonly Repo[],

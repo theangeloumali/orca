@@ -2,21 +2,19 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
-import { createUIStore } from '@/store/slices/ui/ui-slice-test-harness'
+import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
+import { createTestStore } from '@/store/testing/app-store-test-fixture'
 import type { AppState } from '@/store/types'
-import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
-import { getFolderWorkspaceWorktree } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
-import {
-  folder,
-  group,
-  lineage,
-  repo,
-  wt
-} from '../parity/sidebar-list-golden-factories.test-fixture'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { getFolderWorkspaceWorktree } from '#shared/folder-workspaces/folder-workspace-worktree'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import type { Repo } from '#shared/repository/repo-types'
+import type { WorktreeLineage } from '#shared/worktree/lineage-types'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { useSidebarWorktreeFilters, type SidebarWorktreeFilters } from './use-filters'
 
-let store = createUIStore()
+let store = createTestStore()
 vi.mock('@/store', async () => {
   const { useStore: useBoundStore } = await import('zustand')
   return {
@@ -33,13 +31,13 @@ vi.mock('@/store/slices/runtime-status/views/runtime-status-owner', () => ({
   readRuntimeStatuses: () => new Map()
 }))
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 let container: HTMLDivElement | null = null
 
 afterEach(() => {
   container?.remove()
   container = null
-  store = createUIStore()
+  store = createTestStore()
 })
 
 function renderFilters(): SidebarWorktreeFilters {
@@ -58,10 +56,51 @@ function renderFilters(): SidebarWorktreeFilters {
   return filters
 }
 
-const app = repo('repo-1', 'App')
-const parent = wt(app, 'main', { displayName: 'Main' })
-const child = wt(app, 'login', { displayName: 'Login' })
-const notes = folder('fw-notes', 'pg-1', { name: 'Notes' })
+const app: Repo = {
+  id: 'repo-1',
+  path: '/repo-1',
+  displayName: 'App',
+  badgeColor: '#737373',
+  addedAt: 1
+}
+const parent = makeWorktree({
+  id: 'repo-1::/w/main',
+  repoId: app.id,
+  instanceId: 'instance-main',
+  path: '/w/main',
+  branch: 'refs/heads/main',
+  displayName: 'Main'
+})
+const child = makeWorktree({
+  id: 'repo-1::/w/login',
+  repoId: app.id,
+  instanceId: 'instance-login',
+  path: '/w/login',
+  branch: 'refs/heads/login',
+  displayName: 'Login'
+})
+const childOfParent: WorktreeLineage = {
+  worktreeId: child.id,
+  worktreeInstanceId: 'instance-login',
+  parentWorktreeId: parent.id,
+  parentWorktreeInstanceId: 'instance-main',
+  origin: 'orchestration',
+  capture: { source: 'orchestration-context', confidence: 'explicit' },
+  createdAt: 1
+}
+const alpha: ProjectGroup = {
+  id: 'pg-1',
+  name: 'Alpha',
+  parentPath: null,
+  parentGroupId: null,
+  createdFrom: 'manual',
+  tabOrder: 0,
+  isCollapsed: false,
+  color: null,
+  createdAt: 1,
+  updatedAt: 1
+}
+const notes = makeFolderWorkspace({ id: 'fw-notes', projectGroupId: alpha.id, name: 'Notes' })
 
 function reveal(target: Parameters<SidebarWorktreeFilters['revealWorkspaceFilters']>[0]): void {
   const filters = renderFilters()
@@ -73,8 +112,8 @@ function seed(sidebarFindQuery: string): void {
     settings: getDefaultSettings('/home/me'),
     repos: [app],
     worktreesByRepo: { [app.id]: [parent, child] },
-    worktreeLineageById: { [child.id]: lineage(child, parent) },
-    projectGroups: [group('pg-1', 'Alpha')],
+    worktreeLineageById: { [child.id]: childOfParent },
+    projectGroups: [alpha],
     folderWorkspaces: [notes],
     sidebarFindQuery
   })

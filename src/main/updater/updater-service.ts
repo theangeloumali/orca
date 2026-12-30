@@ -15,7 +15,8 @@ import type {
 import type { ReleaseBuild, ReleaseChannel } from '../../shared/updater/release-channel'
 import type { ReleaseBuildListOptions } from './releases/updater-release-build-cache'
 import { UpdaterSetup, type UpdaterSetupOptions } from './lifecycle/updater-setup'
-import type { UpdateInstallMode } from './lifecycle/updater-state'
+import type { UpdateInstallMode, UpdateInstallTrigger } from './lifecycle/updater-state'
+import { wslMoveInstallHold } from './lifecycle/updater-wsl-move-install-hold'
 import { OFFICIAL_UPDATES_DISABLED } from './fork-build-updates'
 import { createForkUpdater } from './fork/create-fork-updater'
 import { startForkUpdateChecks } from './fork/fork-update-checks'
@@ -30,16 +31,18 @@ let automaticDownloads: () => boolean = () => true
 let forkUpdaterActive = false
 const forkUpdater = OFFICIAL_UPDATES_DISABLED
   ? createForkUpdater({
-      publish: (status) => updater.publishExternalStatus(status),
+      publish: (status) => updater.fork.publishExternalStatus(status),
       automaticDownloads: () => automaticDownloads(),
-      windowsInstallDirectory: () => updater.getWindowsInstallDirectory(),
-      beforeQuit: () => updater.runForkPreInstallCleanup()
+      windowsInstallDirectory: () => updater.fork.getWindowsInstallDirectory(),
+      beforeQuit: (trigger) => updater.fork.prepareForkInstall(trigger),
+      onInstallStopped: () => updater.fork.releasePreparedWindow()
     })
   : null
 
 if (forkUpdater) {
   // Hoisted declarations; each already routes to the fork updater.
-  updater.routeRemoteUpdatesToFork({
+  updater.fork.routeRemoteUpdatesToFork({
+    isActive: () => forkUpdaterActive,
     check: () => checkForUpdatesFromMenu(),
     download: downloadUpdate,
     install: quitAndInstall
@@ -51,6 +54,7 @@ registerUpdaterService({
   isQuittingForUpdate: () => updater.isQuittingForUpdate(),
   isNativeUpdateInstallUnderWay: () => updater.isNativeUpdateInstallUnderWay(),
   applyTeamPolicyBeforeQuit: () => updater.applyTeamPolicyBeforeQuit(),
+  recordInstallOnQuit: () => updater.recordInstallOnQuit(),
   applyAutomaticUpdatesSetting: () => updater.applyAutomaticUpdatesSetting()
 })
 
@@ -130,20 +134,20 @@ export function downloadUpdate(): void {
   updater.downloadUpdate()
 }
 
-export function quitAndInstall(): QuitAndInstallAdmission {
+export function quitAndInstall(trigger: UpdateInstallTrigger = 'manual'): QuitAndInstallAdmission {
   if (forkUpdater) {
     if (!forkUpdaterActive) {
       return { accepted: false, reason: 'unsupported-install' }
     }
     // The fork install is asynchronous; a start failure reaches the waiting window as an abort event.
-    void forkUpdater.install().then((started) => {
+    void forkUpdater.install(trigger).then((started) => {
       if (!started) {
-        updater.notifyQuitAndInstallAborted()
+        updater.fork.notifyQuitAndInstallAborted()
       }
     })
     return { accepted: true }
   }
-  return updater.quitAndInstall('manual')
+  return updater.quitAndInstall(trigger)
 }
 
 export function getInstallReadiness(expectedVersion?: string): InstallReadiness {
@@ -153,10 +157,13 @@ export function getInstallReadiness(expectedVersion?: string): InstallReadiness 
     }
     // The native updater never downloads here; the fork publishes its own downloaded status.
     const status = updater.getUpdateStatus()
-    return status.state === 'downloaded' &&
-      (expectedVersion === undefined || status.version === expectedVersion)
-      ? { ok: true }
-      : { ok: false, reason: 'version-mismatch' }
+    if (
+      status.state !== 'downloaded' ||
+      (expectedVersion !== undefined && status.version !== expectedVersion)
+    ) {
+      return { ok: false, reason: 'version-mismatch' }
+    }
+    return wslMoveInstallHold() ? { ok: false, reason: 'wsl-move-hold' } : { ok: true }
   }
   return updater.getInstallReadiness(expectedVersion)
 }

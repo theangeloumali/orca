@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
-import { folder } from '@/components/sidebar/worktree-list/parity/sidebar-list-golden-factories.test-fixture'
-import {
-  repo,
-  worktree
-} from '@/components/sidebar/worktree-list/grouping/worktree-list-groups-test-fixtures'
-import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
-import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
+import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
+import { TEST_REPO } from '@/store/repos/repo.test-fixture'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { getNotificationWorkspaceLabels } from './notification-workspace-labels'
-import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 
 // Local builder: the shared fixture was removed upstream.
 function makeProjectGroup(overrides: Partial<ProjectGroup>): ProjectGroup {
@@ -29,6 +27,8 @@ function makeProjectGroup(overrides: Partial<ProjectGroup>): ProjectGroup {
   }
 }
 
+const repo = { ...TEST_REPO, displayName: 'orca' }
+const worktree = makeWorktree({ id: 'wt-1', repoId: repo.id })
 const M1: ExecutionHostId = 'runtime:env-b'
 const settings = {
   ...getDefaultSettings('/home/me'),
@@ -58,7 +58,11 @@ describe('getNotificationWorkspaceLabels device prefix', () => {
   })
 
   it("names another machine's folder workspace by machine before its group", () => {
-    const m1Folder = folder('fw-1', 'pg-1', { executionHostId: M1 })
+    const m1Folder = makeFolderWorkspace({
+      id: 'fw-1',
+      projectGroupId: 'pg-1',
+      executionHostId: M1
+    })
     useAppStore.setState({
       settings,
       folderWorkspaces: [m1Folder],

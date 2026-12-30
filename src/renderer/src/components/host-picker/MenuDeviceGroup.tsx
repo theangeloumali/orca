@@ -1,7 +1,7 @@
 import React, { useId } from 'react'
 import { DropdownMenuGroup, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
-import { useHostDisplayLabel } from '@/components/sidebar/worktree-list/controls/use-host-display-label'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { useHostDisplayLabel } from '@/runtime/hosts/display/use-host-display-label'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { HostRowIcon } from './host-row-icon'
 
 /** A menu section headed by its machine; without a heading it renders its rows alone. */

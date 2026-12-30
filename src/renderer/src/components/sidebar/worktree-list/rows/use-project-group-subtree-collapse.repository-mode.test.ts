@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
-import type { ProjectHostSetup } from '../../../../../../shared/project/project-types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import type { ProjectHostSetup } from '#shared/project/project-types'
+import type { Repo } from '#shared/repository/repo-types'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { getVisibleProjectGroupSubtreeKeys } from './use-project-group-subtree-collapse'
 
 const PROJECT = 'github:acme/orca'

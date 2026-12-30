@@ -10,13 +10,13 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import type { HostSectionTint } from '../../../../../../shared/execution-host/host-setting-overrides'
+import type { HostSectionTint } from '#shared/execution-host/host-setting-overrides'
 import {
   AUTO_HOST_COLORS,
   HOST_COLOR_NONE,
   HOST_SECTION_TINTS,
   type AutoHostColor
-} from '../../../../../../shared/execution-host/host-appearance'
+} from '#shared/execution-host/host-appearance'
 import { openSidebarColorsSettings, type AppearanceControls } from './appearance-controls'
 import { HOST_COLOR_AUTO } from './host-color-menu'
 

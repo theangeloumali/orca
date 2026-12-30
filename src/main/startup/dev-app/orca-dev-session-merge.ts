@@ -6,20 +6,20 @@ import {
   isSeededSessionField,
   isSessionField
 } from '../../persistence/moving-wsl-projects/terminal-state/wsl-move-session-rewrite'
-import { editorTabShowsFile } from '../../../shared/workspace-layout/editor-tabs/workspace-layout-editor-tab-file'
-import { collectTabGroupLayoutGroupIds } from '../../../shared/workspace-layout/tab-groups/tab-group-moves'
-import { WORKSPACE_SESSION_FIELD_OWNERSHIP } from '../../../shared/workspace-session/workspace-session-host-field-ownership'
+import { editorTabShowsFile } from '#shared/workspace-layout/editor-tabs/workspace-layout-editor-tab-file'
+import { collectTabGroupLayoutGroupIds } from '#shared/workspace-layout/tab-groups/tab-group-moves'
+import { WORKSPACE_SESSION_FIELD_OWNERSHIP } from '#shared/workspace-session/workspace-session-host-field-ownership'
 import {
   isWorkspaceSessionRecord,
   type WorkspaceSessionRecord
-} from '../../../shared/workspace-session/workspace-session-host-records'
+} from '#shared/workspace-session/workspace-session-host-records'
 import {
   ownedEditorFileId,
   paneBelongsToTabs
-} from '../../../shared/workspace-session/workspace-session-pane-ownership'
-import { safeParseWorkspaceSession } from '../../../shared/workspace-session/workspace-session-schema'
-import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
-import { filterWorkspaceSessionTabs } from '../../../shared/workspace-session/workspace-session-tab-filter'
+} from '#shared/workspace-session/workspace-session-pane-ownership'
+import { safeParseWorkspaceSession } from '#shared/workspace-session/workspace-session-schema'
+import type { WorkspaceSessionState } from '#shared/workspace-session/workspace-session-state-types'
+import { filterWorkspaceSessionTabs } from '#shared/workspace-session/workspace-session-tab-filter'
 
 /** Terminal and tab-bar ids of an import: the ledger the next sync replaces. */
 export function importedTabIds(session: WorkspaceSessionState): string[] {

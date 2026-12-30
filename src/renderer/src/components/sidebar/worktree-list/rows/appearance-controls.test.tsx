@@ -4,11 +4,11 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
-import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import { HOST_COLOR_NONE } from '../../../../../../shared/execution-host/host-appearance'
-import { projectGroupOwnerColor } from '../../../../../../shared/project/groups/project-group-appearance'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
+import { HOST_COLOR_NONE } from '#shared/execution-host/host-appearance'
+import { projectGroupOwnerColor } from '#shared/project/groups/project-group-appearance'
 import {
   openSidebarColorsSettings,
   useHostAppearanceControls,

@@ -15,14 +15,13 @@ import {
   findIndexedRepoOwnerForHost,
   resolveIndexedRepoOwner
 } from '../lib/workspace/ownership/repo-owner-index'
-import '../lib/workspace/ownership/workspace-catalog-owner-index'
 import {
   getRepoExecutionHostId,
   getWorktreeExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { withDeviceLabel } from '../../../shared/sidebar-list/hosts/device-sections'
+import { withDeviceLabel } from '#shared/sidebar-list/hosts/device-sections'
 import { selectExecutionHostDisplayLabel } from '../runtime/hosts/display/execution-host-display-label'
 import type { Worktree } from '../../../shared/worktree/types'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'

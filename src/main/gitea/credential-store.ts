@@ -1,8 +1,9 @@
 import { inCredentialFileOrder, credentialFileExists } from '../credentials/credential-file-io'
-import { mkdir, readFile, unlink } from 'node:fs/promises'
+import { readFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { isFileMissing } from '#shared/errors/errno-code'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import {
   CredentialDecryptionError,
   credentialFileHasContent,
@@ -11,8 +12,8 @@ import {
   writeEncryptedCredential
 } from '../credentials/integration-credential-file'
 import { readCredentialFileProtection } from '../credentials/credential-file-protection'
-import type { SecretAtRestProtection } from '../../shared/secure-storage/secret-at-rest-protection'
-import { getOrcaHomeStateDir } from '../startup/dev-app/orca-home-state-dir'
+import type { SecretAtRestProtection } from '#shared/secure-storage/secret-at-rest-protection'
+import { ensureOrcaStateDir, orcaStateDir } from '../credentials/orca-home-state-dir'
 
 // Plaintext display metadata lets status reads avoid keychain prompts.
 export type GiteaStoredMetadata = {
@@ -37,16 +38,12 @@ let credentialError: string | null = null
 // Stays false after a restart until a request with the stored token succeeds.
 let storedCredentialChecked = false
 
-function getOrcaDir(): string {
-  return getOrcaHomeStateDir()
-}
-
 function getMetadataPath(): string {
-  return join(getOrcaDir(), 'gitea-credential.json')
+  return join(orcaStateDir(), 'gitea-credential.json')
 }
 
-function getSecretPath(): string {
-  return join(getOrcaDir(), 'gitea-credential.enc')
+export function getSecretPath(): string {
+  return join(orcaStateDir(), 'gitea-credential.enc')
 }
 
 function inStoreOrder<T>(run: () => Promise<T>): Promise<T> {
@@ -156,10 +153,7 @@ export function getGiteaCredentialProtection(): Promise<SecretAtRestProtection |
 
 export function saveGiteaCredential(input: GiteaCredentialSaveInput): Promise<void> {
   return inStoreOrder(async () => {
-    const dir = getOrcaDir()
-    if (!(await credentialFileExists(dir))) {
-      await mkdir(dir, { recursive: true })
-    }
+    await ensureOrcaStateDir()
     const secret: GiteaStoredSecret = { token: input.token, baseUrl: input.baseUrl }
     await writeEncryptedCredential('Gitea', getSecretPath(), JSON.stringify(secret))
     const metadata: GiteaStoredMetadata = {
@@ -180,10 +174,6 @@ export function saveGiteaCredential(input: GiteaCredentialSaveInput): Promise<vo
   })
 }
 
-function isMissingFileError(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT'
-}
-
 // Surface failed deletes so credentials cannot silently reappear on relaunch.
 export function clearStoredGiteaCredential(): Promise<void> {
   return inStoreOrder(async () => {
@@ -193,7 +183,7 @@ export function clearStoredGiteaCredential(): Promise<void> {
     try {
       for (const path of [getSecretPath(), getMetadataPath()]) {
         await unlink(path).catch((error: unknown) => {
-          if (!isMissingFileError(error)) {
+          if (!isFileMissing(error)) {
             throw error
           }
         })

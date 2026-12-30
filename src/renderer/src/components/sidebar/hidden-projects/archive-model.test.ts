@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { repo } from '../worktree-list/grouping/worktree-list-groups-test-fixtures'
-import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { Repo } from '#shared/repository/repo-types'
 import {
   createLastActiveAtSelector,
   getLastActiveAtByRow,

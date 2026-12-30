@@ -3,12 +3,16 @@ import { appStoreActions } from '@/store/actions'
 import { createPortal } from 'react-dom'
 import { Search } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
-import { useAppStore } from '@/store/index'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { selectSidebarFilterState, sidebarHasActiveRowFilters } from './sidebar-filter-actions'
-import { countRepoMachines } from '../../../../../../shared/workspace-view/quick-filter-chips'
+import {
+  SIDEBAR_FILTER_KEYS,
+  selectSidebarFilterState,
+  sidebarHasActiveRowFilters
+} from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
+import { countRepoMachines } from '#shared/workspace-view/quick-filter-chips'
 import { SidebarClientFilterMenu } from './SidebarClientFilterMenu'
 import { SidebarFindField } from './SidebarFindField'
 import { SidebarQuickFilterChips } from './SidebarQuickFilterChips'
@@ -52,9 +56,9 @@ export function SidebarQuickFilterBar({
   /** Header slot for the find button while the chip row is hidden, so a mouse can still reach find. */
   findButtonTarget?: HTMLElement | null
 }): JSX.Element | null {
-  const machineCount = useAppStore((s) => countRepoMachines(s.repos))
-  const filterState = useAppStore(useShallow(selectSidebarFilterState))
-  const query = useAppStore((s) => s.sidebarFindQuery)
+  const machineCount = useAppStoreKey('repos', countRepoMachines)
+  const filterState = useAppStoreFields(SIDEBAR_FILTER_KEYS, useShallow(selectSidebarFilterState))
+  const query = useAppStoreKey('sidebarFindQuery')
   const setQuery = appStoreActions.setSidebarFindQuery
   const [findOpen, setFindOpen] = useState(false)
   const [focusRequest, setFocusRequest] = useState(0)

@@ -3,12 +3,12 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
-import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
-import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { resolveHostSectionTint } from '../../../../../shared/execution-host/host-appearance'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
-import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import type { SshConnectionState } from '../../../../../shared/remote-runtime/ssh/ssh-types'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { getRepoExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
+import { resolveHostSectionTint } from '#shared/execution-host/host-appearance'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import type { PublicKnownRuntimeEnvironment } from '#shared/remote-runtime/host-catalog/runtime-environments'
+import type { SshConnectionState } from '#shared/remote-runtime/ssh/ssh-types'
 import { SidebarColorsSetting } from './SidebarColorsSetting'
 
 const runtime = (
@@ -39,7 +39,7 @@ const group = (overrides: Partial<ProjectGroup>): ProjectGroup => ({
   ...overrides
 })
 
-const storedHostColor = (hostId: string): string | null | undefined =>
+const storedHostColor = (hostId: ExecutionHostId): string | null | undefined =>
   useAppStore.getState().settings?.hostSettingOverrides?.[hostId]?.color
 
 beforeEach(() => {

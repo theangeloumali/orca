@@ -7,7 +7,7 @@ import {
   type ProjectGroupNestTarget
 } from './project-group-header-nest-drop'
 import type { ProjectGroupHeaderDragItem } from './project-group-header-drop'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import type {
   ProjectGroupHeaderDragSession,
   ProjectGroupNestDrop

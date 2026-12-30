@@ -8,6 +8,7 @@ function stateWith(showOnlyRunningTerminals: boolean): AddRepoSkipFinalizationSt
   return {
     activeRepoId: 'repo-new',
     filterRepoIds: [],
+    repos: [],
     showOnlyRunningTerminals,
     setActiveRepo: vi.fn(),
     setFilterRepoIds: vi.fn(),

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GITEA_CONNECT_FAILURE_COPY } from '../../../../../shared/gitea/gitea-credentials'
+import { GITEA_CONNECT_FAILURE_COPY } from '#shared/gitea/gitea-credentials'
 import { GiteaCredentialsDialog } from './gitea-credentials-dialog'
 
 const FAKE_TOKEN = 'fake-gitea-token'
@@ -65,6 +65,26 @@ describe('GiteaCredentialsDialog', () => {
     expect(serverUrl.getAttribute('spellcheck')).toBe('false')
     expect(serverUrl.getAttribute('name')).toBe('serverUrl')
     expect(screen.getByLabelText('Access token').getAttribute('aria-invalid')).toBe('false')
+  })
+
+  it('starts from the saved server with an empty token and no error each time it opens', async () => {
+    connect.mockResolvedValue({
+      ok: false,
+      errorCode: 'rejected',
+      error: GITEA_CONNECT_FAILURE_COPY.rejected
+    })
+    const dialog = (open: boolean, initialBaseUrl: string) => (
+      <GiteaCredentialsDialog open={open} onOpenChange={() => {}} initialBaseUrl={initialBaseUrl} />
+    )
+    const { rerender } = render(dialog(true, 'https://old.example.test/api/v1'))
+    expect(screen.getByLabelText('Server URL')).toHaveProperty('value', 'https://old.example.test')
+    submit()
+    await screen.findByText(GITEA_CONNECT_FAILURE_COPY.rejected)
+    rerender(dialog(false, 'https://new.example.test/api/v1'))
+    rerender(dialog(true, 'https://new.example.test/api/v1'))
+    expect(screen.getByLabelText('Server URL')).toHaveProperty('value', 'https://new.example.test')
+    expect(screen.getByLabelText('Access token')).toHaveProperty('value', '')
+    expect(screen.queryByText(GITEA_CONNECT_FAILURE_COPY.rejected)).toBeNull()
   })
 
   it('shows the unwrapped IPC error when the connect call throws', async () => {

@@ -2,31 +2,35 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
 import { readHiddenVmCheckouts } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import { folder } from '../parity/sidebar-list-golden-factories.test-fixture'
+import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { repo, worktree } from '../grouping/worktree-list-groups-test-fixtures'
-import { computeVisibleWorktrees } from '../listing/compute-visible-worktrees'
-import type * as VisibleWorktreesModule from '../listing/compute-visible-worktrees'
-import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
-import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
-import { toRuntimeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import { toRemoteRuntimePtyId } from '../../../../../../shared/remote-runtime/remote-runtime-pty-id'
-import type { WslHostConnectionState } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
+import { computeVisibleWorktrees } from '@/lib/workspace/sidebar-visibility/compute-visible-worktrees'
+import type * as VisibleWorktreesModule from '@/lib/workspace/sidebar-visibility/compute-visible-worktrees'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { getWorktreeHostIdentity } from '#shared/worktree/host-qualified-identity'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { toRuntimeExecutionHostId } from '#shared/execution-host/execution-host'
+import { toRemoteRuntimePtyId } from '#shared/remote-runtime/remote-runtime-pty-id'
+import type { WslHostConnectionState } from '#shared/remote-runtime/wsl-hosts/wsl-host-types'
 import {
   createActiveOnlySummarySelector,
   type ActiveOnlySummaryContext
 } from './active-only-summary-selector'
 
-vi.mock('../listing/compute-visible-worktrees', async (importOriginal) => {
+vi.mock('@/lib/workspace/sidebar-visibility/compute-visible-worktrees', async (importOriginal) => {
   const actual = await importOriginal<typeof VisibleWorktreesModule>()
   return { ...actual, computeVisibleWorktrees: vi.fn(actual.computeVisibleWorktrees) }
 })
 
 const running = { ...worktree, id: 'wt-running' }
 const idle = { ...worktree, id: 'wt-idle' }
-const runningFolder = folder('fw-running', 'pg-1')
+const runningFolder = makeFolderWorkspace({
+  id: 'fw-running',
+  name: 'fw-running',
+  projectGroupId: 'pg-1'
+})
 const STATUSES = new Map()
-const idleFolder = folder('fw-idle', 'pg-1')
+const idleFolder = makeFolderWorkspace({ id: 'fw-idle', name: 'fw-idle', projectGroupId: 'pg-1' })
 const emptyRepo = { ...repo, id: 'repo-empty', path: '/tmp/empty', displayName: 'empty' }
 
 function context(overrides: Partial<ActiveOnlySummaryContext> = {}): ActiveOnlySummaryContext {

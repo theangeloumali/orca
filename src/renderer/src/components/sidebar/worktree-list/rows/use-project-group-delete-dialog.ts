@@ -2,17 +2,15 @@ import { useCallback, useMemo, useState } from 'react'
 import { appStoreActions } from '@/store/actions'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { projectRemovalTargets } from '../../workspace-actions/deletion/removal-unsaved-files'
 import { confirmUnsavedDiscard } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
 import { translate } from '@/i18n/i18n'
+import { projectRemovalMayDestroyRecipeVm } from '@/store/repos/recipe-vm-project-removal'
 import { selectProjectGroupRemovalTargets } from '@/store/project-groups/project-group-removal-targets'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import {
-  selectDetectedWorktreesByRepo,
-  selectWorktreesByRepo
-} from '@/store/workspaces/catalog/workspace-record-fields'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import type { Repo } from '#shared/repository/repo-types'
+import { getRepoExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
 import { runWithFinally } from '@/lib/run-with-finally'
 
 export type ProjectGroupDeleteDialogState = {
@@ -94,8 +92,22 @@ export function useProjectGroupDeleteDialog(args: {
   )
   const removeContainedProjects =
     deleteProjectCount > 0 && deleteDialog?.removeContainedProjects === true
-  const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
-  const detectedWorktreesByRepo = useAppStore((s) => selectDetectedWorktreesByRepo(s))
+  const worktreesByRepo = useAppStoreKey('worktreesByRepo')
+  const detectedWorktreesByRepo = useAppStoreKey('detectedWorktreesByRepo')
+  const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
+  const deleteTouchesRecipeVm = useMemo(() => {
+    const members = new Set(deleteTargets?.projects.map(({ id, hostId }) => `${hostId} ${id}`))
+    return (
+      members.size > 0 &&
+      repos.some((repo) => {
+        const hostId = getRepoExecutionHostId(repo)
+        return (
+          members.has(`${hostId} ${repo.id}`) &&
+          projectRemovalMayDestroyRecipeVm({ runtimeEnvironments, worktreesByRepo }, repo, hostId)
+        )
+      })
+    )
+  }, [deleteTargets, repos, runtimeEnvironments, worktreesByRepo])
   const deleteUnsavedTargets = useMemo(
     () =>
       removeContainedProjects && deleteTargets
@@ -147,6 +159,7 @@ export function useProjectGroupDeleteDialog(args: {
     setDeleteDialog,
     deleteProjectCount,
     deleteProjectNames,
+    deleteTouchesRecipeVm,
     removeContainedProjects,
     deleteUnsavedTargets,
     handleDeleteProjectGroup,

@@ -1,6 +1,6 @@
 import React, { createContext, use, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { DEFAULT_REPO_BADGE_COLOR } from '../../../../../../shared/repository/appearance/repo-badge-color'
+import { DEFAULT_REPO_BADGE_COLOR } from '#shared/repository/appearance/repo-badge-color'
 import { CustomColorDialog } from '../../CustomColorDialog'
 import { useProjectGroupAppearanceControls, type ShownGroupColor } from './appearance-controls'
 

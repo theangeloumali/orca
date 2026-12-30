@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
-import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import {
   connectGitea,
   disconnectGitea,
@@ -12,7 +12,7 @@ import {
   type GiteaConnectResult,
   type GiteaConnectionStatus,
   giteaConnectFailure
-} from '../../../shared/gitea/gitea-credentials'
+} from '#shared/gitea/gitea-credentials'
 
 // Caps keep an oversized renderer payload out of URL parsing and the keychain.
 const connectArgsSchema = lazyZodSchema(

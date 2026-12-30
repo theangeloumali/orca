@@ -1,40 +1,56 @@
-import { spawn, type ChildProcess } from 'node:child_process'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readLibprocProcessFilePath } from '#shared/process-observation/darwin/libproc-addon'
+import { readExecutablePath } from '#shared/terminal/pty/native-process/shell-process-readiness'
 import { resolveProcessCwd } from './process-cwd'
 
-// No in-process reader, so the cwd comes from lsof.
-vi.mock('../../../shared/process-observation/darwin/libproc-addon', () => ({
-  readLibprocProcessFilePath: async () => undefined
+vi.mock('#shared/process-observation/darwin/libproc-addon', () => ({
+  readLibprocProcessFilePath: vi.fn()
+}))
+vi.mock('#shared/terminal/pty/native-process/shell-process-readiness', () => ({
+  readExecutablePath: vi.fn()
 }))
 
-let child: ChildProcess | undefined
-let root: string | undefined
+const PROJECT = '/projects/alpha'
+const SPAWN_HELPER = '/app/node-pty/build/orca-napi-darwin-arm64/spawn-helper'
+let nextUnusedPid = 50_000_000
 
-afterEach(() => {
-  child?.kill('SIGKILL')
-  if (root) {
-    rmSync(root, { recursive: true, force: true })
-  }
-  vi.unstubAllEnvs()
+function processReporting(reads: { cwd: string[]; executable: string | null }): number {
+  const cwds = [...reads.cwd]
+  vi.mocked(readLibprocProcessFilePath).mockImplementation(async () => cwds.shift() ?? null)
+  vi.mocked(readExecutablePath).mockResolvedValue(reads.executable)
+  nextUnusedPid += 1
+  return nextUnusedPid
+}
+
+describe('resolveProcessCwd', () => {
+  beforeEach(() => {
+    vi.mocked(readLibprocProcessFilePath).mockReset()
+    vi.mocked(readExecutablePath).mockReset()
+  })
+
+  it('does not report our own folder for a terminal whose shell has not started', async () => {
+    const pid = processReporting({ cwd: [process.cwd(), process.cwd()], executable: SPAWN_HELPER })
+    expect(await resolveProcessCwd(pid)).toBe('')
+  })
+
+  it('reads the folder again when the shell started right after the first read', async () => {
+    const pid = processReporting({ cwd: [process.cwd(), PROJECT], executable: '/bin/zsh' })
+    expect(await resolveProcessCwd(pid)).toBe(PROJECT)
+  })
+
+  it('reports our own folder for a shell that is really in it', async () => {
+    const pid = processReporting({ cwd: [process.cwd(), process.cwd()], executable: '/bin/zsh' })
+    expect(await resolveProcessCwd(pid)).toBe(process.cwd())
+  })
+
+  it('leaves the folder unknown when the running program cannot be read', async () => {
+    const pid = processReporting({ cwd: [process.cwd(), process.cwd()], executable: null })
+    expect(await resolveProcessCwd(pid)).toBe('')
+  })
+
+  it('does not look up the program for any other folder', async () => {
+    const pid = processReporting({ cwd: [PROJECT], executable: SPAWN_HELPER })
+    expect(await resolveProcessCwd(pid)).toBe(PROJECT)
+    expect(readExecutablePath).not.toHaveBeenCalled()
+  })
 })
-
-it.runIf(process.platform === 'darwin')(
-  'reads a non-ASCII cwd through lsof when Orca has no UTF-8 locale, as when started from the Dock',
-  async () => {
-    root = realpathSync(mkdtempSync(join(tmpdir(), 'orca-process-cwd-')))
-    const cwd = join(root, '작업 폴더')
-    mkdirSync(cwd)
-    for (const name of ['LANG', 'LC_ALL', 'LC_CTYPE']) {
-      vi.stubEnv(name, undefined)
-    }
-    child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
-      cwd,
-      stdio: 'ignore'
-    })
-
-    await expect(resolveProcessCwd(child.pid!)).resolves.toBe(cwd)
-  }
-)

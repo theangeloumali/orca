@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { REPO_COLORS } from '../../../../../../shared/repository/appearance/repo-badge-color'
-import { contrastRatio, mix, type Rgba } from '../../../../../../shared/color/rgba-contrast'
+import { REPO_COLORS } from '#shared/repository/appearance/repo-badge-color'
+import { contrastRatio, mix, type Rgba } from '#shared/color/rgba-contrast'
 import {
   builtInThemeTokens,
   cssRuleBody,
@@ -15,7 +15,7 @@ import {
   SIDEBAR_CONTRAST_THEMES,
   hostTintPercents,
   type HostTintLevel
-} from '../../../../../../shared/execution-host/host-tint-contrast'
+} from '#shared/execution-host/host-tint-contrast'
 
 const AA_BODY_TEXT = 4.5
 const hostCss = readFileSync(new URL('./host-appearance.css', import.meta.url), 'utf8')

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { createUIStore } from './ui-slice-test-harness'
+import { createTestStore } from '../../testing/app-store-test-fixture'
 
 describe('This machine chip restore list', () => {
   it('is kept while the chip narrows to this machine', () => {
-    const store = createUIStore()
+    const store = createTestStore()
     store.getState().setHostIdsBeforeThisMachineChip(['ssh:box'])
     store.getState().setVisibleWorkspaceHostIds(['local'])
     expect(store.getState().hostIdsBeforeThisMachineChip).toEqual(['ssh:box'])
   })
 
   it('is dropped when the host scope is changed by hand, so the chip turns off', () => {
-    const store = createUIStore()
+    const store = createTestStore()
     store.getState().setHostIdsBeforeThisMachineChip(['ssh:box'])
     store.getState().setVisibleWorkspaceHostIds(['local'])
     store.getState().setVisibleWorkspaceHostIds(['ssh:other'])

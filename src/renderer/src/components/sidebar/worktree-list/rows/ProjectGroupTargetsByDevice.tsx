@@ -2,11 +2,11 @@ import React, { useMemo } from 'react'
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu'
 import { MenuDeviceSections } from '@/components/host-picker/MenuDeviceGroup'
 import { useTranslate } from '@/i18n/use-translate'
-import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
-import { getProjectGroupTargetsByDevice } from '../../../../../../shared/project/groups/project-group-device-targets'
-import { useAppStore } from '@/store'
+import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
+import type { ProjectGroup } from '#shared/project/groups/project-group-types'
+import type { Repo } from '#shared/repository/repo-types'
+import { getProjectGroupTargetsByDevice } from '#shared/sidebar-list/project-groups/project-group-device-targets'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 /** "Move to group" choices headed by machine: the project's own machine first, the others greyed. */
 export function ProjectGroupTargetsByDevice({
@@ -21,7 +21,7 @@ export function ProjectGroupTargetsByDevice({
   onSelect: (groupId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const hostOrder = useAppStore((s) => s.workspaceHostOrder)
+  const hostOrder = useAppStoreKey('workspaceHostOrder')
   const ownerHostId = getRepoExecutionHostId(repo)
   const deviceTargets = useMemo(
     () => getProjectGroupTargetsByDevice({ groups: projectGroups, hostOrder, ownerHostId }),

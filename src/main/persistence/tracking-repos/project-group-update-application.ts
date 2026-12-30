@@ -1,10 +1,7 @@
-import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
-import type {
-  ProjectGroup,
-  ProjectGroupUpdate
-} from '../../../shared/project/groups/project-group-types'
-import { normalizeProjectGroupName } from '../../../shared/project/groups/project-groups'
-import { getNextRootProjectOrder } from '../../../shared/sidebar-list/sections/root-project-order'
+import type { PersistedState } from '#shared/orca-profiles/persisted-state-types'
+import type { ProjectGroup, ProjectGroupUpdate } from '#shared/project/groups/project-group-types'
+import { normalizeProjectGroupName } from '#shared/project/groups/project-groups'
+import { getNextRootProjectOrder } from '#shared/sidebar-list/sections/root-project-order'
 
 function applyGroupParent(
   state: PersistedState,

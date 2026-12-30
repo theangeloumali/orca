@@ -1,11 +1,11 @@
 // A reboot or heal replaces the PTY daemon and cuts its agents: a saved resume inside that window owes the
 // mid-turn agent one continue, soon after the window.
 
-import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
-import { findAgentResumeWindowFor } from '../../../runtime/agent-resume/agent-resume-window'
+import type { SleepingAgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-resume'
+import { findAgentResumeWindowFor } from '../../../daemon/resume-window/agent-resume-window'
 import { wantsRebootContinue } from '../../../runtime/agent-resume/continue-resumed-agent'
-import type { ResumeSpawnAdmission } from '../host-env/saved-resume-admission'
-import type { RebootContinueRequest } from '../../../runtime/agent-resume/reboot-continue-request'
+import type { ResumeSpawnAdmission } from '../../../pty/host-env/saved-resume-admission'
+import type { RebootResume } from '../../../runtime/session-lifecycle/projection/reboot-resume-runtime'
 
 type RebootContinueSpawn = {
   args: {
@@ -17,9 +17,14 @@ type RebootContinueSpawn = {
   resumeAdmission: ResumeSpawnAdmission | null
   deps: {
     runtime?: {
-      isWorkerRestartResumePane?(paneKey: string): boolean
-      continueRebootResumedAgent?(request: RebootContinueRequest): Promise<void>
-      markResumedPaneLive?(record: SleepingAgentSessionRecord): Promise<void>
+      parts: {
+        recovery: {
+          rebootResume: Pick<
+            RebootResume,
+            'isWorkerRestartResumePane' | 'continueRebootResumedAgent' | 'markResumedPaneLive'
+          >
+        }
+      }
     }
     store?: { getSettings?(): { nativeChatResumeWorkOnRestart?: boolean } | undefined }
   }
@@ -49,10 +54,11 @@ export function continueAfterRebootResume(
     return
   }
   const record: SleepingAgentSessionRecord | undefined = resumeAdmission.sourceRecord
+  const rebootResume = deps.runtime?.parts.recovery.rebootResume
   // A resumed agent runs in this boot, so the next reboot must see its record as written in it.
   if (record) {
-    void deps.runtime
-      ?.markResumedPaneLive?.(record)
+    void rebootResume
+      ?.markResumedPaneLive(record)
       .catch((error: unknown) =>
         console.warn('[pty] marking a resumed pane live failed', { paneKey, error })
       )
@@ -70,20 +76,19 @@ export function continueAfterRebootResume(
     return
   }
   askedPaneSessions.add(asked)
-  const runtime = deps.runtime
   if (
     !wantsRebootContinue({
       record,
       resumeWorkOnRestart: deps.store?.getSettings?.()?.nativeChatResumeWorkOnRestart === true,
-      heldByWorkerResume: runtime?.isWorkerRestartResumePane?.(paneKey) === true,
+      heldByWorkerResume: rebootResume?.isWorkerRestartResumePane(paneKey) === true,
       windowStartedAtMs: window.startedAtMs,
       windowEndedAtMs: window.endedAtMs
     })
   ) {
     return
   }
-  void runtime
-    ?.continueRebootResumedAgent?.({
+  void rebootResume
+    ?.continueRebootResumedAgent({
       paneKey,
       agent: record.agent,
       sessionId,

@@ -4,7 +4,7 @@ import type {
   GiteaConnectArgs,
   GiteaConnectResult,
   GiteaConnectionStatus
-} from '../../../shared/gitea/gitea-credentials'
+} from '#shared/gitea/gitea-credentials'
 
 export const giteaApi = {
   connect: (args: GiteaConnectArgs): Promise<GiteaConnectResult> =>

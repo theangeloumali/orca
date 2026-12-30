@@ -1,18 +1,24 @@
-import { useTranslation } from 'react-i18next'
 import React, { createContext, use, useCallback, useContext, useMemo, useState } from 'react'
 import { useRepoSshGate } from '@/lib/workspace/catalog/use-repo-ssh-gate'
 import { Ellipsis, Plus } from 'lucide-react'
-import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { lazyWithLocalRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenuPointAnchor,
+  type MenuAnchorPoint
+} from '@/components/ui/dropdown-menu-point-anchor'
+import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type {
   Repo,
   WorktreeVisibilityDefaults
 } from '../../../../../../shared/repository/repo-types'
+import { isEventTargetInsideCurrentTarget } from '../../workspace-card/controller/worktree-card-dom-events'
+import { orderHoldListOf } from '../listing/use-order-hold'
 import { REPO_HEADER_ACTION_BUTTON_CLASS } from './repo-header-action-button-class'
 import { ProjectHeaderSelectionActionsContext } from './project-header-selection-context'
 import { getRepoHeaderCreateState } from './repo-header-create-state'
@@ -25,7 +31,7 @@ import {
   type ResolvedProjectWindowEntry
 } from './RepoHeaderWindowMenuItems'
 
-const LazyRepoHeaderProjectActionsMenuContent = lazyWithRetry(
+const LazyRepoHeaderProjectActionsMenuContent = lazyWithLocalRetry(
   () =>
     import('./RepoHeaderProjectActionsMenuContent').then((module) => ({
       default: module.RepoHeaderProjectActionsMenuContent
@@ -35,7 +41,7 @@ const LazyRepoHeaderProjectActionsMenuContent = lazyWithRetry(
 
 export type RepoHeaderProjectActions = {
   getWorktreeVisibilityDefaults: (repo: Repo) => WorktreeVisibilityDefaults | undefined
-  onOpenRepoSettings: (projectId: string, sectionId?: string) => void
+  onOpenRepoSettings: (repo: Repo, sectionId?: string) => void
   onOpenWorktreeVisibility: (repo: Repo) => void
   onCreateGroupFromRepo: (repo: Repo) => void
   onMoveProjectToGroup: (repo: Repo, groupId: string) => void
@@ -49,12 +55,14 @@ type RepoHeaderMenuContextValue = {
   readonly buttonMenuOpen: boolean
   readonly onButtonOpenChange: (open: boolean) => void
   readonly resolvedWindowEntries: readonly ResolvedProjectWindowEntry[] | null
+  readonly menuSelection: readonly Repo[] | null
 }
 
 const RepoHeaderMenuContext = createContext<RepoHeaderMenuContextValue | null>(null)
 
 export function RepoHeaderMenuScope({
   repo,
+  iconRepo,
   hostRepos,
   label,
   projectGroups,
@@ -62,6 +70,7 @@ export function RepoHeaderMenuScope({
   children
 }: {
   repo: Repo | null
+  iconRepo?: Repo
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
   projectGroups: readonly ProjectGroup[]
@@ -69,22 +78,25 @@ export function RepoHeaderMenuScope({
   children: React.ReactNode
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const [anchorPoint, setAnchorPoint] = useState<{ x: number; y: number } | null>(null)
+  const [anchorPoint, setAnchorPoint] = useState<MenuAnchorPoint | null>(null)
   const [resolvedWindowEntries, setResolvedWindowEntries] = useState<
     readonly ResolvedProjectWindowEntry[] | null
   >(null)
+  const [menuSelection, setMenuSelection] = useState<readonly Repo[] | null>(null)
+  const selectionActions = use(ProjectHeaderSelectionActionsContext)
   const hasOpenedContextMenu = useLatchedOpen(open && anchorPoint !== null)
 
   const requestOpen = useCallback(
-    (point: { x: number; y: number } | null): void => {
+    (point: MenuAnchorPoint | null): void => {
       if (!repo) {
         return
       }
       setResolvedWindowEntries(getProjectHeaderWindowEntries(repo, hostRepos))
+      setMenuSelection(selectionActions?.getMenuSelection(repo) ?? null)
       setAnchorPoint(point)
       setOpen(true)
     },
-    [hostRepos, repo]
+    [hostRepos, repo, selectionActions]
   )
 
   const handleOpenChange = useCallback(
@@ -93,6 +105,7 @@ export function RepoHeaderMenuScope({
         setOpen(false)
         setAnchorPoint(null)
         setResolvedWindowEntries(null)
+        setMenuSelection(null)
         return
       }
       requestOpen(null)
@@ -105,9 +118,10 @@ export function RepoHeaderMenuScope({
     () => ({
       buttonMenuOpen,
       onButtonOpenChange: handleOpenChange,
-      resolvedWindowEntries
+      resolvedWindowEntries,
+      menuSelection
     }),
-    [buttonMenuOpen, handleOpenChange, resolvedWindowEntries]
+    [buttonMenuOpen, handleOpenChange, resolvedWindowEntries, menuSelection]
   )
 
   if (!repo) {
@@ -117,13 +131,20 @@ export function RepoHeaderMenuScope({
   const handleContextMenu = (event: React.MouseEvent<HTMLDivElement>): void => {
     event.preventDefault()
     event.stopPropagation()
+    // Why: right-clicks on the open menu bubble here through its portal and would move it onto another project.
+    if (!isEventTargetInsideCurrentTarget(event.currentTarget, event.target)) {
+      return
+    }
     const isKeyboardTrigger = event.clientX === 0 && event.clientY === 0
     if (isKeyboardTrigger) {
       requestOpen(null)
       return
     }
-    const bounds = event.currentTarget.getBoundingClientRect()
-    requestOpen({ x: event.clientX - bounds.left, y: event.clientY - bounds.top })
+    requestOpen({
+      x: event.clientX,
+      y: event.clientY,
+      orderHoldList: orderHoldListOf(event.currentTarget)
+    })
   }
 
   return (
@@ -132,27 +153,21 @@ export function RepoHeaderMenuScope({
         {children}
         {anchorPoint !== null ? (
           <DropdownMenu modal={false} open={open} onOpenChange={handleOpenChange}>
-            <DropdownMenuTrigger asChild>
-              <button
-                aria-hidden
-                tabIndex={-1}
-                className="pointer-events-none absolute size-px opacity-0"
-                style={{ left: anchorPoint.x, top: anchorPoint.y }}
-              />
-            </DropdownMenuTrigger>
+            <DropdownMenuPointAnchor {...anchorPoint} />
             {hasOpenedContextMenu ? (
-              <React.Suspense fallback={null}>
-                <LazyRepoHeaderProjectActionsMenuContent
-                  repo={repo}
-                  hostRepos={hostRepos}
-                  label={label}
-                  projectGroups={projectGroups}
-                  actions={actions}
-                  resolvedWindowEntries={resolvedWindowEntries}
-                  align="start"
-                  sideOffset={0}
-                />
-              </React.Suspense>
+              <LazyRepoHeaderProjectActionsMenuContent
+                fallback={null}
+                repo={repo}
+                iconRepo={iconRepo}
+                hostRepos={hostRepos}
+                label={label}
+                projectGroups={projectGroups}
+                menuSelection={menuSelection}
+                actions={actions}
+                resolvedWindowEntries={resolvedWindowEntries}
+                align="start"
+                sideOffset={0}
+              />
             ) : null}
           </DropdownMenu>
         ) : null}
@@ -164,12 +179,15 @@ export function RepoHeaderMenuScope({
 // Memoized: the sidebar re-renders every header row when the active workspace changes.
 export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjectActionsMenu({
   repo,
+  iconRepo,
   hostRepos,
   label,
   projectGroups,
   actions
 }: {
   repo: Repo
+  /** The checkout the header's icon comes from; only Change Project Icon opens on it. */
+  iconRepo?: Repo
   /** A header spanning hosts: every copy it shows, which Archive archives together. */
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
@@ -177,41 +195,34 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
   actions: RepoHeaderProjectActions
 }): React.JSX.Element {
   const t = useTranslate()
-  // Memoized: subscribe so a language change still repaints its labels.
-  useTranslation()
   const scope = useContext(RepoHeaderMenuContext)
   const [localOpen, setLocalOpen] = useState(false)
   const [localResolved, setLocalResolved] = useState<readonly ResolvedProjectWindowEntry[] | null>(
     null
   )
+  const selectionActions = use(ProjectHeaderSelectionActionsContext)
+  const [localSelection, setLocalSelection] = useState<readonly Repo[] | null>(null)
 
   const handleLocalOpenChange = (nextOpen: boolean): void => {
     if (!nextOpen) {
       setLocalOpen(false)
       setLocalResolved(null)
+      setLocalSelection(null)
       return
     }
     setLocalResolved(getProjectHeaderWindowEntries(repo, hostRepos))
+    setLocalSelection(selectionActions?.getMenuSelection(repo) ?? null)
     setLocalOpen(true)
   }
 
   const open = scope ? scope.buttonMenuOpen : localOpen
   const onOpenChange = scope ? scope.onButtonOpenChange : handleLocalOpenChange
   const resolvedWindowEntries = scope ? scope.resolvedWindowEntries : localResolved
+  const menuSelection = scope ? scope.menuSelection : localSelection
   const hasOpened = useLatchedOpen(open)
-  const selectionActions = use(ProjectHeaderSelectionActionsContext)
-  // Snapshot on open: clicking into the portaled menu clears the live selection.
-  const [menuSelection, setMenuSelection] = useState<readonly Repo[] | null>(null)
 
   return (
-    <DropdownMenu
-      modal={false}
-      open={open}
-      onOpenChange={(next) => {
-        setMenuSelection(next ? (selectionActions?.getMenuSelection(repo) ?? null) : null)
-        onOpenChange(next)
-      }}
-    >
+    <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
@@ -240,17 +251,17 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
         </TooltipContent>
       </Tooltip>
       {hasOpened ? (
-        <React.Suspense fallback={null}>
-          <LazyRepoHeaderProjectActionsMenuContent
-            repo={repo}
-            hostRepos={hostRepos}
-            label={label}
-            projectGroups={projectGroups}
-            menuSelection={menuSelection}
-            actions={actions}
-            resolvedWindowEntries={resolvedWindowEntries}
-          />
-        </React.Suspense>
+        <LazyRepoHeaderProjectActionsMenuContent
+          fallback={null}
+          repo={repo}
+          iconRepo={iconRepo}
+          hostRepos={hostRepos}
+          label={label}
+          projectGroups={projectGroups}
+          menuSelection={menuSelection}
+          actions={actions}
+          resolvedWindowEntries={resolvedWindowEntries}
+        />
       ) : null}
     </DropdownMenu>
   )
@@ -258,6 +269,7 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
 
 export function RepoHeaderRepoButtons({
   repo,
+  iconRepo,
   hostRepos,
   label,
   pinHost,
@@ -266,6 +278,7 @@ export function RepoHeaderRepoButtons({
   actions
 }: {
   repo: Repo
+  iconRepo?: Repo
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
   pinHost: boolean
@@ -277,6 +290,7 @@ export function RepoHeaderRepoButtons({
     <>
       <RepoHeaderProjectActionsMenu
         repo={repo}
+        iconRepo={iconRepo}
         hostRepos={hostRepos}
         label={label}
         projectGroups={projectGroups}
@@ -308,8 +322,6 @@ export const RepoHeaderCreateWorkspaceButton = React.memo(function RepoHeaderCre
   onCreateForRepo: RepoHeaderProjectActions['onCreateForRepo']
 }): React.JSX.Element {
   const t = useTranslate()
-  // Memoized: subscribe so a language change still repaints its labels.
-  useTranslation()
   const sshGate = useRepoSshGate(repo)
   const createState = getRepoHeaderCreateState({ repo, label, sshGate }, t)
   const fallbackLabel = t(
@@ -349,6 +361,7 @@ export const RepoHeaderCreateWorkspaceButton = React.memo(function RepoHeaderCre
             className={REPO_HEADER_ACTION_BUTTON_CLASS}
             data-repo-header-action=""
             aria-label={createState?.ariaLabel ?? fallbackLabel}
+            {...keepPaneFocusPressProps}
             onKeyDown={stopRepoHeaderKeyboardToggle}
             onPointerDown={handleRepoHeaderActionPointerDown}
             onClick={(event) => {

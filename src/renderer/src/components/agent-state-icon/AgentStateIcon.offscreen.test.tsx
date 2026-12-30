@@ -67,11 +67,14 @@ it('marks the icon while it is scrolled off screen and clears the mark when it r
   expect(icon.hasAttribute('data-animation-offscreen')).toBe(false)
 })
 
-it('pauses every descendant animation under that mark, and under an unfocused window', () => {
+it('pauses every looping part under that mark, and everything under an unfocused window', () => {
   // happy-dom does not resolve the cascade, so assert the rule that consumes the mark.
   const pausedBy = (selector: string): boolean =>
     new RegExp(`${selector}[^{}]*\\{[^}]*animation-play-state:\\s*paused`).test(stylesheet)
-  expect(pausedBy(String.raw`\.agent-state-icon\[data-animation-offscreen\] \*`)).toBe(true)
+  const offscreenIcon = String.raw`\.agent-state-icon\[data-animation-offscreen\] \.agent-state-icon`
+  for (const loopingPart of ['__trace svg', '__flip', '__halo']) {
+    expect(pausedBy(offscreenIcon + loopingPart)).toBe(true)
+  }
   expect(pausedBy(String.raw`\.agent-state-icon:not\(\.agent-state-icon--moving\) \*`)).toBe(true)
 })
 

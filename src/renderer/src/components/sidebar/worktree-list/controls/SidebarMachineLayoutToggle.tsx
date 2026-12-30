@@ -1,5 +1,6 @@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 
 type MachineLayout = 'machines' | 'projects'
@@ -7,8 +8,8 @@ type MachineLayout = 'machines' | 'projects'
 /** Machines: one sidebar section per host; Projects: today's merged project list. */
 export function SidebarMachineLayoutToggle(): React.JSX.Element {
   const t = useTranslate()
-  const showMachineSections = useAppStore((s) => s.showWorkspaceHostSections)
-  const setShowMachineSections = useAppStore((s) => s.setShowWorkspaceHostSections)
+  const showMachineSections = useAppStoreKey('showWorkspaceHostSections')
+  const setShowMachineSections = appStoreActions.setShowWorkspaceHostSections
   const options: { id: MachineLayout; label: string }[] = [
     {
       id: 'machines',

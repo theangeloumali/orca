@@ -14,7 +14,7 @@ describe('Gitea sign-in copy', () => {
 
   it('keeps the variable step for Azure DevOps', () => {
     expect(hostedReviewSignInHint('azure-devops')).toBe(
-      'Set ORCA_AZURE_DEVOPS_TOKEN in this environment'
+      'Set ORCA_AZURE_DEVOPS_TOKEN (and ORCA_AZURE_DEVOPS_API_BASE_URL for self-hosted servers)'
     )
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
-import { countHostAgentActivity } from '../../../../../../shared/sidebar-list/hosts/host-agent-activity'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { countHostAgentActivity } from '#shared/sidebar-list/hosts/host-agent-activity'
 import { collectProjectGroupWorkspaceIds } from './use-project-group-agent-activity-counts'
 
 const subtree = new Set(['client', 'nested'])

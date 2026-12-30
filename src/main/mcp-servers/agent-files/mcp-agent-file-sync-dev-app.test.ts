@@ -13,7 +13,7 @@ vi.mock('node:os', async (importOriginal) => ({
 vi.mock('../mcp-host-list-folder', () => ({
   mcpHostListFolder: () => paths.folder
 }))
-vi.mock('../../../shared/app-lifecycle/app-environment', () => ({
+vi.mock('#shared/app-lifecycle/app-environment', () => ({
   getAppEnvironment: () => ({
     getPath: () => paths.userData,
     isPackaged: () => false

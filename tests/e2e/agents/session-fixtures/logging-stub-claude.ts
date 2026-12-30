@@ -1,7 +1,8 @@
 // A stub claude for reboot specs: it looks like Claude to resume readiness and logs every start and prompt.
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { isRecord } from '../../../../src/shared/agent-status/child-work/agent-status-child-work-value-guards'
+import { expect } from '@stablyai/playwright-test'
+import { isPlainRecord } from '../../../../src/shared/validation/plain-record'
 
 const STUB_AGENT = path.resolve('tests/e2e/fixtures/golden-stub-agent/golden-stub-agent.js')
 
@@ -51,7 +52,22 @@ export function writeLoggingStubClaude(dir: string): { command: string; log: str
 }
 
 function isStubEvent(value: unknown): value is StubEvent {
-  return isRecord(value) && (value.kind === 'start' || value.kind === 'prompt')
+  return isPlainRecord(value) && (value.kind === 'start' || value.kind === 'prompt')
+}
+
+export function withoutLauncherFlags(argv: string[]): string[] {
+  const resumeAt = argv.indexOf('--resume')
+  return resumeAt === -1 ? argv : argv.slice(resumeAt, resumeAt + 2)
+}
+
+export async function waitUntilStubLogStaysQuiet(log: string, quietMs: number): Promise<void> {
+  const askedAt = Date.now()
+  await expect
+    .poll(() => Date.now() - Math.max(askedAt, statSync(log).mtimeMs), {
+      timeout: quietMs * 4,
+      message: `the stub agents never went quiet for ${quietMs} ms`
+    })
+    .toBeGreaterThanOrEqual(quietMs)
 }
 
 export function readStubEvents(log: string): StubEvent[] {

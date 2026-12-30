@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
-import { useAppStore } from '@/store/index'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import { useNow } from '@/lib/window-activity/use-now'
 import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
@@ -8,21 +8,27 @@ import { getLiveAgentStatusByWorktreeId } from '@/lib/workspace/activity/worktre
 import { getTabIdToWorktreeId } from '@/lib/workspace/tabs/tab-worktree-index'
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
 import { getAgentPaneExecutionHost } from '@/store/slices/agent-status/pane-authority/agent-pane-execution-host'
-import type { AgentStatusEntry } from '../../../../../../shared/agent-status/contracts/agent-status-types'
-import { isFreshNonDoneAgentStatus } from '../../../../../../shared/agent-status/contracts/agent-status-freshness'
-import { resolveAgentStatusWorktreeId } from '../../../../../../shared/agent-status/identity/agent-status-worktree-attribution'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
+import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
+import { isFreshNonDoneAgentStatus } from '#shared/agent-status/contracts/agent-status-freshness'
+import { resolveAgentStatusWorktreeId } from '#shared/agent-status/identity/agent-status-worktree-attribution'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { GroupHeaderRow } from '#shared/sidebar-list/row-types'
 import {
   countHostAgentActivity,
   type HostAgentActivityCounts
-} from '../../../../../../shared/sidebar-list/hosts/host-agent-activity'
+} from '#shared/sidebar-list/hosts/host-agent-activity'
 import {
   getVisibleWorktreeTerminalActivityTabs,
   type TerminalActivityTab
-} from '../listing/visible-worktree-activity-inputs'
-import { hasLiveTerminalOnHost, type TerminalHostState } from '../listing/live-terminal-on-host'
-import { createPaneOwnershipProjection } from './project-activity-ownership'
+} from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
+import {
+  hasLiveTerminalOnHost,
+  type TerminalHostState
+} from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
+import {
+  createPaneOwnershipProjection,
+  SEAM_PANE_OWNERSHIP_FIELDS
+} from './project-activity-ownership'
 
 export type ProjectActivityCounts = HostAgentActivityCounts & { terminals: number }
 /** The workspace ids a header draws, per machine. */
@@ -121,7 +127,8 @@ export function useProjectActivityCounts(scope: HeaderWorkspaceScope): ProjectAc
     }),
     []
   )
-  return useAppStore(
+  return useAppStoreFields(
+    ['agentStatusEpoch', 'agentStatusByPaneKey', 'tabsByWorktree', ...SEAM_PANE_OWNERSHIP_FIELDS],
     useShallow((state) =>
       select(
         state,

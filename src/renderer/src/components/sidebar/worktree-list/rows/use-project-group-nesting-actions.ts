@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { appStoreActions } from '@/store/actions'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { moveProjectGroupToParent } from '@/store/project-groups/move-project-group'
 import type { ProjectGroupNameDialogState } from './use-project-group-dialogs'
 

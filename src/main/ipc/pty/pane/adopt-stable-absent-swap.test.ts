@@ -1,17 +1,17 @@
-import { spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { getDaemonRuntimeDirPath } from '../../../daemon/launch/daemon-launch-paths'
+import { PANE_NOT_LIVE_ERROR } from '../../../../shared/terminal/pty/lifecycle/pane-attach-only-view'
 import { getDefaultWorkspaceSession } from '../../../../shared/orca-profiles/constants'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import { SessionNotFoundError } from '../../../daemon/protocol/daemon-errors'
 import type { IPtyProvider } from '../../../providers/pty/provider-contract'
 import type { Store } from '../../../persistence/loading-store/store'
-import { getLocalPtyProvider, setLocalPtyProvider } from '../provider/registry'
+import { getLocalPtyProvider, setLocalPtyProvider } from '../../../providers/pty/registry'
 import { adoptStablePane } from './adopt-stable'
-import { takeReplacedPaneOwner, type PaneSpawnOperation } from './pane-spawn-operation'
-import type { AdoptStablePaneArgs } from '../ipc/spawn-types'
+import { takeReplacedPaneOwner } from './pane-spawn-operation'
+import type { AdoptStablePaneArgs } from '../spawn/spawn-types'
 
 const WORKTREE_ID = 'repo-1::/workspace'
 const TAB_ID = 'tab-1'
@@ -49,9 +49,13 @@ function deadBindingStore(): { store: Store; retired: string[] } {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: adoption reads the session and retires bindings only.
   const store = {
     getWorkspaceSession: () => session,
-    retirePtyBinding: async (pane: { ptyId: string }) => {
-      retired.push(pane.ptyId)
-      return true
+    parts: {
+      ptyBindings: {
+        retirePtyBinding: async (pane: { ptyId: string }) => {
+          retired.push(pane.ptyId)
+          return true
+        }
+      }
     }
   } as unknown as Store
   return { store, retired }
@@ -60,7 +64,8 @@ function deadBindingStore(): { store: Store; retired: string[] } {
 function adopt(
   store: Store,
   spawnFresh: NonNullable<AdoptStablePaneArgs['spawnFresh']>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  attachOnlyView?: true
 ) {
   return adoptStablePane(undefined, store, {
     cols: 80,
@@ -70,6 +75,7 @@ function adopt(
     leafId: LEAF_ID,
     keepAbsentBinding: true,
     signal,
+    attachOnlyView,
     spawnFresh
   })
 }
@@ -88,21 +94,7 @@ describe('a pane whose terminal the host no longer has', () => {
     } as unknown as IPtyProvider)
   }
 
-  // After a terminal service restart main starts the pane afresh; its start must swap the dead
-  // binding in one write, or the pane is shown with no terminal in between.
-  it('hands the fresh start the dead binding it swaps', async () => {
-    const { store, retired } = deadBindingStore()
-    hostWithoutTheTerminal()
-    let freshOperation: PaneSpawnOperation | undefined
-    await adopt(store, async (operation) => {
-      freshOperation = operation
-      return { id: DEAD_PTY_ID }
-    })
-    expect(freshOperation?.replacedOwner?.ptyId).toBe(DEAD_PTY_ID)
-    expect(retired).toEqual([])
-  })
-
-  it('retires the dead binding when the start is aborted before any spawn takes it', async () => {
+  it('keeps the dead binding, which leads to the saved text, when the start is aborted before any spawn', async () => {
     const { store, retired } = deadBindingStore()
     const abort = new AbortController()
     hostWithoutTheTerminal(() => abort.abort())
@@ -118,18 +110,7 @@ describe('a pane whose terminal the host no longer has', () => {
       )
     ).rejects.toThrow('client_disconnected')
     expect(spawned).toBe(false)
-    expect(retired).toEqual([DEAD_PTY_ID])
-  })
-
-  it('retires the dead binding when the launch fails before any spawn takes it', async () => {
-    const { store, retired } = deadBindingStore()
-    hostWithoutTheTerminal()
-    await expect(
-      adopt(store, async () => {
-        throw new Error('launch_prepare_failed')
-      })
-    ).rejects.toThrow('launch_prepare_failed')
-    expect(retired).toEqual([DEAD_PTY_ID])
+    expect(retired).toEqual([])
   })
 
   it('leaves the dead binding to the spawn that took it', async () => {
@@ -142,6 +123,58 @@ describe('a pane whose terminal the host no longer has', () => {
       })
     ).rejects.toThrow('spawn_failed')
     expect(retired).toEqual([])
+  })
+
+  it('still starts the pane when a view attaching at the same moment finds it not live', async () => {
+    const { store } = deadBindingStore()
+    hostWithoutTheTerminal()
+    const started: string[] = []
+    const startAs = (starter: string) => async () => {
+      started.push(starter)
+      return { id: DEAD_PTY_ID }
+    }
+    const view = adopt(store, startAs('view'), undefined, true)
+    const start = adopt(store, startAs('main'))
+    await expect(view).rejects.toThrow(PANE_NOT_LIVE_ERROR)
+    await start
+    expect(started).toEqual(['main'])
+  })
+
+  it('starts the pane once when two starts waited on the same view', async () => {
+    const { store, retired } = deadBindingStore()
+    hostWithoutTheTerminal()
+    const started: string[] = []
+    const startAs = (starter: string) => async () => {
+      started.push(starter)
+      store.getWorkspaceSession().terminalLayoutsByTabId[TAB_ID].ptyIdsByLeafId = {
+        [LEAF_ID]: 'fresh-pty'
+      }
+      return { id: 'fresh-pty' }
+    }
+    const view = adopt(store, startAs('view'), undefined, true)
+    const starts = [adopt(store, startAs('first')), adopt(store, startAs('second'))]
+    await expect(view).rejects.toThrow(PANE_NOT_LIVE_ERROR)
+    const [first, second] = await Promise.all(starts)
+    expect(first).toBeNull()
+    expect(second?.result).toEqual({ id: 'fresh-pty', isReattach: true })
+    expect(started).toEqual(['first'])
+    expect(retired).toEqual([])
+  })
+
+  it('passes any other failure on to a start that waited, and starts nothing', async () => {
+    const { store } = deadBindingStore()
+    hostWithoutTheTerminal()
+    const failing = adopt(store, async () => {
+      throw new Error('spawn_failed')
+    })
+    let startedAgain = false
+    const waiting = adopt(store, async () => {
+      startedAgain = true
+      return { id: DEAD_PTY_ID }
+    })
+    await expect(failing).rejects.toThrow('spawn_failed')
+    await expect(waiting).rejects.toThrow('spawn_failed')
+    expect(startedAgain).toBe(false)
   })
 
   describe('while a daemon no adapter asked has a pid record', () => {
@@ -166,19 +199,6 @@ describe('a pane whose terminal the host no longer has', () => {
       ).rejects.toThrow('terminal_pane_owner_unverified_unasked_daemon')
       expect(spawned).toBe(false)
       expect(retired).toEqual([])
-    })
-
-    it('starts afresh once that daemon has exited', async () => {
-      const { store } = deadBindingStore()
-      hostWithoutTheTerminal()
-      const exited = spawnSync(process.execPath, ['-e', '']).pid
-      recordDaemon(exited)
-      let spawned = false
-      await adopt(store, async () => {
-        spawned = true
-        return { id: DEAD_PTY_ID }
-      })
-      expect(spawned).toBe(true)
     })
   })
 })

@@ -14,8 +14,19 @@ export function useHostListForkParts(args: {
   displayWorktrees: readonly Worktree[]
   collapsedGroups: ReadonlySet<string>
   pendingCollapseKeys: ReadonlySet<string>
-  settings: HostScreenController['settings']
-  state: HostScreenController['state']
+  settings: Pick<
+    HostScreenController['settings'],
+    'setFilter' | 'setGroupsCollapsed' | 'toggleCollapsed'
+  >
+  state: Pick<
+    HostScreenController['state'],
+    | 'view'
+    | 'repoHostIdByRepoId'
+    | 'servedProjectSections'
+    | 'desktopRepos'
+    | 'hostProjectGroups'
+    | 'worktreesLoaded'
+  >
   client: HostScreenController['client']
   connState: HostScreenController['connState']
   onCatalogChanged: () => void
@@ -27,7 +38,7 @@ export function useHostListForkParts(args: {
     // The served catalog carries each repo's group and archive state; older desktops fall back to repo.list.
     repos: state.servedProjectSections?.repos ?? state.desktopRepos,
     projectGroups: state.servedProjectSections?.projectGroups ?? state.hostProjectGroups,
-    rows: displayWorktrees,
+    rows: state.worktreesLoaded ? displayWorktrees : null,
     onChanged: args.onCatalogChanged
   })
   const machineCount = useMemo(

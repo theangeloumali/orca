@@ -7,12 +7,15 @@ import {
   setGiteaApiBaseUrlResolver
 } from './auth-config'
 import { getGiteaAuthStatus } from './client'
-import { normalizeGiteaApiBaseUrlSetting } from '../../shared/source-control/gitea-settings'
+import { normalizeGiteaApiBaseUrlSetting } from '#shared/source-control/gitea-settings'
 import { reconcileSourceControlSettingsUpdate } from '../persistence/applying-settings/source-control-settings'
-import type { GlobalSettings } from '../../shared/settings/global-settings-types'
-import { getDefaultSettings } from '../../shared/orca-profiles/constants'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 
 // A developer's real stored Gitea credential must not leak into the status assertions.
+vi.mock('../shell-environment/login-shell-environment', () => ({
+  captureLoginShellEnvironment: async () => ({ env: process.env })
+}))
 vi.mock('./credential-store', async (importOriginal) => ({
   ...(await importOriginal<typeof credentialStore>()),
   getStoredGiteaMetadata: async () => null
@@ -29,12 +32,12 @@ describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () 
     vi.stubEnv('ORCA_GITEA_TOKEN', '')
     for (const invalidValue of [123, true, {}, ['https://git.example.com']]) {
       setGiteaApiBaseUrlResolver(() => invalidValue)
-      expect(getGiteaAuthConfig()).toEqual({
+      expect(await getGiteaAuthConfig()).toEqual({
         apiBaseUrl: null,
         apiBaseUrlFromEnv: false,
         token: null
       })
-      expect(giteaApiBaseUrlForRepo({ apiBaseUrl: 'https://git.example.com/api/v1' })).toBe(
+      expect(await giteaApiBaseUrlForRepo({ apiBaseUrl: 'https://git.example.com/api/v1' })).toBe(
         'https://git.example.com/api/v1'
       )
       await expect(getGiteaAuthStatus()).resolves.toEqual({
@@ -53,7 +56,7 @@ describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () 
     vi.stubEnv('ORCA_GITEA_API_BASE_URL', 'not-a-url')
     setGiteaApiBaseUrlResolver(() => 'https://settings.example.com')
 
-    expect(getGiteaAuthConfig()).toEqual({
+    expect(await getGiteaAuthConfig()).toEqual({
       apiBaseUrl: null,
       apiBaseUrlFromEnv: true,
       token: null
@@ -66,11 +69,11 @@ describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () 
   })
 
   describe('env token transport', () => {
-    const headersFor = (savedUrl: string) => {
+    const headersFor = async (savedUrl: string) => {
       vi.stubEnv('ORCA_GITEA_TOKEN', 'fake-env-token')
       vi.stubEnv('ORCA_GITEA_API_BASE_URL', '')
       setGiteaApiBaseUrlResolver(() => savedUrl)
-      return giteaAuthHeadersForBaseUrl(`${savedUrl}/api/v1`)
+      return giteaAuthHeadersForBaseUrl(`${savedUrl}/api/v1`, await getGiteaAuthConfig())
     }
 
     it.each([
@@ -78,14 +81,14 @@ describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () 
       'http://localhost:3000',
       'http://127.0.0.1:3000',
       'http://[::1]:3000'
-    ])('sends the env token to %s', (savedUrl) => {
-      expect(headersFor(savedUrl)).toEqual({ Authorization: 'token fake-env-token' })
+    ])('sends the env token to %s', async (savedUrl) => {
+      expect(await headersFor(savedUrl)).toEqual({ Authorization: 'token fake-env-token' })
     })
 
     it.each(['http://git.example.com', 'http://192.168.1.20:3000'])(
       'never sends the env token to %s',
-      (savedUrl) => {
-        expect(headersFor(savedUrl)).toEqual({})
+      async (savedUrl) => {
+        expect(await headersFor(savedUrl)).toEqual({})
       }
     )
 

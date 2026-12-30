@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { repo, worktree } from '../worktree-list/grouping/worktree-list-groups-test-fixtures'
-import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { Repo } from '#shared/repository/repo-types'
 import HiddenProjectsSection from './HiddenProjectsSection'
 import HiddenProjectsSectionSurface from './HiddenProjectsSectionSurface'
 
@@ -166,6 +166,19 @@ describe('HiddenProjectsSection wrapper', () => {
     setProjects([project('dormant')], { dormant: 40 })
     render(<HiddenProjectsSection />)
     expect(await screen.findByText('1 project idle 30+ days')).toBeTruthy()
+  })
+
+  it('lists the Archive only in the main window', async () => {
+    setProjects([project('tucked', { hiddenAt: 1 })], {})
+    Object.assign(window, { api: { ui: { set: uiSet }, ownership: { windowKind: 'project' } } })
+    const second = render(<HiddenProjectsSection />)
+    await act(async () => {})
+    expect(second.container.innerHTML).toBe('')
+    second.unmount()
+
+    Object.assign(window, { api: { ui: { set: uiSet } } })
+    render(<HiddenProjectsSection />)
+    expect(await screen.findByRole('button', { name: 'Archive · 1' })).toBeTruthy()
   })
 
   it('skips the lazy surface when every project is recent and visible', async () => {
