@@ -1,5 +1,6 @@
 import type { RuntimeStatus } from '../session-graph/runtime-session-contracts'
 import { AGENT_SESSION_BACKGROUND_TASK_STOP_CAPABILITY } from '../../agent-session/capabilities/agent-session-runtime-capabilities'
+import { ORCA_DOWNLOAD_PAGE } from '../../fork/orca-download-page'
 import { REMOTE_SERVER_UPDATE_CAPABILITY } from '../host-catalog/remote-server-update'
 import { MIN_COMPATIBLE_RUNTIME_SERVER_VERSION, RUNTIME_PROTOCOL_VERSION } from './protocol-version'
 
@@ -106,5 +107,5 @@ export function describeRuntimeCompatBlock(verdict: RuntimeCompatVerdict, server
   if (verdict.reason === 'client-too-old') {
     return `This Orca client is too old for the selected server. Update Orca on this machine. Client protocol ${verdict.clientProtocolVersion}, server requires client protocol ${verdict.requiredClientProtocolVersion}.`
   }
-  return `This app needs Orca ${OLDEST_ACCEPTED_SERVER} or newer on ${server}. On that computer, open orca.dev/download, install Orca over the old version and restart it. Until then, anything running there keeps running.`
+  return `This app needs Orca ${OLDEST_ACCEPTED_SERVER} or newer on ${server}. On that computer, open ${ORCA_DOWNLOAD_PAGE}, install Orca over the old version and restart it. Until then, anything running there keeps running.`
 }

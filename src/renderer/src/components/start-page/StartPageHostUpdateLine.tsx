@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { ORCA_DOWNLOAD_PAGE } from '#shared/fork/orca-download-page'
 import type { RemoteServerUpdateEntry } from '#shared/remote-runtime/host-updates/remote-server-update-entry'
 import { useCopyFeedbackState } from '../right-sidebar/source-control/notes/copy-feedback'
 import { MANUAL_UPDATE_STEPS_URL } from '../settings/runtime-environments/updates/RemoteServerManualUpdateLabel'
@@ -13,8 +14,7 @@ import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-lin
 import { focusOpenStartPage } from '@/lib/workspace/creation/start-page-field-focus'
 import type { StartPageHostUpdate } from '@/lib/workspace/creation/start-page-host-update'
 
-const DOWNLOAD_LABEL = 'orca.dev/download'
-const DOWNLOAD_URL = `https://${DOWNLOAD_LABEL}`
+const DOWNLOAD_URL = `https://${ORCA_DOWNLOAD_PAGE}`
 
 /** What to do on the host itself, a step each. */
 function manualSteps(
@@ -360,7 +360,7 @@ function Steps({
   host: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const steps = manualSteps(host, entry, DOWNLOAD_LABEL, t)
+  const steps = manualSteps(host, entry, ORCA_DOWNLOAD_PAGE, t)
   const link = serverStepsLink(entry)
   return steps.length > 1 ? (
     <ol className="flex flex-col gap-2 p-3.5">
@@ -370,9 +370,9 @@ function Steps({
             {index + 1}
           </span>
           <span className="min-w-0 wrap-anywhere">
-            {step.split(DOWNLOAD_LABEL).map((text, part) => (
+            {step.split(ORCA_DOWNLOAD_PAGE).map((text, part) => (
               <Fragment key={text}>
-                {part > 0 ? <StepLink href={DOWNLOAD_URL}>{DOWNLOAD_LABEL}</StepLink> : null}
+                {part > 0 ? <StepLink href={DOWNLOAD_URL}>{ORCA_DOWNLOAD_PAGE}</StepLink> : null}
                 {text}
               </Fragment>
             ))}

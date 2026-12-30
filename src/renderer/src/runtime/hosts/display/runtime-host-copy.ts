@@ -1,5 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import { ORCA_DOWNLOAD_PAGE } from '#shared/fork/orca-download-page'
 import type {
   ExecutionHostHealth,
   ExecutionHostVmState
@@ -84,7 +85,7 @@ export function describeServerTooOld(
   }
   return t(
     'runtime.compat.serverTooOld',
-    'This app needs Orca {{version}} or newer on {{host}}. On that computer, open orca.dev/download, install Orca over the old version and restart it. Until then, anything running there keeps running.',
-    { host, version: OLDEST_ACCEPTED_SERVER }
+    'This app needs Orca {{version}} or newer on {{host}}. On that computer, open {{downloadPage}}, install Orca over the old version and restart it. Until then, anything running there keeps running.',
+    { host, version: OLDEST_ACCEPTED_SERVER, downloadPage: ORCA_DOWNLOAD_PAGE }
   )
 }

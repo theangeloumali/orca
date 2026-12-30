@@ -122,6 +122,30 @@ describe('insertClientGroupingHintRows', () => {
     ])
   })
 
+  it('keeps a pinned folder workspace inside the Pinned section, above the hint', () => {
+    const [folder] = withThread([])
+    if (folder?.type !== 'folder-workspace') {
+      throw new Error('Expected a folder workspace row')
+    }
+    const pinnedFolder: HostSectionRow = { ...folder, pinnedRowKey: 'pinned:folder' }
+    const rows = [
+      header('pinned'),
+      item('pinned'),
+      pinnedFolder,
+      item('pinned'),
+      header('repo:orca')
+    ]
+    const flat = insertClientGroupingHintRows(rows, hintsFor(zkidz))
+    expect(flat.map((row) => row.type)).toEqual([
+      'header',
+      'item',
+      'folder-workspace',
+      'item',
+      'client-grouping-hint',
+      'header'
+    ])
+  })
+
   it('puts the hint next to the projects, below threads without a project', () => {
     const flat = insertClientGroupingHintRows(
       withThread([header('repo:orca'), item('repo:orca')]),

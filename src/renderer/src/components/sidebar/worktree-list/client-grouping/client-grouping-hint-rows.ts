@@ -8,6 +8,7 @@ import type {
   ClientGroupingHintRow,
   HostSectionRow
 } from '#shared/sidebar-list/hosts/host-section-rows'
+import { isPinnedWorktreeRow, isWorkspaceItemRow } from '../listing/renderable-rows'
 export { getClientGroupingHintRows } from '#shared/sidebar-list/project-groups/client-grouping-hints'
 
 function isThreadWithoutProject(row: HostSectionRow): boolean {
@@ -21,8 +22,7 @@ function getFlatListHintIndex(rows: readonly HostSectionRow[]): number {
     return firstProjectIndex === -1 ? rows.length : firstProjectIndex
   }
   const end = rows.findIndex(
-    (row, index) =>
-      index > pinnedIndex && !('sectionKey' in row && row.sectionKey === PINNED_GROUP_KEY)
+    (row, index) => index > pinnedIndex && !(isWorkspaceItemRow(row) && isPinnedWorktreeRow(row))
   )
   return end === -1 ? rows.length : end
 }

@@ -1,6 +1,7 @@
 import { unregisterAgentCliConsent } from '../host-runtime-capabilities'
 import type { createAgentCliAutoUpdate } from '../../agent-cli-update/agent-cli-auto-update'
 import type { OrcaRuntimeService } from '../orca-runtime'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import type { AgentCliAutoUpdateState } from '#shared/updater/agent-cli-update-mode'
 import { structuredAgentIdle } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { structuredAgentSessionHostRefusal } from '../agent-session/installation/structured-agent-session-host-refusal'
@@ -64,6 +65,9 @@ export function agentCliAutoUpdate(runtime: OrcaRuntimeService): Service {
     state: { agent: 'claude', status: 'idle' },
     ready,
     activate: () => {
+      if (IS_ORCA_DEV_APP) {
+        return
+      }
       void ready
         .then(async () => {
           const value = await service.get()
