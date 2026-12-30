@@ -168,6 +168,11 @@ jobs:
           pnpm exec vitest run --config config/vitest.config.ts \
             src/shared/sidebar-list src/shared/project src/main/persistence/tracking-repos \
             src/renderer/src/components/sidebar src/main/updater
+      - name: Build the merged app so main never receives one that cannot ship
+        env:
+          ORCA_FORK_BUILD: '1'
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: pnpm build:release:javascript
 
   # Windows is a shipped target: the Windows-sensitive suites run on whatever commit build would ship.
   verify-windows:
