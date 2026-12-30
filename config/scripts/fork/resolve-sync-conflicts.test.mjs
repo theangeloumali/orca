@@ -330,6 +330,33 @@ describe.skipIf(!hasBash)('resolve-sync-conflicts.sh', () => {
     expect(paths).toEqual([])
   })
 
+  test('never lets the package build install dependencies, whose scripts would run mid-merge', () => {
+    startMerge({ base: {} })
+    const seen = path.join(sandbox, 'install-setting')
+    const recordsSetting = path.join(sandbox, 'records-setting-stub.mjs')
+    writeFileSync(
+      recordsSetting,
+      `import { writeFileSync } from 'node:fs'\nwriteFileSync(${JSON.stringify(seen)}, String(process.env.pnpm_config_verify_deps_before_run))\n`
+    )
+    resolve({
+      PACKAGES_BUILD_CMD: `node ${recordsSetting}`,
+      pnpm_config_verify_deps_before_run: 'install'
+    })
+    expect(readFileSync(seen, 'utf8')).toBe('false')
+  })
+
+  test('builds nothing while a code file still holds conflict markers', () => {
+    startMerge({
+      base: { 'src/a.ts': 'base\n' },
+      fork: { 'src/a.ts': 'fork\n' },
+      upstream: { 'src/a.ts': 'upstream\n' }
+    })
+    const built = path.join(sandbox, 'packages-built')
+    const { paths } = resolve({ PACKAGES_BUILD_CMD: `touch ${built}` })
+    expect(paths).toEqual(['src/a.ts'])
+    expect(existsSync(built)).toBe(false)
+  })
+
   test('keeps the package build output off the list of conflicts, even when it fails', () => {
     startMerge({
       base: { [LOCALE]: '{"a":"1"}\n' },

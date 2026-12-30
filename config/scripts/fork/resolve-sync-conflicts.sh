@@ -60,7 +60,8 @@ while IFS= read -r file; do
 done < <(unmerged | grep -E '^(src/renderer|mobile)/src/i18n/locales/[^/]*\.json$' || true)
 
 build_workspace_packages_for_repo_scripts() {
-  "${packages_cmd[@]}" >&2 || echo "workspace package build failed" >&2
+  pnpm_config_verify_deps_before_run=false "${packages_cmd[@]}" >&2 ||
+    echo "workspace package build failed" >&2
 }
 if [ -z "$(unmerged | grep -vxF "$BASELINE" || true)" ]; then
   build_workspace_packages_for_repo_scripts
