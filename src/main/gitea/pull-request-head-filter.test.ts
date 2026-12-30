@@ -4,7 +4,10 @@ import {
   getGiteaPullRequestForBranchOrThrow,
   invalidateGiteaPullRequestScanForRepo
 } from './client'
-import { forgetGiteaHeadFilterSupport } from './pull-request-head-filter'
+import {
+  findPullRequestByHeadFilter,
+  forgetGiteaHeadFilterSupport
+} from './pull-request-head-filter'
 import { _resetGiteaPullRequestScanCache } from './pull-request-scan-cache'
 import type * as RepositoryRef from './repository-ref'
 
@@ -16,7 +19,8 @@ const { repo, getReviewBranchSource } = vi.hoisted(() => ({
     repo: 'repo',
     apiBaseUrl: 'https://gitea.example/api/v1',
     webBaseUrl: 'https://gitea.example/team/repo',
-    explicitHttpRemote: true
+    explicitHttpRemote: true,
+    sshHostname: null
   }
 }))
 
@@ -164,4 +168,62 @@ it('does not keep an empty answer that was read before the PR was created', asyn
 
   serve([review(7, 'feature', 'open')], { version: FORGEJO_16, headFilter: 'all' })
   expect(await lookup('feature')).toBe(7)
+})
+
+it('signs in to the repository server for the version and the filtered list', async () => {
+  vi.stubEnv('ORCA_GITEA_API_BASE_URL', '')
+  const sent: { path: string; authorization: string | null }[] = []
+  setMainHttpClient({
+    proxySession: () => null,
+    fetch: async (input, init) => {
+      const { pathname } = new URL(String(input))
+      sent.push({
+        path: pathname,
+        authorization: new Headers(init?.headers).get('Authorization')
+      })
+      return Response.json(pathname.endsWith('/version') ? { version: FORGEJO_16 } : [])
+    }
+  })
+  const found = await findPullRequestByHeadFilter(
+    {
+      request: {
+        baseUrl: repo.apiBaseUrl,
+        auth: { apiBaseUrl: repo.apiBaseUrl, token: 'saved' }
+      },
+      pullsPath: '/repos/team/repo/pulls',
+      scanKey: 'team/repo',
+      branchName: 'feature'
+    },
+    null,
+    async () => null
+  )
+  expect(found).toBeNull()
+  expect(sent).toEqual([
+    { path: '/api/v1/version', authorization: 'token saved' },
+    { path: '/api/v1/repos/team/repo/pulls', authorization: 'token saved' }
+  ])
+})
+
+it('signs in to ask a Forgejo server before creation and trusts its answer for a fork branch', async () => {
+  vi.stubEnv('ORCA_GITEA_TOKEN', 'env-token')
+  const sent: { path: string; limit: string | null; authorization: string | null }[] = []
+  setMainHttpClient({
+    proxySession: () => null,
+    fetch: async (input, init) => {
+      const { pathname, searchParams } = new URL(String(input))
+      sent.push({
+        path: pathname.replace('/api/v1', ''),
+        limit: searchParams.get('limit'),
+        authorization: new Headers(init?.headers).get('Authorization')
+      })
+      return Response.json(pathname.endsWith('/version') ? { version: FORGEJO_16 } : [])
+    }
+  })
+
+  await expect(lookupBeforeCreation()).resolves.toBeNull()
+
+  expect(sent).toEqual([
+    { path: '/repos/team/repo/pulls', limit: '1', authorization: 'token env-token' },
+    { path: '/version', limit: null, authorization: 'token env-token' }
+  ])
 })

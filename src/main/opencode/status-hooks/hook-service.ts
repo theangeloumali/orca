@@ -44,6 +44,7 @@ import { OpenCodeDirGcLifecycle } from './overlay-dir-gc-lifecycle'
 import { writeCanonicalOpenCodePluginAtomically } from '#shared/agent-launch/plugins/opencode/opencode-plugin-atomic-write'
 import { OPENCODE_MARKER } from '../../agent-hooks/installation/opencode-pi-plugin-hook-files'
 import { writeOpenCodePluginConfig } from './opencode-plugin-config-writer'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 
 type Ownership = 'canonical' | 'overlay'
 type OpenCodeHookVariant = {
@@ -142,6 +143,9 @@ export class OpenCodeHookService {
       }
     }
     if (!existingConfigDir || existingConfigDir === this.getSharedConfigDir()) {
+      if (IS_ORCA_DEV_APP) {
+        return {}
+      }
       try {
         prepare(defaultConfigDir ?? resolveOpenCodeConfigDirectory())
       } catch {}

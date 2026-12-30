@@ -27,11 +27,12 @@ import {
   withoutHiddenFilterRepoIds
 } from '#shared/project/catalog/hidden-projects'
 import { getVisibleSidebarHostIdSet } from '#shared/sidebar-list/hosts/host-filtering'
-import {
-  getFallbackHost,
-  type HostHeaderRow,
-  type HostSectionOption,
-  type HostSectionRow
+import { getFallbackHost } from '#shared/sidebar-list/hosts/host-section-fallback-host'
+import { buildHostHeaderRow } from '#shared/sidebar-list/hosts/host-section-row-owner'
+import type {
+  HostHeaderRow,
+  HostSectionOption,
+  HostSectionRow
 } from '#shared/sidebar-list/hosts/host-section-rows'
 import {
   scopeFolderWorkspacesForProjectWindow,
@@ -211,10 +212,11 @@ export function mergeNoProjectRows(args: {
   homes: readonly FolderWorkspace[]
   collapsedGroups: ReadonlySet<string>
   hostOptions: readonly HostSectionOption[]
+  defaultHostId: ExecutionHostId
   forceCollapseHosts?: boolean
   workspaceHostOrder?: readonly ExecutionHostId[]
 }): HostSectionRow[] {
-  const { rows, homes, collapsedGroups, hostOptions } = args
+  const { rows, homes, collapsedGroups, hostOptions, defaultHostId } = args
   if (homes.length === 0) {
     return rows
   }
@@ -263,19 +265,14 @@ export function mergeNoProjectRows(args: {
     }
   }
   const appendMissing = (hostId: ExecutionHostId): void => {
-    const { id, ...host } =
-      options.get(hostId) ?? getFallbackHost(hostId, getLocalExecutionHostLabel())
-    const key = `host:${id}`
-    const collapsed = args.forceCollapseHosts || collapsedGroups.has(key)
-    appendHost({
-      ...host,
-      type: 'host-header',
-      key,
-      hostId: id,
-      collapsed,
-      count: 0,
-      ...(collapsed && !args.forceCollapseHosts ? { collapsedHeaderKeys: [] } : {})
-    })
+    const host = options.get(hostId) ?? getFallbackHost(hostId, getLocalExecutionHostLabel())
+    const collapsed = args.forceCollapseHosts || collapsedGroups.has(`host:${host.id}`)
+    appendHost(
+      buildHostHeaderRow(host, defaultHostId, collapsed, {
+        count: 0,
+        ...(collapsed && !args.forceCollapseHosts ? { collapsedHeaderKeys: [] } : {})
+      })
+    )
   }
   let next = 0
   for (let i = 0; i < end; i++) {

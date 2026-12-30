@@ -1,14 +1,18 @@
 import type { AppState } from '@/store/types'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import { ALL_EXECUTION_HOSTS_SCOPE } from '../../../shared/execution-host/execution-host'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { sidebarHasActiveFilters } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
-import { computeVisibleWorktreeIds } from '@/lib/workspace/sidebar-visibility/compute-visible-worktrees'
+import {
+  computeVisibleWorktrees,
+  type VisibleWorktreeOptions
+} from '@/lib/workspace/sidebar-visibility/compute-visible-worktrees'
+import { selectListedFolderWorkspaces } from '@/components/sidebar/worktree-list/listing/listed-folder-workspaces'
 import { buildVisibleWorktreeOptionsFromState } from '@/lib/workspace/sidebar-visibility/visible-worktree-options-from-state'
 import { NO_HIDDEN_PROJECTS } from '../../../shared/project/catalog/hidden-projects'
-import { isFolderWorkspaceFromOtherDevice } from '../../../shared/workspace-view/workspace-creator-visibility'
 import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
@@ -29,16 +33,25 @@ export function isWorkspaceNotificationMutedBySidebarFilters(
   ) {
     return false
   }
-  const repoMap = getIndexedRepoMap(state.repos)
-  const inputs = buildVisibleWorktreeOptionsFromState(state, statuses, repoMap)
+  const inputs: VisibleWorktreeOptions = {
+    ...buildVisibleWorktreeOptionsFromState(state, statuses, getIndexedRepoMap(state.repos)),
+    // Hiding a project is a view choice, never a mute: its workspaces notify as if listed.
+    hiddenProjects: NO_HIDDEN_PROJECTS,
+    unusedBareStores: undefined,
+    filterRepoIds: [],
+    workspaceHostScope: ALL_EXECUTION_HOSTS_SCOPE,
+    visibleWorkspaceHostIds: null,
+    // Typing a find is a lookup, not a mute; and an arriving event is what Needs you surfaces, even before its status lands.
+    findQuery: '',
+    showOnlyNeedsYou: false,
+    // A popped-out marker is a view choice, never a mute.
+    hidePoppedOutWorkspaces: false,
+    worktreeNeedsYou: undefined
+  }
   const scope = parseWorkspaceKey(workspaceId)
   if (scope?.type === 'folder') {
     const folder = selectFolderWorkspaces(state).find((item) => item.id === scope.folderWorkspaceId)
-    return (
-      folder !== undefined &&
-      inputs.hideWorkspacesFromOtherDevices &&
-      isFolderWorkspaceFromOtherDevice(folder, inputs.pairedDeviceIdsByEnvironment)
-    )
+    return folder !== undefined && !isFolderListed(state, inputs, folder)
   }
   const known = getIndexedAllWorktrees(selectWorktreesByRepo(state)).some(
     (worktree) => worktree.id === workspaceId && !worktree.isArchived
@@ -47,15 +60,21 @@ export function isWorkspaceNotificationMutedBySidebarFilters(
     return false
   }
   // Use the full sidebar pass (~0.2–0.3ms/1,000 workspaces) to preserve every rule that adds rows back.
-  const visibleIds = computeVisibleWorktreeIds(selectWorktreesByRepo(state), [], {
-    ...inputs,
-    // Hiding a project, popped-out marker or unused bare store is a view choice, never a mute: its workspaces notify as if listed.
-    hiddenProjects: NO_HIDDEN_PROJECTS,
-    unusedBareStores: undefined,
-    hidePoppedOutWorkspaces: false,
-    filterRepoIds: [],
-    workspaceHostScope: ALL_EXECUTION_HOSTS_SCOPE,
-    visibleWorkspaceHostIds: null
-  })
-  return !visibleIds.includes(workspaceId)
+  return !computeVisibleWorktrees(selectWorktreesByRepo(state), [], inputs).some(
+    (worktree) => worktree.id === workspaceId
+  )
+}
+
+// The list's own folder rule, so an idle folder Active only hides mutes like a hidden worktree.
+function isFolderListed(
+  state: AppState,
+  inputs: VisibleWorktreeOptions,
+  folder: FolderWorkspace
+): boolean {
+  return selectListedFolderWorkspaces(inputs, {
+    folders: [folder],
+    projectGroups: state.projectGroups,
+    visibleHostIdSet: null,
+    listedWorktrees: computeVisibleWorktrees(selectWorktreesByRepo(state), [], inputs)
+  }).includes(folder)
 }

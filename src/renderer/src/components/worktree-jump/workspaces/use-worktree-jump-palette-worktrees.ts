@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { getStructuredChatWorktreeIds } from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
 import { filterWorkspaceRows } from '../../../../../shared/workspace-view/workspace-row-filters'
 import { buildDesktopWorkspaceRowFactReader } from '@/lib/workspace/sidebar-visibility/desktop-workspace-row-facts'
+import { useTerminalHostState } from '@/components/sidebar/worktree-list/listing/use-terminal-host-state'
 import { sortWorktreesSmart } from '../../../../../shared/sidebar-list/sorting/smart-sort'
 import { buildWorktreeChecksReviewIndex } from '@/components/cmd-j/worktree-checks-review-index'
 import { getLiveAgentStatusByWorktreeId } from '@/lib/workspace/activity/worktree-activity-state'
@@ -61,8 +62,7 @@ export function useWorktreeJumpPaletteWorktrees({
   migrationUnsupportedByPtyId,
   terminalLayoutsByTabId,
   repoByHostIdentity,
-  hostOptions,
-  hostFilterActive,
+  hostBadgeContext,
   defaultHostId,
   prCache,
   hostedReviewCache,
@@ -94,6 +94,7 @@ export function useWorktreeJumpPaletteWorktrees({
     unifiedTabsByWorktree,
     structuredChatSleptAtByPaneKey
   )
+  const terminalHostState = useTerminalHostState()
   const hiddenProjects = useMemo(
     () => indexHiddenProjects(repos, defaultHostId),
     [repos, defaultHostId]
@@ -122,7 +123,8 @@ export function useWorktreeJumpPaletteWorktrees({
         ptyIdsByTabId,
         browserTabsByWorktree,
         worktreeIdsWithLiveAgent,
-        worktreeIdsWithStructuredChat
+        worktreeIdsWithStructuredChat,
+        terminalHostState
       })
     )
     return filterPredicate ? visible.filter(filterPredicate.matchesWorktree) : visible
@@ -144,7 +146,8 @@ export function useWorktreeJumpPaletteWorktrees({
     showSleepingWorkspaces,
     tabsByWorktree,
     worktreeIdsWithLiveAgent,
-    worktreeIdsWithStructuredChat
+    worktreeIdsWithStructuredChat,
+    terminalHostState
   ])
   const emptyQueryVisibleWorktrees = useWithoutRelayedWslCopies(emptyQueryRows)
   const { visibleWorktreesForState, switchableWorktreesForRows } = useMemo(
@@ -243,8 +246,7 @@ export function useWorktreeJumpPaletteWorktrees({
         worktrees: workspaces,
         repoMap,
         repoByHostIdentity,
-        hostOptions,
-        hostFilterActive,
+        hostBadgeContext,
         prCache,
         issueCache,
         workspacePortScan,
@@ -253,8 +255,7 @@ export function useWorktreeJumpPaletteWorktrees({
     [
       workspaces,
       checksReviewByWorktree,
-      hostFilterActive,
-      hostOptions,
+      hostBadgeContext,
       issueCache,
       prCache,
       repoByHostIdentity,

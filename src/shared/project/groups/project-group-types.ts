@@ -24,7 +24,10 @@ export type ProjectGroup = {
 }
 
 export type ProjectGroupUpdate = Partial<
-  Pick<ProjectGroup, 'name' | 'isCollapsed' | 'tabOrder' | 'color' | 'hookSettings'>
+  Pick<
+    ProjectGroup,
+    'name' | 'isCollapsed' | 'tabOrder' | 'color' | 'hookSettings' | 'parentGroupId'
+  >
 > &
   HookSettingsChange & { rootProjectOrder?: number | null }
 

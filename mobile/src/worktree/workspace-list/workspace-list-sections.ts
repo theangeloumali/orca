@@ -45,7 +45,7 @@ import {
   isRepoHidden,
   withoutHiddenFilterRepoIds
 } from '../../../../src/shared/project/catalog/hidden-projects'
-import { filterWorktrees, phoneHiddenRowChecks } from './workspace-row-filtering'
+import { filterWorktrees, isListNarrowed, phoneHiddenRowChecks } from './workspace-row-filtering'
 import { buildSectionRepoMap } from './section-repo-map'
 import {
   NO_PROJECT_SECTION_CATALOG,
@@ -60,6 +60,7 @@ import {
   bindGroupFolderRows,
   type GroupTreePlacement
 } from '../project-sections/project-group-tree-sections'
+import { projectSectionDecorator } from '../project-sections/project-section-decoration'
 import { buildProjectGroupSearchScope, EMPTY_COLLAPSED_GROUPS } from './workspace-list-search'
 
 // A section before lineage expansion: host rows only, no per-row view yet.
@@ -239,7 +240,7 @@ export function buildMobileWorkspacePlan({
           folderRowsByGroupId: folderLane.folderRowsByGroupId,
           activityOnlyItems,
           repoMap,
-          narrowed: query.length > 0 || listedFilterIds.length > 0,
+          narrowed: isListNarrowed(search, filters) || listedFilterIds.length > 0,
           projectSection,
           groupSection: (key, title, rows) =>
             makeSection(key, title, withFolderWorkspacesLast(rows))
@@ -298,6 +299,7 @@ export function buildMobileWorkspacePlan({
       }))
     }
   })
+  const decorate = projectSectionDecorator(occurrencePlan.sections, groupTreePlacements)
   return {
     occurrencePlan,
     render: (
@@ -313,7 +315,7 @@ export function buildMobileWorkspacePlan({
           groupTreePlacements.get(section.key),
           eff
         )
-        return listed ? [listed] : []
+        return listed ? [decorate(listed)] : []
       })
     }
   }

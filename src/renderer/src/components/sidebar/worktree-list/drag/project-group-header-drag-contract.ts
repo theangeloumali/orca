@@ -11,6 +11,7 @@ import type {
 } from './project-group-header-drop'
 import type { SidebarDragPreview } from '@/lib/dom/worktree-sidebar-pointer-drag-dom'
 import { REPO_HEADER_ACTION_SELECTOR } from './project-header-drag-contract'
+import type { ProjectGroupNestTarget } from './project-group-header-nest-drop'
 
 export type ProjectGroupDragState = {
   draggingGroupId: string | null
@@ -18,12 +19,37 @@ export type ProjectGroupDragState = {
   dropIndicatorY: number | null
   /** How far each other row slides to open the drop gap; only with a floating preview. */
   previewOffsetsById?: ReadonlyMap<string, number>
+  /** The group the dragged group drops into, when the pointer is over a header's middle band. */
+  nestTarget?: ProjectGroupNestTarget | null
 }
 
 export const INITIAL_PROJECT_GROUP_DRAG_STATE: ProjectGroupDragState = {
   draggingGroupId: null,
   dropIndex: null,
   dropIndicatorY: null
+}
+
+/** Drag-to-nest controller: tracks the group under the pointer's middle band and commits it. */
+export type ProjectGroupNestDrop = {
+  /** True when the pointer is over a header's middle band and the drop would nest. */
+  resolve: (session: ProjectGroupHeaderDragSession, contentY: number) => boolean
+  current: () => ProjectGroupNestTarget | null
+  /** Clears the target, then nests the dragged group into it when the drop commits. */
+  finish: (groupId: string, commit: boolean) => boolean
+}
+
+export function isSameProjectGroupDragState(
+  a: ProjectGroupDragState,
+  b: ProjectGroupDragState
+): boolean {
+  return (
+    a.draggingGroupId === b.draggingGroupId &&
+    a.dropIndex === b.dropIndex &&
+    a.dropIndicatorY === b.dropIndicatorY &&
+    a.nestTarget?.groupId === b.nestTarget?.groupId &&
+    a.nestTarget?.top === b.nestTarget?.top &&
+    a.nestTarget?.bottom === b.nestTarget?.bottom
+  )
 }
 
 export type DragPoint = Pick<globalThis.PointerEvent, 'clientX' | 'clientY'>
@@ -41,6 +67,8 @@ export type UseProjectGroupHeaderDragArgs = RootProjectHeaderDrag & {
   getScrollContainer: () => HTMLElement | null
   /** Drag a floating copy of the row, as workspace rows do, rather than lifting it in place. */
   floatingPreview?: boolean
+  /** Drag-to-nest: dropping on a same-machine group header's middle band moves the group into it. */
+  nestDrop?: ProjectGroupNestDrop
   getLiftedRow?: () => SidebarDragPreview | undefined
   /** Truthy when it took the drop; the drop while another window is still taking it. */
   onWindowDrop?: (event: globalThis.PointerEvent, groupId: string) => boolean | WindowDrop
@@ -65,6 +93,8 @@ export type ProjectGroupHeaderDragSession = DragPointerSession & {
   rootProjectHeaderKeys?: readonly string[]
   rootProjectHeaderHostId?: string
   headerRects: ProjectGroupHeaderDragRect[]
+  /** Every group header on screen, across buckets: nesting can target any same-machine group. */
+  nestRects?: ProjectGroupHeaderDragRect[]
   handleEl: HTMLElement
   startX: number
   startY: number

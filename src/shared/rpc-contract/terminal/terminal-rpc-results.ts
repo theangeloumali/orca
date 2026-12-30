@@ -4,6 +4,7 @@ import type {
   RuntimeCreateAgentSessionResult,
   RuntimeEnsureAgentSessionResult
 } from '../../agent-session/lifecycle/operations/agent-session-host-authority'
+import type { TerminalServiceHealResult } from '../../terminal/daemon/terminal-service-heal-result'
 import type { TerminalKittyFileResult } from '../../terminal/images/terminal-kitty-file'
 import type { TerminalProcessInspection } from '../../terminal/pty/lifecycle/terminal-process-inspection'
 import type {
@@ -42,6 +43,7 @@ export type TerminalRpcResults = {
   'terminal.createAgentSession': RuntimeCreateAgentSessionResult
   'terminal.ensureAgentSession': RuntimeEnsureAgentSessionResult
   'terminal.focus': { focus: RuntimeTerminalFocus }
+  'terminal.healService': TerminalServiceHealResult
   'terminal.inferCodexQuestionSkip': { applied: boolean }
   'terminal.inspectProcess': { process: TerminalProcessInspection }
   'terminal.isRunningAgent': { isRunningAgent: boolean }

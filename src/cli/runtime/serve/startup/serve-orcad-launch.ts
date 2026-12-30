@@ -44,7 +44,8 @@ import {
   ORCAD_SUPERVISOR_IPC_VERSION
 } from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import { ORCA_SERVE_SUPERVISED_ENV } from '../../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
-import { errorMessage } from '../../../../shared/errors/error-message'
+import { IS_ORCA_DEV_APP, ORCA_FORK_DEV_APP_ENV } from '#shared/fork/orca-dev-app-flag'
+import { errorMessage } from '#shared/errors/error-message'
 
 /** A first run may download and verify the pinned Node; bound it well past that. */
 const SELECTION_TIMEOUT_MS = 10 * 60_000
@@ -137,6 +138,8 @@ export function orcadServeProcessSpec(
     // Always set: a value inherited from an Orca terminal would name another install's copy.
     [SPEECH_RECOGNIZER_DIR_ENV]: speechRecognizerDir ?? '',
     [ORCA_SERVE_APPIMAGE_ENV]: appImagePath ?? '',
+    // orcad is built without the define; this is how it knows it belongs to Orca Dev.
+    [ORCA_FORK_DEV_APP_ENV]: IS_ORCA_DEV_APP ? '1' : '',
     // A service manager restarts this server, so it must not run terminals that die with it.
     [ORCA_SERVE_SUPERVISED_ENV]: args.supervise === true ? '1' : '0',
     // The child clears both on start, so nothing it launches inherits this supervisor.

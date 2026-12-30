@@ -102,6 +102,10 @@ export type PersistedUIState = {
   hidePoppedOutWorkspaces?: boolean
   /** Keep each project's main workspace out of the "Hide sleeping" sweep. Absent means on (#8873). */
   alwaysShowDefaultBranchWorkspace?: boolean
+  /** Sidebar "Active only". A new field: legacy showActiveOnly is forced off on hydration. */
+  showOnlyRunningTerminals?: boolean
+  /** Sidebar "Needs you" chip: rows whose agent waits on the user. */
+  showOnlyNeedsYou?: boolean
   /** Per-worktree Explorer dotfile visibility. Missing entries inherit the default: show. */
   _explorerDisplayRootMigrated?: boolean
   explorerDisplayRootByWorktree?: Record<string, string>
@@ -162,6 +166,8 @@ export type PersistedUIState = {
   /** One-shot migration flag for deriving card properties from the two worktree card modes. */
   _worktreeCardModeDefaulted?: boolean
   showAgentModels?: boolean
+  /** Sidebar "Machines" layout: one section per host even when every host is shown. */
+  showWorkspaceHostSections?: boolean
   agentActivityDisplayMode?: AgentActivityDisplayMode
   workspaceStatuses?: WorkspaceStatusDefinition[]
   workspaceBoardOpacity?: number
@@ -268,6 +274,10 @@ export type PersistedUIState = {
   mobileEmulatorTabIntroDismissed?: boolean
   /** User deferred the in-pane Mobile Emulator CLI + skill setup guide. */
   mobileEmulatorAgentSetupDismissed?: boolean
+  /** Idle projects the user waved off; the hint returns only when the idle set differs. */
+  dismissedIdleProjectsKey?: string | null
+  /** Projects whose "Group by client" hint was waved off; it returns only for projects not listed. */
+  dismissedClientSuggestionsKey?: string | null
   /** User-hidden empty-state usage CTA; permanently hides the "Connect AI accounts" prompt even if providers are later disconnected. */
   usageEmptyStateDismissed?: boolean
   /** One-shot toast announcing per-terminal Codex servers; set when shown, so absent means not yet seen. */

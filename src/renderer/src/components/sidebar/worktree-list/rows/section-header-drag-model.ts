@@ -7,6 +7,7 @@ import {
   getRootProjectHeaderKey,
   getRootProjectHeaderOccurrenceKey
 } from '../drag/root-project-header-drop'
+import { canDragProjectGroupHeader, canDragProjectHeader } from '../drag/project-header-drag-start'
 import type { WorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
 
 type SectionHeaderDragModel = {
@@ -59,9 +60,12 @@ export function sectionHeaderDragModel({
     repo?.id &&
     repoBucket &&
     (windowsAcceptDrops ||
-      (headerDrag.canReorderRepoHeaders &&
-        (rootSiblingCount ?? headerDrag.sidebarRepoHeaderIdsByBucket.get(repoBucket)?.length ?? 0) >
-          1))
+      canDragProjectHeader({
+        headerDrag,
+        project: repo,
+        bucketKey: repoBucket,
+        rootProjectHeaderCount: rootSiblingCount
+      }))
   )
 
   const groupId = row.repeated && !usesRootProjectDrag ? undefined : projectGroupId
@@ -71,10 +75,12 @@ export function sectionHeaderDragModel({
     groupId &&
     groupBucket &&
     (windowsAcceptDrops ||
-      (headerDrag.canReorderProjectGroupHeaders &&
-        (rootSiblingCount ??
-          headerDrag.sidebarProjectGroupHeaderIdsByBucket.get(groupBucket)?.length ??
-          0) > 1))
+      canDragProjectGroupHeader({
+        headerDrag,
+        groupId,
+        bucketKey: groupBucket,
+        rootProjectHeaderCount: rootSiblingCount
+      }))
   )
 
   const handleAttributes = {
@@ -113,7 +119,7 @@ export function sectionHeaderDragModel({
     handleAttributes,
     onPointerDown:
       isRepoDraggable && repo
-        ? (event) => headerDrag.repoDrag.onHandlePointerDown(event, repo)
+        ? (event) => headerDrag.repoDrag.onHandlePointerDown(event, repo, row.repo ?? repo)
         : isGroupDraggable && groupId
           ? (event) => headerDrag.projectGroupDrag.onHandlePointerDown(event, groupId)
           : undefined

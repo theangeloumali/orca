@@ -1,24 +1,24 @@
 import { credentialFileExists } from '../../credentials/credential-file-io'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { orcaUserDir } from '../../credentials/orca-user-directory'
+import { orcaStateDir } from '../../credentials/orca-home-state-dir'
 
 export const LEGACY_WORKSPACE_ID = 'legacy'
 
 function getLegacyTokenPath(): string {
-  return join(orcaUserDir(), 'linear-token.enc')
+  return join(orcaStateDir(), 'linear-token.enc')
 }
 
 export function getLegacyViewerPath(): string {
-  return join(orcaUserDir(), 'linear-viewer.json')
+  return join(orcaStateDir(), 'linear-viewer.json')
 }
 
 export function getWorkspaceFilePath(): string {
-  return join(orcaUserDir(), 'linear-workspaces.json')
+  return join(orcaStateDir(), 'linear-workspaces.json')
 }
 
 export function getWorkspaceTokenDir(): string {
-  return join(orcaUserDir(), 'linear-tokens')
+  return join(orcaStateDir(), 'linear-tokens')
 }
 
 export function getWorkspaceTokenPath(workspaceId: string): string {

@@ -915,28 +915,16 @@
       "hostOnlyWhy": "O Orca não abre mais pastas do WSL a partir do Windows. Em um host, o Git, os arquivos e os terminais rodam no Linux."
     },
     "hiddenProjects": {
-      "hidden": "{{name}} oculto",
-      "hiddenDescription": "Os terminais e agentes dele continuam em execução. Você pode exibi-lo novamente no fim da lista de projetos.",
       "undo": "Desfazer",
-      "hideFailed": "Não foi possível ocultar {{name}}. O host dele pode precisar de uma atualização do Orca.",
-      "showFailed": "Não foi possível mostrar {{name}} novamente.",
-      "listLabel": "Projetos ocultos",
-      "show": "Mostrar",
-      "showAriaLabel": "Mostrar {{name}} na barra lateral",
       "settingsTitle": "Ocultar da barra lateral",
       "settingsDescription": "Oculta a cópia do projeto neste host da barra lateral, dos seletores de projeto e do seletor de espaços de trabalho. Os terminais, agentes e automações dele continuam em execução. Em um servidor Orca pareado, isso oculta o projeto para todas as pessoas conectadas a esse servidor.",
       "settingsToggleLabel": "Ocultar {{name}} da barra lateral",
       "keywordHide": "ocultar",
       "keywordHidden": "oculto",
       "keywordSidebar": "barra lateral",
-      "hideFromSidebar": "Ocultar da barra lateral",
-      "sectionTitle_one": "Ocultando {{count}} projeto",
-      "sectionTitle_other": "Ocultando {{count}} projetos",
-      "sectionTitle_many": "Ocultando {{count}} projetos",
       "allHidden": "Todos os projetos estão ocultos. Expanda a lista abaixo para mostrar um projeto.",
       "undoGone": "{{name}} foi removido do Orca.",
       "settingsGroup": "Barra lateral",
-      "showOnHostAriaLabel": "Mostrar {{name}} no host {{host}} na barra lateral",
       "keywordShow": "mostrar",
       "keywordUnhide": "reexibir"
     },
@@ -1391,7 +1379,8 @@
     "moveWorkspaceToNewWindow": "Mover Espaço de Trabalho para Nova Janela",
     "moveTabToNewWindow": "Mover Aba para Nova Janela",
     "moveBackToMainWindow": "Mover para a Janela Principal",
-    "windowTitleFormat": "{{title}} — Orca"
+    "windowTitleFormat": "{{title}} — Orca",
+    "refreshFromOrca": "Atualizar a partir do Orca"
   },
   "sessionHistory": {
     "status": {
@@ -4631,7 +4620,6 @@
     "integrations": {
       "gitea": {
         "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> está definido. Insira abaixo a URL do seu servidor Gitea (ou defina <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) para que o Orca envie seu token apenas ao seu host do Gitea.",
-        "configureServerUrlMessage": "Os repositórios públicos são detectados pelo remoto Git. Para repositórios privados, defina <tokenEnv>{{tokenEnv}}</tokenEnv> e insira abaixo a URL do seu servidor Gitea (ou defina <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>).",
         "invalidServerUrl": "Insira uma URL válida de servidor Gitea com http:// ou https://.",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "URL do servidor Gitea",
@@ -8242,7 +8230,14 @@
             "mistralVibeUsage": "Uso do Mistral Vibe",
             "mistralVibeUsageDescription": "Mostrar o orçamento mensal do Mistral Vibe na barra de status.",
             "mistral": "mistral",
-            "vibe": "vibe"
+            "vibe": "vibe",
+            "sidebarColors": {
+              "title": "Cores da barra lateral",
+              "description": "Colora dispositivos e grupos de projetos na barra lateral. As cores de grupo sincronizam; a intensidade do fundo fica neste computador.",
+              "color": "cor",
+              "group": "grupo",
+              "device": "dispositivo"
+            }
           }
         },
         "repository": {
@@ -9988,7 +9983,6 @@
                   "1a9475dace": "Saiba mais",
                   "19fb419c12": "As credenciais do Gitea estão configuradas, mas não foi possível autenticar. Verifique o token, a URL base da API e as permissões do repositório, depois reinicie o Orca se as variáveis de ambiente mudaram.",
                   "0613928cb3": "O status do Gitea ainda não está disponível neste runtime.",
-                  "05863d2599": "Pull requests e status de commit via a API REST do Gitea.",
                   "52f75876be": "Pull requests e status de commit para repositórios detectados",
                   "0b5242f8a2": "{{value0}} · Pull requests e status de commit",
                   "40f678df73": "As credenciais do Azure DevOps estão configuradas, mas não foi possível autenticar. Verifique o token, a URL base da API e as permissões do repositório, depois reinicie o Orca se as variáveis de ambiente mudaram.",
@@ -12486,7 +12480,8 @@
         },
         "agent-status-hooks-copy": {
           "7707c15abb": "Hooks de status do agente",
-          "a68a642835": "Mostre quando os agentes estão trabalhando, aguardando ou concluídos. Desativar remove os hooks do Orca."
+          "a68a642835": "Mostre quando os agentes estão trabalhando, aguardando ou concluídos. Desativar remove os hooks do Orca.",
+          "orcaDevUnavailable": "Indisponível no Orca Dev. Use o Orca para gerenciar os hooks de agentes."
         },
         "agent-generated-tab-title-copy": {
           "19ad21615a": "Nomear abas automaticamente",
@@ -13485,7 +13480,8 @@
           "helpLabel": "Sobre o plugin do Claude",
           "helpTooltip": "O Orca carrega um plugin local em novos terminais do Claude CLI e adiciona um atalho. Requer Claude 2.1.300+ e Hooks de status do agente. Atalhos excluídos continuam excluídos.",
           "policyTitle": "Ignorado automaticamente.",
-          "policyBody": "A política do Claude da sua organização bloqueia plugins, portanto o Claude CLI inicia normalmente sem ele."
+          "policyBody": "A política do Claude da sua organização bloqueia plugins, portanto o Claude CLI inicia normalmente sem ele.",
+          "orcaDevUnavailable": "Indisponível no Orca Dev. Use o Orca para gerenciar a navegação de subagentes do Claude."
         },
         "PluginUpdateReview": {
           "title": "Revisar a atualização de {{value0}}",
@@ -13887,6 +13883,49 @@
           "repoCustomArgs": "Argumentos personalizados do repositório",
           "repoCustomPrompt": "Prompt personalizado do repositório",
           "usingGlobalSettings": "Usando configurações globais"
+        },
+        "gitea": {
+          "credentials": {
+            "dialog": {
+              "connectFailed": "Falha na conexão",
+              "title": "Conectar Gitea / Forgejo",
+              "environmentManaged": "Definido pelas variáveis de ambiente ORCA_GITEA_*. Remova-as para salvar um token aqui.",
+              "serverUrl": "URL do servidor",
+              "serverUrlPlaceholder": "https://git.example.com",
+              "token": "Token de acesso",
+              "tokenPlaceholder": "Token de acesso do Gitea ou Forgejo",
+              "tokenNeeds": "Precisa de acesso de leitura aos repositórios e de acesso de escrita para criar pull requests.",
+              "close": "Fechar",
+              "cancel": "Cancelar",
+              "verifying": "Verificando…",
+              "connect": "Conectar"
+            }
+          },
+          "integration": {
+            "card": {
+              "disconnectFailed": "Não foi possível remover o token salvo do Gitea / Forgejo.",
+              "description": "Pull requests e status de commits para servidores Gitea e Forgejo.",
+              "edit": "Editar token",
+              "connect": "Conectar",
+              "credentialName": "Seu token do Gitea / Forgejo",
+              "accountUnknown": "Servidor Gitea / Forgejo",
+              "disconnect": "Desconectar Gitea / Forgejo",
+              "statusLoadFailed": "Não foi possível verificar se há um token do Gitea / Forgejo salvo.",
+              "storedAuthFailed": "O token salvo não conseguiu autenticar. Edite-o ou verifique se ele ainda consegue ler repositórios.",
+              "envManaged": "Configurado por variáveis de ambiente. ORCA_GITEA_TOKEN é enviado apenas ao servidor de ORCA_GITEA_API_BASE_URL. Remova as variáveis ORCA_GITEA_* para gerenciar este token no Orca.",
+              "storedCredential": "Salvo no Orca nesta máquina. As variáveis de ambiente ORCA_GITEA_* têm prioridade quando definidas.",
+              "notConfigured": "Repositórios públicos funcionam sem token. Conecte seu servidor com um token de acesso para repositórios privados e para criar pull requests.",
+              "notCheckedSinceRestart": "Salvo · não verificado desde a reinicialização",
+              "tokenRefusedPlainHttp": "O Orca não enviará seu token do Gitea por http a um servidor remoto. Use https.",
+              "desktopOnly": "Conecte o Gitea / Forgejo pelo aplicativo para desktop"
+            }
+          }
+        },
+        "SidebarColors": {
+          "groupsHeading": "Grupos de projetos",
+          "swatch": "Usar {{color}} para {{name}}",
+          "custom": "Cor personalizada para {{name}}",
+          "background": "Fundo para {{name}}"
         }
       },
       "right": {
@@ -15652,7 +15691,8 @@
           "optionsFilterCount_many": "Opções do espaço de trabalho ({{count}} filtros)",
           "selectionSection": "Seleção",
           "folderPathOnly": "Caminho da pasta",
-          "clearProjectFilter": "Limpar filtro de projeto"
+          "clearProjectFilter": "Limpar filtro de projeto",
+          "groupByClient": "Agrupar por cliente…"
         },
         "WorktreeList": {
           "7a8b9c0d1e": "Atualização necessária",
@@ -15715,7 +15755,35 @@
           "hostVmWaking": "Despertando…",
           "hostVmProvisioning": "Provisionando…",
           "groupCreateFailed": "Falha ao criar grupo",
-          "groupCreateFailedDesc": "O Orca não conseguiu confirmar o novo grupo com o host do projeto. Verifique novamente os grupos após reconectar antes de tentar de novo."
+          "groupCreateFailedDesc": "O Orca não conseguiu confirmar o novo grupo com o host do projeto. Verifique novamente os grupos após reconectar antes de tentar de novo.",
+          "newSubgroupTitle": "Novo subgrupo",
+          "newSubgroupDescription": "Criar um grupo dentro de {{parent}}.",
+          "moveGroupTo": "Mover grupo para",
+          "moveGroupTopLevel": "Nível superior",
+          "newSubgroup": "Novo subgrupo…",
+          "subgroupCreateFailed": "Não foi possível criar o subgrupo",
+          "groupMoveFailed": "Não foi possível mover o grupo",
+          "groupMoveFailedDesc": "Um grupo só pode ser movido para um grupo no mesmo computador, e nunca para dentro de si mesmo.",
+          "groupMoveNeedsUpdate": "Atualize o Orca nesta máquina para aninhar grupos",
+          "collapseAllInGroup": "Recolher tudo em {{value0}}",
+          "expandAllInGroup": "Expandir tudo em {{value0}}",
+          "clickKeyLabel": "clique",
+          "groupSummaryProjects_one": "{{count}} projeto",
+          "groupSummaryProjects_other": "{{count}} projetos",
+          "groupSummaryProjects_many": "{{count}} projetos",
+          "groupSummaryNeedsYou_one": "{{count}} precisa de você",
+          "groupSummaryNeedsYou_other": "{{count}} precisam de você",
+          "groupSummaryNeedsYou_many": "{{count}} precisam de você",
+          "groupSummaryLabel": "{{projects}}, {{needsYou}}",
+          "createFromReposDescription": "Criar um grupo e mover {{count}} projetos para ele.",
+          "createFromReposDescription_one": "Criar um grupo e mover {{count}} projeto para ele.",
+          "createFromReposDescription_other": "Criar um grupo e mover {{count}} projetos para ele.",
+          "createFromReposDescription_many": "Criar um grupo e mover {{count}} projetos para ele.",
+          "groupColorSwatch": "Usar {{color}} para este grupo",
+          "groupColorDialogTitle": "Cor de grupo personalizada",
+          "groupColorHostFailed": "Não foi possível atualizar a cor em {{host}}; lá será exibida a cor antiga",
+          "groupColorDialogDescription": "As cores de grupo sincronizam com o grupo; a intensidade do fundo fica neste computador.",
+          "groupColorPickerLabel": "Cor do grupo"
         },
         "WorktreeCardMeta": {
           "3e65e11cc6": "Metadados do espaço de trabalho",
@@ -16320,7 +16388,23 @@
           "2d3e4f5a6b": "Verificar conexão",
           "3c4d5e6f7a": "Gerenciar host…",
           "6e7f8a9b0c": "Remover host…",
-          "repair": "Parear novamente…"
+          "repair": "Parear novamente…",
+          "tintOff": "Desligado",
+          "tintSubtle": "Sutil",
+          "tintStrong": "Forte",
+          "color": "Cor",
+          "colorAuto": "Automática",
+          "colorSwatch": "Usar {{color}} para este dispositivo",
+          "colorRed": "Vermelho",
+          "colorOrange": "Laranja",
+          "colorYellow": "Amarelo",
+          "colorGreen": "Verde",
+          "colorTeal": "Verde-azulado",
+          "colorPurple": "Roxo",
+          "colorPink": "Rosa",
+          "colorNone": "Nenhuma",
+          "colorCustom": "Personalizada…",
+          "background": "Fundo"
         },
         "add": {
           "repo": {
@@ -16533,8 +16617,8 @@
         "SidebarHeader": {
           "92154beb7e": "Novo espaço de trabalho",
           "addProject": "Adicionar projeto",
-          "expandAllProjects": "Expandir todos os projetos",
-          "collapseAllProjects": "Recolher todos os projetos"
+          "collapseAll": "Recolher tudo",
+          "expandAll": "Expandir tudo"
         },
         "NewExternalWorktreesInboxLine": {
           "9f2d4c8b17": "Ocultar worktrees externas permanentemente para {{value0}}",
@@ -17024,7 +17108,8 @@
         },
         "repoHeaderProjectActions": {
           "hideNonOrcaWorktrees": "Ocultar worktrees que não são do Orca",
-          "showHiddenWorktrees": "Mostrar worktrees ocultas"
+          "showHiddenWorktrees": "Mostrar worktrees ocultas",
+          "archive": "Arquivar"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "Detalhes da issue indisponíveis",
@@ -17131,6 +17216,113 @@
           "environment": "Não foi possível iniciar o agente de nomeação",
           "emptyName": "O agente não retornou um nome utilizável",
           "unknown": "O agente de nomeação encontrou um erro"
+        },
+        "SidebarMachineLayoutToggle": {
+          "machines": "Máquinas",
+          "projects": "Projetos",
+          "label": "Layout da barra lateral"
+        },
+        "moveToGroup": {
+          "otherDevice": "Em outro dispositivo"
+        },
+        "activeOnly": {
+          "label": "Só ativos",
+          "tooltipOn": "Mostrar todos os workspaces",
+          "tooltipOff": "Mostrar só workspaces com um terminal em execução",
+          "filterAria": "Mostrar só workspaces com um terminal em execução",
+          "status": "Mostrando {{shown}} de {{total}} projetos",
+          "statusWorkspaces": "Mostrando {{shown}} de {{total}} workspaces",
+          "showAll": "Mostrar tudo",
+          "hiddenNeedsYou_one": "{{count}} oculto precisa de você",
+          "hiddenNeedsYou_other": "{{count}} ocultos precisam de você",
+          "hiddenNeedsYou_many": "{{count}} ocultos precisam de você"
+        },
+        "projectSelection": {
+          "count": "{{count}} selecionados",
+          "groupSelected": "Agrupar seleção…",
+          "clear": "Limpar",
+          "newGroup": "Novo grupo…",
+          "groupCount": "Agrupar {{count}} selecionados…",
+          "selected": "Selecionado",
+          "stayPut_one": "{{count}} em outra máquina fica",
+          "stayPut_other": "{{count}} em outra máquina ficam",
+          "stayPut_many": "{{count}} em outra máquina ficam"
+        },
+        "quickFilters": {
+          "client": "Cliente",
+          "anyClient": "Todos os clientes",
+          "findLabel": "Encontrar workspaces",
+          "findPlaceholder": "Nome, branch ou projeto…",
+          "clearFind": "Limpar busca",
+          "find": "Buscar na barra lateral",
+          "all": "Todos",
+          "live": "Ativos",
+          "needsYou": "Precisa de você",
+          "thisMachine": "Esta máquina",
+          "label": "Filtros rápidos",
+          "emptyClient": "Nenhum projeto ainda"
+        },
+        "hiddenProjects": {
+          "archiveOnMachineTitle": "Arquivo · {{machine}} · {{count}}",
+          "archiveTitle": "Arquivo · {{count}}",
+          "archiveNote": "Nada é excluído.",
+          "idleAgeLabel": "Inativo há {{count}} dias",
+          "idleAge": "{{count}} d",
+          "restoreAriaLabel": "Restaurar {{name}}",
+          "restore": "Restaurar",
+          "projectCount": "{{count}} projetos",
+          "idleOne": "1 projeto inativo há 30+ dias",
+          "idleMany": "{{count}} projetos inativos há 30+ dias",
+          "archiveIdle": "Arquivar",
+          "dismissIdle": "Dispensar sugestão de projetos inativos",
+          "restoreFailed": "Não foi possível restaurar {{name}}.",
+          "archiveFailed": "Não foi possível arquivar {{name}}. O host pode precisar de uma atualização do Orca.",
+          "archived": "{{name}} arquivado",
+          "archivedDescription": "Nada é excluído e seus terminais e agentes continuam rodando. Restaure em Arquivo, abaixo da lista."
+        },
+        "ClientGroupingSheet": {
+          "title": "Agrupar por cliente",
+          "description": "Sugerido a partir de caminhos de pastas e donos no GitHub, por máquina. Nada é movido até você aplicar.",
+          "empty": "Nada a sugerir: todos os projetos já estão agrupados.",
+          "cancel": "Cancelar",
+          "groupFailed": "Não foi possível mover todos os projetos para {{name}}",
+          "applyFailed": "Não foi possível aplicar os grupos de cliente",
+          "existingGroup": "Grupo existente",
+          "newGroup": "Novo grupo",
+          "summary_one": "{{count}} projeto será arquivado no grupo",
+          "summary_other": "{{count}} projetos serão arquivados no grupo",
+          "summary_many": "{{count}} projetos serão arquivados no grupo",
+          "apply_one": "Aplicar {{count}} grupo",
+          "apply_other": "Aplicar {{count}} grupos",
+          "apply_many": "Aplicar {{count}} grupos",
+          "filed_one": "{{count}} projeto agrupado por cliente",
+          "filed_other": "{{count}} projetos agrupados por cliente",
+          "filed_many": "{{count}} projetos agrupados por cliente",
+          "skipped_one": "{{count}} projeto ignorado porque foi agrupado, ocultado ou removido",
+          "skipped_other": "{{count}} projetos ignorados porque foram agrupados, ocultados ou removidos",
+          "skipped_many": "{{count}} projetos ignorados porque foram agrupados, ocultados ou removidos"
+        },
+        "ClientGroupingHint": {
+          "dismiss": "Dispensar sugestão de agrupar por cliente",
+          "offer_one": "Agrupar {{count}} sem grupo por cliente…",
+          "offer_other": "Agrupar {{count}} sem grupo por cliente…",
+          "offer_many": "Agrupar {{count}} sem grupo por cliente…"
+        },
+        "AgentActivityBadges": {
+          "workspacesWithTerminals_one": "{{count}} com um terminal aberto",
+          "workspacesWithTerminals_other": "{{count}} com terminais abertos",
+          "workspacesWithTerminals_many": "{{count}} com terminais abertos",
+          "agentsNeedYou": "Precisam de você: {{count}}",
+          "agentsWorking": "Trabalhando: {{count}}"
+        },
+        "HostColorDialog": {
+          "title": "Cor personalizada do dispositivo",
+          "description": "As cores são salvas apenas neste computador.",
+          "pickerLabel": "Cor do dispositivo",
+          "done": "Concluído"
+        },
+        "SidebarColors": {
+          "editAll": "Editar todas as cores da barra lateral…"
         }
       },
       "editor": {
@@ -21137,7 +21329,8 @@
             "pressureDetail": "O host está sobrecarregado. Sua sessão está salva.",
             "deadlineDetail": "O host estava ocupado restaurando outros terminais. Sua sessão está salva.",
             "resume": "Retomar",
-            "resumeAutomaticRestores": "Retomar restaurações automáticas"
+            "resumeAutomaticRestores": "Retomar restaurações automáticas",
+            "importedDetail": "Copiado do Orca. Ao retomar, um fork é aberto, então a conversa do próprio Orca nunca é alterada."
           },
           "WslHostUnavailableBanner": {
             "turnOn": "Ligar"
@@ -23305,7 +23498,6 @@
         "RepoCombobox": {
           "b3e15f4525": "Adicionar projeto",
           "b4a235e886": "Adicionando projeto",
-          "3639fd9da2": "SSH",
           "e7ed739236": "Nenhum projeto/pasta corresponde à sua busca.",
           "a0c48f5f29": "Buscar projetos/pastas...",
           "116812151a": "Adicionando projeto…"
@@ -30902,7 +31094,8 @@
       "botItemBack": "Voltar aos itens",
       "editorNavigateBack": "Navegar para trás",
       "editorNavigateForward": "Navegar para frente",
-      "editorGoToSymbolInWorkspace": "Ir para símbolo no espaço de trabalho"
+      "editorGoToSymbolInWorkspace": "Ir para símbolo no espaço de trabalho",
+      "sidebarFind": "Buscar na barra lateral"
     },
     "group": {
       "global": "Global",
@@ -32219,6 +32412,14 @@
       "emailAndApiTokenRequired": "Digite um e-mail e um token de API.",
       "rejected": "O Bitbucket rejeitou estas credenciais. Verifique o e-mail e o token e tente novamente.",
       "unreachable": "Não foi possível acessar o Bitbucket. Verifique sua conexão ou a URL base da API e tente novamente."
+    },
+    "giteaConnect": {
+      "invalidInput": "Credenciais do Gitea inválidas",
+      "invalidBaseUrl": "Insira uma URL de servidor https:// sem nome de usuário, consulta ou #fragmento. http:// simples só funciona para localhost.",
+      "tokenRequired": "Insira um token de acesso.",
+      "rejected": "O servidor rejeitou este token. Verifique se ele consegue ler repositórios e tente novamente.",
+      "unreachable": "Não foi possível acessar o servidor. Verifique a URL e sua conexão e tente novamente.",
+      "notGiteaServer": "Esta URL não é um servidor Gitea ou Forgejo. Verifique o endereço e tente novamente."
     }
   },
   "featureWall": {

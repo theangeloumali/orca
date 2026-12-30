@@ -1,14 +1,10 @@
 // A resumed worker its restart cut mid-turn is asked, once, to go on with what it was doing.
 
-import { AGENT_SESSION_RESTART_CONTINUATION_MESSAGE } from '#shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import { noteQuestionEdge } from '../../db/messages/question-edges'
 import { isWorkerRestartResumeOpen } from '../../db/worker-dispatch/worker-restart-resume'
+import { continueResumedAgent } from '../../../agent-resume/continue-resumed-agent'
 import type { TerminalWorkerRestartResumeDeps } from './restart-resume-holds'
-
-/** How long a resumed worker cut mid-turn has to take its continue prompt. */
-const RESTART_CONTINUE_BUDGET_MS = 60_000
-const RESTART_CONTINUE_RETRY_MS = 2_000
 
 export type ResumedWorker = {
   dispatchId: string
@@ -33,7 +29,17 @@ export async function continueResumedWorker(
   worker: ResumedWorker
 ): Promise<void> {
   try {
-    const sent = await continueWhenReady(deps, worker)
+    const sent = await continueResumedAgent(deps, {
+      handle: worker.handle,
+      agent: worker.agent,
+      agentReady: worker.agentReady,
+      requestId: `${worker.dispatchId}:restart-continue`,
+      // Stopped during the wait: the stop owns the outcome, and the agent is not asked to go on.
+      stillWanted: () => {
+        const db = deps.getDb()
+        return db !== null && isWorkerRestartResumeOpen(db, worker.dispatchId)
+      }
+    })
     if (typeof sent === 'object') {
       // Enter would answer a dialog or submit someone's typing: the coordinator is told to clear it.
       await deps.reportContinueWithheld(worker.dispatchId, worker.handle, sent.withheldFor)
@@ -55,30 +61,4 @@ export async function continueResumedWorker(
     await deps.reportResting(worker.paneKey).catch(() => undefined)
     noteQuestionEdge({ kind: 'dispatch', id: worker.dispatchId })
   }
-}
-
-/** A pane started again in place takes input only once its new process is attached and its agent up. */
-async function continueWhenReady(
-  deps: Parameters<typeof continueResumedWorker>[0],
-  { dispatchId, handle, agent, agentReady }: ResumedWorker
-): ReturnType<typeof deps.sendPrompt> {
-  const deadline = Date.now() + RESTART_CONTINUE_BUDGET_MS
-  while (!agentReady && !(await deps.waitForAgentReady(handle, agent))) {
-    if (Date.now() >= deadline) {
-      throw new Error('restart_resume_agent_not_ready')
-    }
-    await new Promise<void>((resolve) => deps.setTimer(resolve, RESTART_CONTINUE_RETRY_MS))
-  }
-  const db = deps.getDb()
-  // Stopped during the wait: the stop owns the outcome, and the agent is not asked to go on.
-  if (!db || !isWorkerRestartResumeOpen(db, dispatchId)) {
-    return true
-  }
-  // Sent once, even when it fails: a send can fail after writing, and a second paste could stack
-  // a duplicate turn or double the composer text.
-  return deps.sendPrompt(
-    handle,
-    AGENT_SESSION_RESTART_CONTINUATION_MESSAGE,
-    `${dispatchId}:restart-continue`
-  )
 }

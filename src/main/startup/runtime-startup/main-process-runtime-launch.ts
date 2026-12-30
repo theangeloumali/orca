@@ -18,6 +18,7 @@ import {
   bindTerminalRuntimeStartupServices,
   startTerminalRuntimeStartupServices
 } from '../pty-startup/main-process-pty-startup'
+import { resolveDevDesktopWsPort } from '../dev-app/orca-dev-app'
 import { installCloudSessionShutdownFlush } from '../cloud-startup/cloud-session-shutdown-flush'
 import { triggerStartupNotificationRegistration } from '../../ipc/notifications/startup-notification-registration'
 import { startDesktopPushService } from '../cloud-startup/main-process-push-startup'
@@ -60,7 +61,7 @@ function installRuntimeRpc(
     throw new Error(`Invalid ORCA_E2E_RUNTIME_WS_PORT value: ${requestedE2EWsPort}`)
   }
   // STA-1511: separate dev port from packaged Orca so pairing/repro URLs do not fall back unpredictably.
-  const devWsPort = !app.isPackaged && !isE2E ? 6769 : undefined
+  const wsPort = isE2E ? e2eWsPort : resolveDevDesktopWsPort({ isPackaged: app.isPackaged })
   const pinnedBindHost = resolveServePinnedBindHost({
     orcadSidecar: isOrcadSidecarLaunch(),
     serveOptions
@@ -88,8 +89,7 @@ function installRuntimeRpc(
           }
         }
       : {}),
-    ...(isE2E ? { wsPort: e2eWsPort } : {}),
-    ...(devWsPort !== undefined ? { wsPort: devWsPort } : {}),
+    ...(wsPort !== undefined ? { wsPort } : {}),
     ...(serveOptions?.wsPort !== undefined
       ? {
           wsPort: serveOptions.wsPort,

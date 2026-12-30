@@ -81,6 +81,8 @@ export type SleepingAgentSessionRecord = {
   origin?: 'worktree-sleep' | 'quit' | 'live'
   /** Explicit-sleep finished panes resume only when their own tab opens; mobile wake must not mount/respawn every slept tab (#11598). */
   restoreOnTabOpenOnly?: boolean
+  /** Copied by Orca Dev's prod sync: prod owns the conversation, so Dev resumes it only as a fork. */
+  importedFromProd?: boolean
   /** The handle main named this pane by when Agent Sleep stopped it; the pane answers to it again after a restart. */
   terminalHandle?: string
 }
@@ -154,6 +156,11 @@ function withTranscriptPath(
 ): AgentProviderSessionMetadata {
   const transcriptPath = readPathFromKeys(payload, keys)
   return transcriptPath ? { ...metadata, transcriptPath } : metadata
+}
+
+/** A saved running agent (live, or saved at quit), as against a slept pane. */
+export function isSavedAgentOrigin(origin: SleepingAgentSessionRecord['origin']): boolean {
+  return origin === 'live' || origin === 'quit'
 }
 
 export function isResumableTuiAgent(value: unknown): value is ResumableTuiAgent {

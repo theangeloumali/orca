@@ -46,11 +46,7 @@ export function WorktreeJumpPaletteWorkspaceTabRow({
   const workspaceTabRepoName = workspaceTabRepo?.displayName ?? result.repoName
   const tabExecutionHostId =
     result.executionHostId ?? (workspaceTabRepo && getRepoExecutionHostId(workspaceTabRepo))
-  const workspaceTabHostBadge = getPaletteHostBadge(
-    tabExecutionHostId,
-    controller.hostOptions,
-    controller.hostFilterActive
-  )
+  const workspaceTabHostBadge = getPaletteHostBadge(tabExecutionHostId, controller.hostBadgeContext)
   const ownershipIndex = useWindowOwnershipIndex()
   const markerWindowKey =
     (result.ownerWindowKey && result.ownerWindowKey !== currentWindowKey()

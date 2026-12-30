@@ -50,9 +50,10 @@ import {
   type WorkspaceViewSection
 } from '../../../../../../shared/workspace-view/workspace-view-options'
 import { useTranslate } from '@/i18n/use-translate'
-import { unifiedSidebarView } from '#shared/settings/unified-sidebar-view'
+import { showsThreadListOnly, unifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import { UnifiedSidebarOptionItems } from '../../threads/unified/UnifiedSidebarOptionItems'
 import { SidebarGroupByToggle } from './SidebarGroupByToggle'
+import { SidebarMachineLayoutToggle } from './SidebarMachineLayoutToggle'
 import { HideBotCreatedFilterRow } from '@/components/bots/sidebar/HideBotCreatedFilterRow'
 import {
   WORKTREE_CARD_STYLES,
@@ -130,17 +131,25 @@ function HostsOptionItem({
 }: OptionItemProps): JSX.Element {
   const t = useTranslate()
   const visibleWorkspaceHostIds = useAppStoreKey('visibleWorkspaceHostIds')
+  const threadListOnly = useAppStoreKey('settings', showsThreadListOnly)
   const { setWorkspaceHostScope, setVisibleWorkspaceHostIds } = appStoreActions
   return (
-    <SidebarHostScopeMenuSection
-      icon={icon}
-      hostVisibilityLabel={getSidebarHostVisibilityLabel(visibleWorkspaceHostIds, hostOptions, t)}
-      hostOptions={hostOptions}
-      preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
-      setWorkspaceHostScope={setWorkspaceHostScope}
-      visibleWorkspaceHostIds={visibleWorkspaceHostIds}
-      setVisibleWorkspaceHostIds={setVisibleWorkspaceHostIds}
-    />
+    <>
+      {hostOptions.length > 1 && !threadListOnly ? (
+        <div className="px-2 pt-0.5 pb-1">
+          <SidebarMachineLayoutToggle />
+        </div>
+      ) : null}
+      <SidebarHostScopeMenuSection
+        icon={icon}
+        hostVisibilityLabel={getSidebarHostVisibilityLabel(visibleWorkspaceHostIds, hostOptions, t)}
+        hostOptions={hostOptions}
+        preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
+        setWorkspaceHostScope={setWorkspaceHostScope}
+        visibleWorkspaceHostIds={visibleWorkspaceHostIds}
+        setVisibleWorkspaceHostIds={setVisibleWorkspaceHostIds}
+      />
+    </>
   )
 }
 

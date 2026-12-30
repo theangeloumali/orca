@@ -1,4 +1,7 @@
+import type { GroupFold } from '../project-sections/project-group-fold'
+import type { ProjectActivity } from '../project-sections/project-activity'
 import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
+import type { HostSettingOverrides } from '../../../../src/shared/execution-host/host-setting-overrides'
 import type { RuntimeWorktreePsSummary } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import type { ProjectSectionRepo } from '../../../../src/shared/sidebar-list/sections/project-section-grouping'
 import type { RepoKind } from '../../../../src/shared/repository/repo-types'
@@ -110,6 +113,21 @@ export type SectionPendingCreation = { key: string; repoName: string | null }
 /** One quiet line after a Bots list, keyed by the computer it is about. */
 export type BotsListEndLine = { key: string; text: string }
 
+export type HostAppearanceOverride = Pick<HostSettingOverrides, 'color' | 'sectionTint'>
+
+/** A machine's header when the list groups by computer; its sections follow it. */
+export type MachineSectionHeader = {
+  hostId: ExecutionHostId
+  label: string
+  /** null when the desktop chose None. */
+  color: string | null
+  /** The AA-safe header wash, 0 for none. */
+  tintPercent: number
+  count: number
+  status: 'online' | 'offline' | null
+  collapsed: boolean
+}
+
 export type Section = {
   /** The list identity; unique even when one header repeats in several host sections. */
   key: string
@@ -142,5 +160,12 @@ export type Section = {
       agents: NonNullable<Worktree['agents']>
     }
   }[]
+  machine?: MachineSectionHeader
+  /** A project group's fold: what its folded header summarises and the keys beneath it. */
+  groupFold?: GroupFold
+  /** A project's live agents, for its header's activity badges. */
+  projectActivity?: ProjectActivity
+  /** The color of the machine a project section sits under; its rows tint by it. */
+  machineColor?: string | null
   data: WorkspaceListItem[]
 }

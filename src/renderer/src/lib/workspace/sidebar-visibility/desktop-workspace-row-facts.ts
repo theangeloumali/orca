@@ -28,6 +28,7 @@ import {
 } from '../../../../../shared/window-ownership/window-ownership-lookup'
 import type { BrowserActivityTab } from './visible-worktree-activity-inputs'
 import { isInactiveWorkspace } from '@/lib/workspace/activity/worktree-activity-state'
+import { hasLiveTerminalOnHost, type TerminalHostState } from './live-terminal-on-host'
 
 export type DesktopWorkspaceRowFactInputs = {
   repoMap: ReadonlyMap<string, Repo>
@@ -43,9 +44,30 @@ export type DesktopWorkspaceRowFactInputs = {
   worktreeIdsWithStructuredChat?: ReadonlySet<string>
   /** Rows in a PTY-rebind grace window; read as unverifiable, never as asleep (#15996). */
   sleepingSweepExemptWorktreeIds?: ReadonlySet<string>
+  worktreeNeedsYou?: (worktree: Worktree) => boolean
+  terminalHostState: TerminalHostState
   /** Foreign-owned workspaces have their tabs evicted from this window's store, so never read as asleep. */
   windowOwnership?: WindowOwnershipLookup
   thisWindowKey?: string
+}
+
+export type WorktreeAttentionSource = {
+  attention: (worktreeId: string, lastActivityAt?: number, now?: number) => { cls: number }
+}
+
+const NEEDS_YOU_ATTENTION_CLASS = 1
+
+export type WorkspaceNeedsYouReader = (
+  workspace: Pick<Worktree, 'id'> & Partial<Pick<Worktree, 'lastActivityAt'>>
+) => boolean
+
+export function createWorktreeNeedsYouReader(
+  projection: WorktreeAttentionSource,
+  now: number
+): WorkspaceNeedsYouReader {
+  return (workspace) =>
+    projection.attention(workspace.id, workspace.lastActivityAt, now).cls ===
+    NEEDS_YOU_ATTENTION_CLASS
 }
 
 export function buildDesktopWorkspaceRowFactReader(
@@ -76,6 +98,15 @@ export function buildDesktopWorkspaceRowFactReader(
     isCliCreated: isCliCreatedWorkspace,
     isDetachedHead: isDetachedHeadWorkspace,
     isMainWorktree: (worktree) => worktree.isMainWorktree,
+    needsYou: inputs.worktreeNeedsYou,
+    hasRunningTerminal: (worktree) =>
+      hasLiveTerminalOnHost(
+        inputs.terminalHostState,
+        inputs.tabsByWorktree ?? {},
+        inputs.ptyIdsByTabId ?? {},
+        worktree.id,
+        hostId(worktree) ?? inputs.defaultHostId
+      ),
     isSleeping: (worktree) => {
       if (
         checkOtherWindowOwner &&

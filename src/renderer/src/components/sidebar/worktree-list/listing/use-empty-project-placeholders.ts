@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -10,7 +10,6 @@ import {
   readHiddenVmCheckouts,
   subscribeHiddenVmCheckouts
 } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 
 /** Repos that get an empty project header; hidden ones never do, and a filter naming only hidden ones is ignored. */
 export function useEmptyProjectPlaceholderRepoIds(args: {
@@ -21,6 +20,7 @@ export function useEmptyProjectPlaceholderRepoIds(args: {
   visibleWorktrees: readonly Worktree[]
   filterRepoIds: readonly string[]
   sweepsSleepingMainWorktrees: boolean
+  hideEmptyProjects: boolean
   defaultHostId: ExecutionHostId
 }): Set<string> {
   const {
@@ -30,9 +30,10 @@ export function useEmptyProjectPlaceholderRepoIds(args: {
     visibleWorktrees,
     filterRepoIds,
     sweepsSleepingMainWorktrees,
+    hideEmptyProjects,
     defaultHostId
   } = args
-  const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
+  const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
   return useMemo(
     () =>
@@ -44,7 +45,8 @@ export function useEmptyProjectPlaceholderRepoIds(args: {
         filterRepoIds,
         sweepsSleepingMainWorktrees,
         hiddenProjects: indexHiddenProjects(repos, defaultHostId),
-        pendingVmRepoIds: hiddenVmCheckouts.repoIds
+        pendingVmRepoIds: hiddenVmCheckouts.repoIds,
+        hideEmptyProjects
       }),
     [
       groupBy,
@@ -55,7 +57,8 @@ export function useEmptyProjectPlaceholderRepoIds(args: {
       filterRepoIds,
       sweepsSleepingMainWorktrees,
       defaultHostId,
-      hiddenVmCheckouts
+      hiddenVmCheckouts,
+      hideEmptyProjects
     ]
   )
 }

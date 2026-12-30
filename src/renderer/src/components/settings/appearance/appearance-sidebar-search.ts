@@ -2,6 +2,7 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { searchKeywords } from '../search/settings-search-keywords'
+import { getSidebarColorsEntry } from './appearance-sidebar-colors-search'
 
 export const getSidebarSectionsEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate('settings.sidebarSections.title', 'Sidebar sections'),
@@ -158,5 +159,6 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
     ])
   },
   getSidebarSectionsEntry(),
-  getShowPinnedWorktreesInGroupsEntry()
+  getShowPinnedWorktreesInGroupsEntry(),
+  getSidebarColorsEntry()
 ])

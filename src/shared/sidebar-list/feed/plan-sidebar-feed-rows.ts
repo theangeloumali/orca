@@ -1,5 +1,4 @@
 import {
-  ALL_EXECUTION_HOSTS_SCOPE,
   normalizeExecutionHostOrder,
   type ExecutionHostId,
   type ExecutionHostScope
@@ -48,9 +47,14 @@ import {
   selectVisibleSidebarWorktrees,
   withoutBotListedWorktrees
 } from '../selection/visible-worktrees'
-import { isIdleWorkspaceActivity } from '../feed-facts/workspace-activity-facts'
+import {
+  activityHasRunningTerminal,
+  isIdleWorkspaceActivity
+} from '../feed-facts/workspace-activity-facts'
+import { hasHostScopedCollapse } from '../hosts/host-section-collapse'
 import { prGroupOfReviewFact } from '../feed-facts/workspace-review-facts'
-import { resolveFeedFolderScope, shouldSkipBotHiddenFilter } from '../project-window-folder-scope'
+import { shouldSkipBotHiddenFilter } from '../project-window-folder-scope'
+import { resolveFeedFolderListing } from './feed-folder-listing'
 import {
   filterRepoCandidateMapForProjectWindow,
   filterReposForProjectWindow,
@@ -78,6 +82,8 @@ export type SidebarFeedView = {
   hostLabelOverrides: ReadonlyMap<ExecutionHostId, string>
   /** The listed host's name for itself when the user has not renamed it. */
   localHostLabel: string
+  /** Desktop "Machines" layout; the phone leaves it unset and keeps its filter-driven sections. */
+  showHostSections?: boolean
   /** The desktop window's own saved host order, which it writes; a phone reads the host's. */
   workspaceHostOrder?: readonly ExecutionHostId[]
 }
@@ -117,6 +123,8 @@ export function planSidebarFeedRows(
   const retained = new Set(domains.retention?.retainedIds)
   const rankByIdentity = new Map(rankedIdentities.map((identity, rank) => [identity, rank]))
   const factsOf = (worktree: Worktree) => byIdentity.get(getWorktreeHostIdentity(worktree))?.facts
+  const runningAt = (row: Worktree) =>
+    activityHasRunningTerminal(domains.activity.get(getWorktreeHostIdentity(row)))
   const pairedDeviceIdsByEnvironment = feedPairedDeviceIdsByEnvironment(domains)
   const projectWindowScope = extras.projectWindowScope
   const isTabScope = projectWindowScope?.kind === 'tab'
@@ -171,6 +179,7 @@ export function planSidebarFeedRows(
       isCliCreated: (worktree) => factsOf(worktree)?.cliCreated === true,
       isDetachedHead: (worktree) => factsOf(worktree)?.detachedHead === true,
       isMainWorktree: (worktree) => worktree.isMainWorktree,
+      hasRunningTerminal: runningAt,
       isSleeping: (worktree) => {
         if (ownershipFilter.isWorktreeForeignOwned(worktree, resolveWorktreeHostId(worktree))) {
           return false
@@ -210,7 +219,7 @@ export function planSidebarFeedRows(
     }),
     defaultHostId
   )
-  const folderScope = resolveFeedFolderScope({
+  const folderScope = resolveFeedFolderListing({
     projectWindowScope,
     folderWorkspaces,
     projectGroups,
@@ -218,8 +227,11 @@ export function planSidebarFeedRows(
     botListedWorktreeIdentities: extras.botListedWorktreeIdentities,
     visibleHostIdSet,
     defaultHostId,
-    hideWorkspacesFromOtherDevices: view.filters.hideWorkspacesFromOtherDevices,
-    pairedDeviceIdsByEnvironment
+    filters: view.filters,
+    pairedDeviceIdsByEnvironment,
+    hasRunningTerminal: runningAt,
+    listedWorktrees: visibleWorktrees,
+    lineageParentIdentities: index.lineageParentIdentities
   })
   const foldersHere = ownershipFilter.filterFolders(folderScope.visibleFolderWorkspaces)
   const visibleFolderWorkspaces = orderFolderWorkspaces(
@@ -242,11 +254,11 @@ export function planSidebarFeedRows(
         visibleWorktrees,
         filterRepoIds: view.filters.filterRepoIds,
         sweepsSleepingMainWorktrees: sweepsSleepingMainWorktrees(view.filters),
-        hiddenProjects
+        hiddenProjects,
+        // The window list passes the same flag (use-empty-project-placeholders.ts).
+        hideEmptyProjects: view.filters.showOnlyRunningTerminals === true
       })
-  const hostScoped = projectWindowScope
-    ? false
-    : view.workspaceHostScope !== ALL_EXECUTION_HOSTS_SCOPE || view.visibleWorkspaceHostIds !== null
+  const hostScoped = projectWindowScope ? false : hasHostScopedCollapse(view)
   const plan = planSidebarRows({
     groupBy,
     sortBy: view.sortBy,
@@ -278,6 +290,8 @@ export function planSidebarFeedRows(
     pendingCreations,
     projectGrouping: catalog.projectGrouping,
     folderWorkspaces: visibleFolderWorkspaces,
+    // The window list prunes empty groups the same way (use-section-rows.ts).
+    hideEmptyProjectGroups: effectiveFilters.showOnlyRunningTerminals === true,
     hostLabelById: new Map(hostOptions.map((host) => [host.id, host.label])),
     defaultHostId,
     pinnedDisplayPolicy: view.pinnedDisplayPolicy,

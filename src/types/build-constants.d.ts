@@ -9,3 +9,8 @@ declare const ORCA_DIAGNOSTICS_TOKEN_URL: string | null
 
 // Full commit the build was made from (`git rev-parse HEAD`); official skill installs pin to it.
 declare const ORCA_BUILD_COMMIT: string
+
+/** The fork release tag (v<version>-angelo.<run>); null outside fork release builds. */
+declare const ORCA_FORK_RELEASE_TAG: string | null | undefined
+
+// ORCA_FORK_DEV_APP is declared and read in one place: src/shared/fork/orca-dev-app-flag.ts.

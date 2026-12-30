@@ -46,8 +46,7 @@ export function WorktreeJumpPaletteSimulatorRow({
     result.executionHostId ?? (simulatorRepo && getRepoExecutionHostId(simulatorRepo))
   const simulatorHostBadge = getPaletteHostBadge(
     simulatorExecutionHostId,
-    controller.hostOptions,
-    controller.hostFilterActive
+    controller.hostBadgeContext
   )
   const ownershipIndex = useWindowOwnershipIndex()
   const simulatorMarkerWindowKey =
@@ -146,11 +145,7 @@ export function WorktreeJumpPaletteBrowserRow({
   const browserRepoName = browserRepo?.displayName ?? result.repoName
   const browserExecutionHostId =
     result.executionHostId ?? (browserRepo && getRepoExecutionHostId(browserRepo))
-  const browserHostBadge = getPaletteHostBadge(
-    browserExecutionHostId,
-    controller.hostOptions,
-    controller.hostFilterActive
-  )
+  const browserHostBadge = getPaletteHostBadge(browserExecutionHostId, controller.hostBadgeContext)
   const ownershipIndex = useWindowOwnershipIndex()
   const browserMarkerWindowKey =
     (result.ownerWindowKey && result.ownerWindowKey !== currentWindowKey()

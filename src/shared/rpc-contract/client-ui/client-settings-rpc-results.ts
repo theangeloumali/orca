@@ -1,6 +1,7 @@
 import type { AgentLaunchSettings } from '../../agent-launch/choices/agent-launch-settings'
 import type { NativeChatDefaultSettings } from '../../agent-launch/choices/structured-native-chat-launch-route'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
+import type { HostSectionTint } from '../../execution-host/host-setting-overrides'
 import type { GlobalWindowsRuntimeDefault } from '../../execution-host/project-runtime-preference'
 import type { HostNotificationSettings } from '../../notifications/notification-settings-types'
 import type { ClientReadableSettings } from './client-readable-setting-declarations'
@@ -27,10 +28,12 @@ export type RuntimeClientSourceControlAi = {
   prCreationDefaults?: SourceControlAiPrCreationDefaults
 }
 
-/** Safe paired projection: host labels only; filesystem defaults stay host-private. */
-export type RuntimeHostDisplayLabelOverrides = Partial<
-  Record<ExecutionHostId, { displayLabel: string }>
->
+export type RuntimeHostOverride = {
+  displayLabel?: string
+  color?: string
+  sectionTint?: HostSectionTint
+}
+export type RuntimeHostOverrides = Partial<Record<ExecutionHostId, RuntimeHostOverride>>
 
 export type RuntimeClientSettings = Pick<
   GlobalSettings,
@@ -55,7 +58,7 @@ export type RuntimeClientSettings = Pick<
   artifactSharingBlockedByTeam?: boolean
   /** Always set; older hosts omit it, so clients must not write it to them (settings.update is strict). */
   workspaceCleanupPolicy: WorkspaceCleanupRules
-  hostSettingOverrides: RuntimeHostDisplayLabelOverrides
+  hostSettingOverrides: RuntimeHostOverrides
   sourceControlAi: RuntimeClientSourceControlAi
   /** This host's Chat or CLI choice for new agents; null on a headless host nobody set one on. Absent on older hosts. */
   nativeChatDefaults: NativeChatDefaultSettings | null

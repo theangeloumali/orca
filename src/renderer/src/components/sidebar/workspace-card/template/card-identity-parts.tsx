@@ -99,6 +99,7 @@ function CardTitle({
       editingClassName="flex-1"
       tooltipSide={props.tooltip === 'top' ? 'top' : 'right'}
       titleWrapper={props.tooltip === false ? withoutTitleTooltip : undefined}
+      highlightFindMatches
       onEditingChange={affiliateListMode ? undefined : card.setTitleRenaming}
       onRename={card.handleRenameTitle}
       beginEditing={!affiliateListMode && card.shouldBeginRename}

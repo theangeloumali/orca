@@ -1,6 +1,6 @@
 import { cancelUnreadResponseBody } from '../lib/unread-response-body'
 import { getGiteaAuthConfig, giteaAuthHeadersForBaseUrl, type GiteaAuthConfig } from './auth-config'
-import { mainSessionFetch } from '../network/main-session-fetch'
+import { fetchSendingGiteaToken } from './token-fetch'
 
 const REQUEST_TIMEOUT_MS = 5000
 
@@ -13,7 +13,7 @@ export type GiteaRequestOptions = {
   authConfig?: GiteaAuthConfig
 }
 
-function apiUrl(
+export function apiUrl(
   baseUrl: string,
   path: string,
   searchParams?: GiteaRequestOptions['searchParams']
@@ -35,13 +35,17 @@ async function requestJsonResponseAtBase<T>(
 ): Promise<{ data: T; headers: Headers } | null> {
   const config = options.authConfig ?? (await getGiteaAuthConfig())
   try {
-    const response = await mainSessionFetch(apiUrl(baseUrl, path, options.searchParams), {
-      headers: {
-        Accept: 'application/json',
-        ...giteaAuthHeadersForBaseUrl(baseUrl, config)
+    const response = await fetchSendingGiteaToken(
+      apiUrl(baseUrl, path, options.searchParams),
+      {
+        headers: {
+          Accept: 'application/json',
+          ...giteaAuthHeadersForBaseUrl(baseUrl, config)
+        },
+        signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
       },
-      signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
-    })
+      config.apiBaseUrl
+    )
     if (!response.ok) {
       // Older servers return a router 404 for the missing exact-lookup route.
       if (

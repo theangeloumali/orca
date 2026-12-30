@@ -11,12 +11,15 @@ const SHIMMER_ANIMATION_NAME = 'tw-shimmer'
 // The worker chip's dot grid (main.css); every chip's wave lands on the same beat.
 const DOT_WAVE_ANIMATION_NAME = 'worker-dock-dot-wave'
 
+export const AGENT_ICON_LOOP_NAMES = ['agent-icon-trace', 'agent-icon-flip', 'agent-icon-halo']
+
 const SHARED_CLOCK_ANIMATION_NAMES = new Set([
   SPINNER_ANIMATION_NAME,
   BRAILLE_SPINNER_ANIMATION_NAME,
   PULSE_ANIMATION_NAME,
   SHIMMER_ANIMATION_NAME,
-  DOT_WAVE_ANIMATION_NAME
+  DOT_WAVE_ANIMATION_NAME,
+  ...AGENT_ICON_LOOP_NAMES
 ])
 
 /** True for a loop that steps on the document's shared clock (start time 0). */
@@ -82,7 +85,10 @@ function startedAnimation(event: React.AnimationEvent<HTMLElement>): Animation |
   return 'animation' in native && native.animation instanceof Animation ? native.animation : null
 }
 
-function anchorToDocumentClock(event: React.AnimationEvent<HTMLElement>, name: string): void {
+export function anchorToDocumentClock(
+  event: React.AnimationEvent<HTMLElement>,
+  name: string
+): void {
   if (event.animationName !== name) {
     return
   }

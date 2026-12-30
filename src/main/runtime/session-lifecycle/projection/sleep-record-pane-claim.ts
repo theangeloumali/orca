@@ -1,6 +1,7 @@
 import type { PaneResumeStartup, PaneSleepWakeDecision } from './pane-owned-resume'
 import {
   isPaneSleepRecord,
+  isSavedAgentOrigin,
   type AgentProviderSessionMetadata,
   type SleepingAgentSessionRecord
 } from '#shared/agent-session/lifecycle/agent-session-resume'
@@ -89,22 +90,32 @@ export async function claimSleepRecordForPane(
   return owned
 }
 
-/** After main resumes the slept record, mark that same record live for wake display and crash recovery; leave any newer sleep capture intact. */
+/**
+ * After main resumes a pane's record, mark that same record live for wake display and crash recovery; leave any newer
+ * capture intact. updatedAt is stamped too: an idle resumed agent writes no rows, and a reboot only counts records
+ * written during the boot that ended.
+ */
 export async function markResumedRecordLive(
   commit: SessionEdit,
   paneKey: string,
-  resumed: SleepingAgentSessionRecord
+  resumed: SleepingAgentSessionRecord,
+  now: number = Date.now()
 ): Promise<void> {
   await commit((session) => {
     const stored = session.sleepingAgentSessionsByPaneKey?.[paneKey]
-    if (!stored || !isPaneSleepRecord(stored) || !sameRecord(stored, resumed)) {
+    const resumable = stored && (isPaneSleepRecord(stored) || isSavedAgentOrigin(stored.origin))
+    if (!stored || !resumable || !sameRecord(stored, resumed)) {
       return null
     }
     return {
       ...session,
       sleepingAgentSessionsByPaneKey: {
         ...session.sleepingAgentSessionsByPaneKey,
-        [paneKey]: { ...stored, origin: 'live' }
+        [paneKey]: {
+          ...stored,
+          origin: isPaneSleepRecord(stored) ? 'live' : stored.origin,
+          updatedAt: now
+        }
       }
     }
   })

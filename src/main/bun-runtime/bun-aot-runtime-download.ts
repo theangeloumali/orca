@@ -1,6 +1,7 @@
 import { access, chmod, constants as fsConstants, mkdir, rename, rm, stat } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import process from 'node:process'
+import { IS_FORK_BUILD } from '#shared/fork/fork-build-flag'
 import type { BunAotStagedHelper } from '#shared/runtime/bun-aot-rollout-policy'
 import { bunAotSqliteLibraryPath } from '#shared/runtime/bun-aot-sqlite-library'
 import {
@@ -47,6 +48,9 @@ export function resolveBunAotTarget(
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch
 ): { platform: SupportedBunAotPlatform; arch: SupportedBunAotArch } | null {
+  if (IS_FORK_BUILD) {
+    return null
+  }
   if (platform !== 'darwin' && platform !== 'linux' && platform !== 'win32') {
     return null
   }

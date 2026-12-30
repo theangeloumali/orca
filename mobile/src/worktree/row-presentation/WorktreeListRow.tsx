@@ -44,6 +44,8 @@ import { WorktreeMetaGlyphs, prStateColor } from './WorktreeMetaGlyphs'
 import { worktreeListRowStylesSheet } from './worktree-list-row-styles'
 import { PrStateIcon } from '../../source-control/review/status/PrStateIcon'
 import { WorktreeUnsavedName } from './WorktreeUnsavedName'
+import { getSessionHighlight } from '../../../../src/shared/worktree/row-display/session-highlight'
+import { rowSessionHighlightStyle } from './row-session-highlight'
 import { SwipeRowActions } from '../../components/list/SwipeRowActions'
 
 type Props = {
@@ -69,6 +71,8 @@ type Props = {
   unsavedName?: string
   /** The paired computer, for a bot row's usage-limit stops. */
   pairedHostId?: string | null
+  /** The color of the machine section the row sits under. */
+  machineColor?: string | null
   /** Swipe right marks it read or unread; absent where that can't be written. */
   onToggleRead?: (item: Worktree) => void
   /** Swipe left pins or unpins it. */
@@ -93,6 +97,7 @@ function WorktreeListRowComponent({
   onToggleLineage,
   unsavedName,
   pairedHostId = null,
+  machineColor = null,
   onToggleRead,
   pinned = false,
   onTogglePin
@@ -227,6 +232,10 @@ function WorktreeListRowComponent({
             styles.worktreeRow,
             indent > 0 && { paddingLeft: spacing.lg + indent },
             item.isActive && styles.worktreeRowActive,
+            rowSessionHighlightStyle(getSessionHighlight(status), machineColor, {
+              working: colors.accentBlue,
+              needsYou: colors.statusAmber
+            }),
             view.dimmed && styles.worktreeRowDimmed,
             pressed && (item.isActive ? styles.worktreeRowActivePressed : styles.worktreeRowPressed)
           ]}
@@ -330,6 +339,7 @@ function WorktreeListRowComponent({
                     hostId={hostId}
                     label={view.hostContextLabel}
                     healthLabel={view.hostContextHealthLabel}
+                    dotColor={machineColor}
                   />
                 ) : null}
                 {/* Show repo identity only outside grouping/title-chip cases; Folder fallback matches desktop. */}
@@ -405,4 +415,9 @@ function WorktreeListRowComponent({
 export const WorktreeListRow = memo(WorktreeListRowComponent, areStructurallyEqual)
 
 // Grows the 20 pt pill to a 44 pt target without pushing the row apart.
-const LINEAGE_TOGGLE_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 } as const
+const LINEAGE_TOGGLE_HIT_SLOP = {
+  top: 12,
+  bottom: 12,
+  left: 8,
+  right: 8
+} as const

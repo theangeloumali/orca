@@ -15,7 +15,6 @@ import {
   applyNativeChatSessionOptionSettingsMutation
 } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
 import type { NativeChatSessionOptionSettingsMutation } from '../../../../shared/native-chat/input/native-chat-session-options'
-import { getHostDisplayLabelOverrides } from '../../../../shared/execution-host/host-setting-overrides'
 import { unifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import { getSettingsFocusedExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { normalizeDefaultWorktreeHostId } from '../../../../shared/execution-host/default-worktree-host'
@@ -40,11 +39,9 @@ import {
   type RuntimeClientSettingsUpdate,
   type RuntimeSharingServicePresence
 } from './runtime-client-settings-shape'
-import type {
-  RuntimeClientSettings,
-  RuntimeHostDisplayLabelOverrides
-} from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
+import type { RuntimeClientSettings } from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
 import { projectClientReadableSettings } from './client-readable-settings'
+import { projectRuntimeHostOverrides } from './runtime-host-overrides-projection'
 import { projectSourceControlLaunchRecipes } from './runtime-client-source-control-ai-projection'
 import * as hookReconcile from './runtime-client-settings-hook-reconcile'
 import { projectHostOwnedSettings } from '../../../../shared/settings/host-owned-settings'
@@ -108,11 +105,7 @@ export class RuntimeClientSettingsController {
       // the agent saved for each one as the desktop does. Absent on older hosts.
       sourceControlAi: projectSourceControlLaunchRecipes(settings),
       ...projectRuntimeClientSettingsDefaults(settings, this.isHeadless()),
-      hostSettingOverrides: Object.fromEntries(
-        [
-          ...getHostDisplayLabelOverrides({ hostSettingOverrides: settings.hostSettingOverrides })
-        ].map(([hostId, displayLabel]) => [hostId, { displayLabel }])
-      ) as RuntimeHostDisplayLabelOverrides
+      hostSettingOverrides: projectRuntimeHostOverrides(settings.hostSettingOverrides)
     }
   }
 

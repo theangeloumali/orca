@@ -15,6 +15,7 @@ import { appMenuShortcutHint } from './app-menu-shortcut-hint'
 import { labeledAppMenuRole } from './labeled-app-menu-role'
 import { sendAppMenuPasteRequest } from '../window/editing/app-menu-paste-request'
 import { createAppWindowMenu, type AppWindowMenuState } from './app-menu-window'
+import { resolveUpdateMenuItem } from './app-menu-refresh-from-orca-item'
 
 const CHECK_FOR_UPDATES_ID = 'check-for-updates'
 
@@ -83,7 +84,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     appMenuShortcutHint(label, actionBindings(actionId), process.platform)
 
   // Share modifier-click release-channel routing across platform-specific update menu locations.
-  const checkForUpdatesItem: Electron.MenuItemConstructorOptions = {
+  const checkForUpdatesItem = resolveUpdateMenuItem<Electron.MenuItemConstructorOptions>({
     id: CHECK_FOR_UPDATES_ID,
     enabled: !pendingUpdaterSetupRegistration(),
     label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
@@ -99,7 +100,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         ...(localBuild ? { localBuild: true } : {})
       })
     }
-  }
+  })
 
   const settingsItem: Electron.MenuItemConstructorOptions = {
     ...shortcutHint(translateMain('menu.settings', 'Settings'), 'app.settings'),

@@ -5,6 +5,7 @@ export type IntegrationCredentialService =
   | 'Jira'
   | 'Bitbucket'
   | 'Google'
+  | 'Gitea'
   | 'Telegram'
   | 'Lark'
   | 'chat app'

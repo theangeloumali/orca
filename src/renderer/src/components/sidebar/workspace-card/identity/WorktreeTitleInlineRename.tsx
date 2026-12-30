@@ -3,6 +3,7 @@ import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import { FindMatchHighlight } from '@/components/sidebar/worktree-list/controls/FindMatchHighlight'
 
 const WorktreeTitleInlineRenameEditor = lazy(() =>
   import('./WorktreeTitleInlineRenameEditor').then((module) => ({
@@ -45,6 +46,8 @@ type WorktreeTitleInlineRenameProps = {
   tooltipSide?: 'top' | 'right'
   titleWrapper?: (title: React.ReactElement) => React.ReactElement
   wrapTitle?: boolean
+  /** Sidebar rows only: find marks belong where the list was filtered, not in hovers or bots. */
+  highlightFindMatches?: boolean
   onEditingChange?: (editing: boolean) => void
   onRename: (displayName: string) => Promise<void> | void
   // Parents request editing once and clear the trigger through onBeginEditingConsumed.
@@ -66,6 +69,7 @@ export function WorktreeTitleInlineRename({
   tooltipSide = 'right',
   titleWrapper,
   wrapTitle = false,
+  highlightFindMatches = false,
   onEditingChange,
   onRename,
   beginEditing = false,
@@ -257,7 +261,7 @@ export function WorktreeTitleInlineRename({
           {t('auto.components.sidebar.WorktreeTitleInlineRename.2f42ae024f', 'Unread:')}
         </span>
       )}
-      {displayName}
+      {highlightFindMatches ? <FindMatchHighlight text={displayName} /> : displayName}
     </span>
   )
 

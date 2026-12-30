@@ -67,6 +67,29 @@ function parseMode(value: unknown): AutomaticWorkMode | null {
   return null
 }
 
+function toBootIdentity(value: unknown): BootIdentity | null {
+  if (!isPlainRecord(value)) {
+    return null
+  }
+  const { bootTimeMs, bootId } = value
+  if (
+    (bootTimeMs !== null && (typeof bootTimeMs !== 'number' || !Number.isFinite(bootTimeMs))) ||
+    (bootId !== null && typeof bootId !== 'string')
+  ) {
+    return null
+  }
+  return { bootTimeMs, bootId }
+}
+
+/** A stored boot identity, or null for unreadable or foreign content. */
+export function parseBootIdentity(text: string): BootIdentity | null {
+  try {
+    return toBootIdentity(JSON.parse(text))
+  } catch {
+    return null
+  }
+}
+
 /** Unreadable or foreign content reads as "no previous run", never as a pause. */
 export function parseAutomaticWorkRunMarker(text: string): AutomaticWorkRunMarker | null {
   let parsed: unknown
@@ -75,14 +98,11 @@ export function parseAutomaticWorkRunMarker(text: string): AutomaticWorkRunMarke
   } catch {
     return null
   }
-  if (!isPlainRecord(parsed) || parsed.schemaVersion !== 1 || !isPlainRecord(parsed.boot)) {
+  if (!isPlainRecord(parsed) || parsed.schemaVersion !== 1) {
     return null
   }
-  const { bootTimeMs, bootId } = parsed.boot
-  if (
-    (bootTimeMs !== null && (typeof bootTimeMs !== 'number' || !Number.isFinite(bootTimeMs))) ||
-    (bootId !== null && typeof bootId !== 'string')
-  ) {
+  const boot = toBootIdentity(parsed.boot)
+  if (!boot) {
     return null
   }
   if (parsed.state !== 'running' && parsed.state !== 'clean-exit') {
@@ -94,7 +114,7 @@ export function parseAutomaticWorkRunMarker(text: string): AutomaticWorkRunMarke
   }
   return {
     schemaVersion: 1,
-    boot: { bootTimeMs, bootId },
+    boot,
     state: parsed.state,
     mode
   }

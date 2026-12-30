@@ -27,7 +27,12 @@ import {
 import { handleMockSessionTabsRequest } from './mock-server-session-tabs-fixture'
 import { handleMockTasksRequest } from './mock-server-tasks-rpc'
 import { handleMockTerminalRequest } from './mock-server-terminal-stream'
-import { createMockRepos, createMockWorktrees, readScenarioNumber } from './mobile-lag-scenario'
+import {
+  createMockRepos,
+  createMockWorktrees,
+  MOCK_SECOND_MACHINE_ID,
+  readScenarioNumber
+} from './mobile-lag-scenario'
 
 export type MockRequestOptions = {
   nativeChat?: MockNativeChatOptions
@@ -41,7 +46,15 @@ const MOCK_WORKTREE_COUNT = readScenarioNumber('MOCK_WORKTREE_COUNT', 2)
 const MOCK_RPC_DELAY_MS = readScenarioNumber('MOCK_RPC_DELAY_MS', 0)
 
 const FAKE_REPOS = createMockRepos(MOCK_REPO_COUNT)
-let fakeWorktrees = createMockWorktrees(FAKE_REPOS, MOCK_WORKTREE_COUNT)
+const MOCK_MACHINES = process.env.MOCK_MACHINES === '1'
+let fakeWorktrees = createMockWorktrees(FAKE_REPOS, MOCK_WORKTREE_COUNT, Date.now(), MOCK_MACHINES)
+// Labels and colors as the fork desktop's settings.get shares them.
+const MOCK_HOST_OVERRIDES = MOCK_MACHINES
+  ? {
+      local: { color: '#3b82f6' },
+      [MOCK_SECOND_MACHINE_ID]: { displayLabel: 'M1 Max', color: '#22c55e' }
+    }
+  : undefined
 
 const INITIAL_QUICK_COMMANDS: readonly TerminalQuickCommand[] = [
   {
@@ -209,7 +222,8 @@ export function handleRequest(
           settings: {
             defaultTuiAgent: 'codex',
             disabledTuiAgents: [],
-            agentCmdOverrides: {}
+            agentCmdOverrides: {},
+            ...(MOCK_HOST_OVERRIDES ? { hostSettingOverrides: MOCK_HOST_OVERRIDES } : {})
           }
         })
       )

@@ -6,6 +6,7 @@ import { ConcurrentFileEditError } from '../../../filesystem/concurrent-file-edi
 import { writeTomlConfigAtomically } from '../toml/config-toml-atomic-write'
 import { resolvesIntoWslShare } from '../../../wsl/filesystem/wsl-share-path-resolution'
 import { getOrcaManagedCodexHomePath, getSystemCodexHomePath } from '../homes/codex-home-paths'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import { upsertPromotedSettingsInContent } from './codex-config-settings-upsert'
 import {
   PROMOTED_STRUCTURED_KEYS,
@@ -192,6 +193,14 @@ function promoteCodexRuntimeSettingsToSystemUnsafe(
     throw new Error('Codex settings baseline could not be read')
   }
   const baseline = baselineObservation.kind === 'present' ? baselineObservation.baseline : null
+  if (IS_ORCA_DEV_APP) {
+    // Orca Dev never writes ~/.codex; prod owns it, and the mirror still copies it in.
+    return {
+      ...emptyPromotionPlan(),
+      mirroredMcpServers: baseline?.mcpServers ?? new Set<string>(),
+      mirroredMcpServerRoot: baseline?.mcpServerRoot ?? false
+    }
+  }
   if (baseline?.guestCarryForward && !isGuestCarryForwardEmpty(baseline.guestCarryForward)) {
     // Redo the pass on the files this just rewrote; the next one finds nothing left to carry.
     migrateGuestCarryForward(

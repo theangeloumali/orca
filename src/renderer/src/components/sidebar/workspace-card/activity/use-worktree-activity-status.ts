@@ -12,9 +12,10 @@ import {
   selectRuntimePaneTitlesForWorktree
 } from './worktree-card-status-inputs'
 import { selectWorktreeAgentActivitySummary } from '@/store/slices/agent-status/projection/worktree-agent-activity-summary'
-import { selectStoppedWslDistro } from '@/runtime/hosts/wsl/wsl-host-stopped-status'
-import { selectWorkspaceRuntimeEnvironmentId } from '../../../../lib/workspace/ownership/workspace-runtime-environment'
-import { parseRemoteRuntimePtyId } from '../../../../../../shared/remote-runtime/remote-runtime-pty-id'
+import {
+  ptyOutlivesStoppedHost,
+  selectStoppedWorkspaceHost
+} from '@/lib/workspace/sidebar-visibility/stopped-workspace-host'
 import { composeWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import {
   toRuntimeExecutionHostId,
@@ -68,45 +69,19 @@ export const subscribeWorktreeActivity = (listener: () => void): (() => void) =>
   }
 }
 
-/** The Start card's rule: a pane with no server yet, or on the stopped one, ended with its distro. */
 function withoutStoppedHostPtys(
   ptyIdsByTabId: Record<string, string[]>,
   stoppedEnvironmentId: string
 ): Record<string, string[]> {
   const live: Record<string, string[]> = {}
   for (const [tabId, ptyIds] of Object.entries(ptyIdsByTabId)) {
-    const kept = ptyIds.filter((ptyId) => {
-      const environmentId = parseRemoteRuntimePtyId(ptyId)?.environmentId
-      return environmentId != null && environmentId !== stoppedEnvironmentId
-    })
+    const kept = ptyIds.filter((ptyId) => ptyOutlivesStoppedHost(ptyId, stoppedEnvironmentId))
+    // Same array when nothing dropped, so useShallow keeps the card from re-rendering.
     if (kept.length > 0) {
       live[tabId] = kept.length === ptyIds.length ? ptyIds : kept
     }
   }
   return live
-}
-
-// Why the cheap check first: every card's selector runs on each store update, and few hosts stop.
-function hasStoppedWslHost(state: {
-  wslHostStatuses?: Record<string, { state: string }>
-}): boolean {
-  for (const id in state.wslHostStatuses) {
-    if (state.wslHostStatuses[id]?.state === 'distro-stopped') {
-      return true
-    }
-  }
-  return false
-}
-
-function selectStoppedWorktreeEnvironmentId(
-  state: WorktreeActivityInputs,
-  worktreeId: string
-): string | null {
-  if (!hasStoppedWslHost(state)) {
-    return null
-  }
-  const owner = selectWorkspaceRuntimeEnvironmentId(state, worktreeId)
-  return owner && selectStoppedWslDistro(state, owner) !== null ? owner : null
 }
 
 type StatusMemo = {
@@ -172,7 +147,7 @@ function resolveMemoizedStatus(
       : undefined
   const hasArchived =
     archivedPanes.size > 0 && agents?.some((row) => archivedPanes.has(row.paneKey)) === true
-  const stoppedOwner = selectStoppedWorktreeEnvironmentId(statusInputs, worktreeId)
+  const stoppedOwner = selectStoppedWorkspaceHost(statusInputs, worktreeId)
   const stoppedEnvironment =
     hostId &&
     stoppedOwner &&

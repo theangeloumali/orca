@@ -17,6 +17,7 @@ import { ORCA_PI_EXTENSION_FILE, getPiTitlebarExtensionSource } from './titlebar
 import { safeRemoveOverlay } from '../../pty/scrollback/overlay-mirror'
 import { migrateLegacyOmpOverlayState } from './legacy-omp-overlay-migration'
 import type { PiAgentKind } from '../../../shared/agent-launch/catalog/pi-agent-kind'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 
 const PI_AGENT_SUBDIR = 'agent'
 export const ORCA_MANAGED_EXTENSION_MARKER = '@orca-managed-pi-extension'
@@ -140,6 +141,25 @@ export class PiTitlebarExtensionService {
     return this.writeManagedExtension(path, source, report) === 'written' ? path : undefined
   }
 
+  private statusExtensionOutsideAgentHome(
+    sourceAgentDir: string,
+    kind: PiAgentKind
+  ): string | undefined {
+    const installedByProd = join(sourceAgentDir, 'extensions', ORCA_PI_AGENT_STATUS_EXTENSION_FILE)
+    try {
+      if (this.readExtension(installedByProd)?.includes(ORCA_MANAGED_EXTENSION_MARKER)) {
+        return installedByProd
+      }
+    } catch (error) {
+      console.warn('[pi-titlebar-extension] cannot read the installed status extension:', error)
+    }
+    return kind === 'omp'
+      ? this.writeOmpFallbackStatusExtension(
+          withOrcaManagedExtensionMarker(getPiAgentStatusExtensionSource(kind))
+        )
+      : undefined
+  }
+
   /** Refreshes Orca-owned extension files in a Pi agent dir; user-owned files with these names stay. */
   installManagedExtensions(
     sourceAgentDir: string,
@@ -149,6 +169,14 @@ export class PiTitlebarExtensionService {
     const includeStatusExtension = options?.includeStatusExtension !== false
     if (kind === 'prime-agent' && !includeStatusExtension) {
       return { sourceAgentDir }
+    }
+    if (IS_ORCA_DEV_APP) {
+      return {
+        sourceAgentDir,
+        statusExtensionPath: includeStatusExtension
+          ? this.statusExtensionOutsideAgentHome(sourceAgentDir, kind)
+          : undefined
+      }
     }
     const extensionsDir = join(sourceAgentDir, 'extensions')
     try {
@@ -294,7 +322,7 @@ export class PiTitlebarExtensionService {
       return freshConfigEnv
     }
 
-    if (kind === 'omp') {
+    if (kind === 'omp' && !IS_ORCA_DEV_APP) {
       migrateLegacyOmpOverlayState(sourceAgentDir, this.getSourceOverlayDir(sourceAgentDir, 'omp'))
     }
 

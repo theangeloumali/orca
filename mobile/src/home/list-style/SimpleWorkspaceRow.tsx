@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, Eye, EyeOff, Pin, PinOff, Trash2 } from 'luc
 import { memo } from 'react'
 import { Pressable, Text, View, type AccessibilityActionEvent } from 'react-native'
 import type { PRState } from '../../../../src/shared/github/pull-requests/pull-request-types'
+import { getSessionHighlight } from '../../../../src/shared/worktree/row-display/session-highlight'
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
 import { AgentAgedPressable, AgentRelativeTime } from '../../agents/presentation/AgentRelativeTime'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
@@ -23,6 +24,7 @@ import { formatAgentTypeLabel } from '../../../../src/shared/agent-status/presen
 import { emptyChatAgents } from '../../worktree/row-presentation/worktree-host-row-identity'
 import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
 import { WorktreeUnsavedName } from '../../worktree/row-presentation/WorktreeUnsavedName'
+import { rowSessionHighlightStyle } from '../../worktree/row-presentation/row-session-highlight'
 import { prStateColor } from '../../worktree/row-presentation/WorktreeMetaGlyphs'
 import { isWorktreeActive } from '../../worktree/workspace-list/workspace-row-filtering'
 import type {
@@ -92,6 +94,7 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
   status: WorktreeStatus | null
   /** The computer, named only when the list spans more than one. */
   computer: string | null
+  machineColor?: string | null
   /** Its project heading already names the project. */
   hideProject?: boolean
   /** Children that need the user, for the parent's children line. */
@@ -260,6 +263,10 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
             style={({ pressed }) => [
               styles.row,
               depth > 0 && { paddingLeft: spacing.lg + depth * LINEAGE_STEP },
+              rowSessionHighlightStyle(getSessionHighlight(status), props.machineColor ?? null, {
+                working: colors.accentBlue,
+                needsYou: colors.statusAmber
+              }),
               view.dimmed && styles.dimmed,
               pressed && styles.pressed
             ]}

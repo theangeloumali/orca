@@ -85,6 +85,11 @@ export const PRODUCTION_TEST_SEAM_SYMBOLS = [
   // Darwin socket owner E2E helper override (darwin-socket-owner-helper.ts)
   'ORCA_E2E_SOCKET_OWNER_HELPER',
 
+  // E2E boot identity override (boot-identity-record.ts)
+  'ORCA_E2E_BOOT_IDENTITY',
+  // E2E bundle install time override (bundle-install-staleness.ts)
+  'ORCA_E2E_BUNDLE_INSTALLED_AT_MS',
+
   // E2E harness helper (tests/layout-owner-e2e/helpers/window-tab-main-start-harness.ts)
   'delayWindowTabTerminalCreate',
 

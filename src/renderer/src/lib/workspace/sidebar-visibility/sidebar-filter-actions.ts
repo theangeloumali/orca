@@ -3,6 +3,7 @@ import {
   NO_WORKSPACE_ROW_FILTERS,
   type WorkspaceRowFilters
 } from '../../../../../shared/workspace-view/workspace-row-filters'
+import { normalizeFindQuery } from '#shared/workspace-view/workspace-find-query'
 import { resolveVisibleWorkspaceHostIds } from '../../../../../shared/workspace-view/workspace-host-visibility'
 import {
   withoutProjectAndHostFilters,
@@ -25,8 +26,11 @@ export type SidebarFilterState = {
   hidePoppedOutWorkspaces?: boolean
   /** Keeps each project's main workspace out of the "Hide sleeping" sweep; absent means on. */
   alwaysShowDefaultBranchWorkspace?: boolean
+  showOnlyRunningTerminals: boolean
+  showOnlyNeedsYou?: boolean
   visibleWorkspaceHostIds?: readonly ExecutionHostId[] | null
   workspaceHostScope?: ExecutionHostScope
+  sidebarFindQuery?: string
 }
 
 export function sidebarWorkspaceRowFilters(
@@ -41,6 +45,8 @@ export function sidebarWorkspaceRowFilters(
     hideCliCreatedWorkspaces: state.hideCliCreatedWorkspaces,
     hideDetachedHeadWorkspaces: state.hideDetachedHeadWorkspaces,
     hideWorkspacesFromOtherDevices: state.hideWorkspacesFromOtherDevices,
+    showOnlyRunningTerminals: state.showOnlyRunningTerminals,
+    showOnlyNeedsYou: state.showOnlyNeedsYou,
     filterRepoIds: state.filterRepoIds,
     visibleHostIds: resolveVisibleWorkspaceHostIds(
       state.visibleWorkspaceHostIds,
@@ -60,8 +66,11 @@ export const SIDEBAR_FILTER_KEYS = [
   'hideWorkspacesFromOtherDevices',
   'hidePoppedOutWorkspaces',
   'alwaysShowDefaultBranchWorkspace',
+  'showOnlyRunningTerminals',
+  'showOnlyNeedsYou',
   'visibleWorkspaceHostIds',
-  'workspaceHostScope'
+  'workspaceHostScope',
+  'sidebarFindQuery'
 ] as const satisfies readonly (keyof SidebarFilterState)[]
 
 type StoreFilters = Pick<AppState, (typeof SIDEBAR_FILTER_KEYS)[number]>
@@ -84,8 +93,11 @@ export function selectSidebarFilterState(state: StoreFilters): StoreFilters {
     hideWorkspacesFromOtherDevices: state.hideWorkspacesFromOtherDevices,
     hidePoppedOutWorkspaces: state.hidePoppedOutWorkspaces,
     alwaysShowDefaultBranchWorkspace: state.alwaysShowDefaultBranchWorkspace,
+    showOnlyRunningTerminals: state.showOnlyRunningTerminals,
+    showOnlyNeedsYou: state.showOnlyNeedsYou,
     visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
-    workspaceHostScope: state.workspaceHostScope
+    workspaceHostScope: state.workspaceHostScope,
+    sidebarFindQuery: state.sidebarFindQuery
   }
   return cachedSidebarFilterState
 }
@@ -110,14 +122,21 @@ export function getWindowSidebarFilters(
               hideAutomationGeneratedWorkspaces: false,
               hideCliCreatedWorkspaces: false,
               hideDetachedHeadWorkspaces: false,
-              hideWorkspacesFromOtherDevices: false
+              hideWorkspacesFromOtherDevices: false,
+              showOnlyRunningTerminals: false,
+              showOnlyNeedsYou: false,
+              sidebarFindQuery: ''
             }
           : {})
       }
     : filterState
 }
 
-export function sidebarHasActiveFilters(
+export function sidebarFindIsActive(state: Pick<SidebarFilterState, 'sidebarFindQuery'>): boolean {
+  return normalizeFindQuery(state.sidebarFindQuery ?? '') !== ''
+}
+
+export function sidebarHasActiveRowFilters(
   state: SidebarFilterState,
   options?: { ignoreProjectAndHost?: boolean; ignorePoppedOut?: boolean }
 ): boolean {
@@ -125,6 +144,13 @@ export function sidebarHasActiveFilters(
     activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state, options)).length > 0 ||
     (!options?.ignorePoppedOut && state.hidePoppedOutWorkspaces === true)
   )
+}
+
+export function sidebarHasActiveFilters(
+  state: SidebarFilterState,
+  options?: { ignoreProjectAndHost?: boolean; ignorePoppedOut?: boolean }
+): boolean {
+  return sidebarHasActiveRowFilters(state, options) || sidebarFindIsActive(state)
 }
 
 export type SidebarFilterSetters = Pick<
@@ -138,6 +164,9 @@ export type SidebarFilterSetters = Pick<
   | 'setHideWorkspacesFromOtherDevices'
   | 'setFilterRepoIds'
   | 'setVisibleWorkspaceHostIds'
+  | 'setShowOnlyRunningTerminals'
+  | 'setShowOnlyNeedsYou'
+  | 'setSidebarFindQuery'
 > &
   Partial<Pick<AppState, 'setHidePoppedOutWorkspaces'>>
 
@@ -167,7 +196,15 @@ const RESET_SIDEBAR_FILTER: Record<
       NO_WORKSPACE_ROW_FILTERS.hideWorkspacesFromOtherDevices
     ),
   filterRepoIds: (store) => store.setFilterRepoIds([...NO_WORKSPACE_ROW_FILTERS.filterRepoIds]),
-  visibleHostIds: (store) => store.setVisibleWorkspaceHostIds(null)
+  visibleHostIds: (store) => store.setVisibleWorkspaceHostIds(null),
+  showOnlyRunningTerminals: (store) => store.setShowOnlyRunningTerminals(false),
+  showOnlyNeedsYou: (store) => store.setShowOnlyNeedsYou(false)
+}
+
+export function selectHidesEmptyProjectGroups(
+  state: Pick<AppState, 'showOnlyRunningTerminals' | 'showOnlyNeedsYou' | 'sidebarFindQuery'>
+): boolean {
+  return state.showOnlyRunningTerminals || state.showOnlyNeedsYou || sidebarFindIsActive(state)
 }
 
 /** Reset only active filters so an unfiltered click performs no writes. */
@@ -178,6 +215,9 @@ export function clearSidebarFilters(
 ): void {
   for (const key of activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state, options))) {
     RESET_SIDEBAR_FILTER[key](store)
+  }
+  if (sidebarFindIsActive(state)) {
+    store.setSidebarFindQuery('')
   }
   if (!options?.ignorePoppedOut && state.hidePoppedOutWorkspaces === true) {
     store.setHidePoppedOutWorkspaces?.(false)

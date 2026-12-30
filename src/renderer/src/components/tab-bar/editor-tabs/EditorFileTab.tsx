@@ -199,6 +199,7 @@ export default function EditorFileTab({
   }, [menuOpen])
 
   const middleClickCloses = !isPinned && !isRenaming
+  // Why: while renaming, drop the keyboard drag listener so typing can't start a drag; pointer drag stays.
   const dragListeners = isRenaming ? undefined : listeners
   const { onPointerDown, retirePendingActivation, onKeyDown } = useTabStripActivation({
     onActivate,
@@ -224,10 +225,11 @@ export default function EditorFileTab({
       style={tabStatusVariables}
       onKeyDown={onKeyDown}
       onPointerDown={(e) => {
-        onPointerDown(
-          e,
-          dragListeners?.onPointerDown as ((event: React.PointerEvent<Element>) => void) | undefined
-        )
+        // A press outside the open rename commits it, then drags or activates like any press.
+        if (isRenaming) {
+          commitRename()
+        }
+        onPointerDown(e, (event) => listeners?.onPointerDown?.(event))
       }}
       onDoubleClick={() => {
         if (isPreviewTab && onMakePermanent) {

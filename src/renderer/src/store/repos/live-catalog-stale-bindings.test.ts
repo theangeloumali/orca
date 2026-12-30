@@ -92,7 +92,9 @@ function sidebarRowIds(state: AppState): string[] {
     hiddenProjects: NO_HIDDEN_PROJECTS,
     workspaceHostScope: 'all',
     defaultHostId: HOST,
-    worktreeLineageById: {}
+    worktreeLineageById: {},
+    showOnlyRunningTerminals: false,
+    terminalHostState: { repos: [], worktreesByRepo: {}, wslHostStatuses: {} }
   }).map((worktree) => worktree.id)
 }
 

@@ -11,6 +11,7 @@ import {
 } from '../../../../../shared/native-chat/settings/native-chat-providers'
 import { normalizeAutoRenameBranchFromWorkDefaultOn } from '../../../../../shared/source-control/ai/settings/auto-rename-branch-from-work-settings'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
+import { mergeRuntimeHostOverrides } from '#shared/execution-host/host-appearance'
 
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { normalizeTerminalCustomThemes } from '../../../../../shared/terminal-themes/terminal-custom-themes'
@@ -111,6 +112,31 @@ function migrateBrowserSavedAgentPermission(stored: Partial<GlobalSettings>) {
     null
   )
   return permission
+}
+
+/** A paired host's settings patch, with this browser's own per-host colors and group backgrounds kept. */
+function withBrowserHostOverrides(
+  local: GlobalSettings,
+  runtime: Partial<GlobalSettings>
+): Partial<GlobalSettings> {
+  // Group backgrounds are per-computer, so the host's own choices never replace this browser's.
+  const { projectGroupTints: _hostGroupTints, ...shared } = runtime
+  if (!shared.hostSettingOverrides) {
+    return shared
+  }
+  const hostSettingOverrides = mergeRuntimeHostOverrides(
+    local.hostSettingOverrides,
+    shared.hostSettingOverrides
+  )
+  return { ...shared, hostSettingOverrides }
+}
+
+/** Applies a paired host's settings reply over this browser's, keeping its per-host overrides. */
+export function mergeRuntimeSettings(
+  local: GlobalSettings,
+  runtime: Partial<GlobalSettings>
+): GlobalSettings {
+  return mergeSettings(local, withBrowserHostOverrides(local, runtime))
 }
 
 export function mergeSettings(

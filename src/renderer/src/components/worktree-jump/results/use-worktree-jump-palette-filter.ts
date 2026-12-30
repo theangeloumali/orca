@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { buildSidebarHostOptions } from '@/components/sidebar/worktree-list/controls/sidebar-host-options'
-import { getProjectGroupExecutionHostIdForRows } from '../../../../../shared/sidebar-list/hosts/host-filtering'
 import {
   buildPaletteFilterModel,
   buildPaletteSettingsFilterIndex
 } from '@/components/cmd-j/palette-filter-options'
+import { countPaletteMachines } from '@/components/cmd-j/palette-machine-count'
 import {
   buildPaletteFilterPredicate,
   buildPaletteSettingsFilterPredicate,
@@ -15,7 +15,10 @@ import {
 import { getRepoHostIdentity } from '../../../../../shared/repository/repo-host-identity'
 import { getPaletteWorktreeExecutionHostId } from '@/lib/workspace/search/palette-repo-resolution'
 import { getHostDisplayLabelOverrides } from '../../../../../shared/execution-host/host-setting-overrides'
-import { getSettingsFocusedExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  getSettingsFocusedExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
 import type { WorktreeJumpPaletteLocalState } from '../state/use-worktree-jump-palette-local-state'
 import type { WorktreeJumpPaletteStoreState } from '../state/use-worktree-jump-palette-store-state'
 
@@ -31,6 +34,7 @@ type WorktreeJumpPaletteFilterInput = Pick<
   | 'projects'
   | 'projectHostSetups'
   | 'projectGroups'
+  | 'showMachineSections'
 > &
   Pick<WorktreeJumpPaletteLocalState, 'filterSelection'>
 
@@ -45,6 +49,7 @@ export function useWorktreeJumpPaletteFilter({
   projects,
   projectHostSetups,
   projectGroups,
+  showMachineSections,
   filterSelection: filter
 }: WorktreeJumpPaletteFilterInput) {
   const repoMap = useMemo(() => new Map(repos.map((repo) => [repo.id, repo])), [repos])
@@ -91,6 +96,7 @@ export function useWorktreeJumpPaletteFilter({
         hostOptions,
         projects,
         projectHostSetups,
+        showMachineSections,
         projectGroups,
         groupingSettings,
         defaultHostId
@@ -103,7 +109,8 @@ export function useWorktreeJumpPaletteFilter({
       projectGroups,
       groupingSettings,
       projects,
-      repos
+      repos,
+      showMachineSections
     ]
   )
   const filterActive = isPaletteFilterActive(filter)
@@ -112,6 +119,14 @@ export function useWorktreeJumpPaletteFilter({
     () => buildPaletteFilterPredicate(filter, filterModel),
     [filter, filterModel]
   )
+  const hostBadgeContext = useMemo(() => {
+    const projectHostIds = [
+      ...repos.map(getRepoExecutionHostId),
+      ...workspaces.flatMap((workspace) => getPaletteWorktreeExecutionHostId(workspace) ?? [])
+    ]
+    const machineCount = countPaletteMachines(hostOptions, projectHostIds)
+    return { hostOptions, hostFilterActive, machineCount }
+  }, [hostFilterActive, hostOptions, repos, workspaces])
   const settingsFilterIndex = useMemo(
     () => buildPaletteSettingsFilterIndex({ repos, projectHostSetups, defaultHostId }),
     [defaultHostId, projectHostSetups, repos]
@@ -133,16 +148,6 @@ export function useWorktreeJumpPaletteFilter({
       ),
     [filter.repoIds, settingsFilterIndex, settingsHostIdsKey]
   )
-  const groupHostIdByGroupId = useMemo(
-    () =>
-      new Map(
-        projectGroups.map((group) => [
-          group.id,
-          getProjectGroupExecutionHostIdForRows(group, defaultHostId)
-        ])
-      ),
-    [defaultHostId, projectGroups]
-  )
 
   return {
     repoMap,
@@ -153,10 +158,9 @@ export function useWorktreeJumpPaletteFilter({
     filterModel,
     filter,
     filterActive,
-    hostFilterActive,
+    hostBadgeContext,
     filterPredicate,
-    matchesProjectSettingsRepoId,
-    groupHostIdByGroupId
+    matchesProjectSettingsRepoId
   }
 }
 

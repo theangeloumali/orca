@@ -33,7 +33,8 @@ import type { OrderedGroupEntry } from './sections/worktree-group-entry'
 
 import {
   appendProjectGroupSections,
-  getProjectGroupOccurrencePaths
+  getProjectGroupOccurrencePaths,
+  shouldHideEmptyProjectGroups
 } from './sections/project-group-sections'
 import { getSidebarLineageChildren } from './lineage/pinned-section-worktrees'
 import { projectGroupIdsHiddenWhenEmpty } from './sections/empty-project-group-twins'
@@ -62,6 +63,7 @@ import type {
 import { appendImportedWorktreeLines } from './sections/imported-worktree-lines'
 import { createProjectIconRepoLookup } from './sections/project-icon-repo'
 import { withRepoSectionDisplayLabels } from './sections/project-section-order'
+import { getListedNoticeCandidates } from './catalog/listed-notice-candidates'
 import { buildSidebarOccurrenceSections } from './sections/sidebar-row-plan-sections'
 import type { WorkspaceSortBy } from '../workspace-view/workspace-row-sort'
 
@@ -101,6 +103,8 @@ export type SidebarRowPlanInputs = {
   filterRepoIds: readonly string[]
   /** A hidden project's rows reach the plan only under a folder workspace; they never make its section. */
   hiddenProjects?: HiddenProjects
+  /** Active only: a project group with nothing listed under it drops its header. */
+  hideEmptyProjectGroups?: boolean
   /** Filtered-out workspaces whose activity still ranks their project under Recent order. */
   activityOnlyWorktrees?: readonly Worktree[]
   /** The rows go under host sections, where every host lists its own groups. */
@@ -125,8 +129,6 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     worktreeMap,
     projectGroups,
     placeholderRepoIds,
-    importedWorktreesByRepo,
-    newExternalWorktreesInboxByRepo,
     pendingCreations,
     projectGrouping,
     folderWorkspaces,
@@ -138,7 +140,8 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     inputs.filterRepoIds,
     inputs.hiddenProjects ?? NO_HIDDEN_PROJECTS
   )
-  const hideEmptyGroups = groupBy === 'repo' && projectGroups.length > 0 && filterRepoIds.length > 0
+  const { importedWorktreesByRepo, newExternalWorktreesInboxByRepo } =
+    getListedNoticeCandidates(inputs)
   const projectIndex = buildProjectGroupingIndex(projectGrouping)
   const repoOf = repoOfWorktree ?? ((worktree: Worktree) => repoMap.get(worktree.repoId))
   // Resolve folder membership before groupBy; every mode renders the same set (#15362).
@@ -315,7 +318,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
       orderedGroups,
       projectGroups,
       folderWorkspaces: naturalFolders.renderable,
-      hideEmptyGroups,
+      hideEmptyGroups: shouldHideEmptyProjectGroups(inputs),
       hiddenGroupIds,
       projectOrderBy,
       repoOrder

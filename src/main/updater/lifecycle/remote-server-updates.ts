@@ -20,19 +20,22 @@ import type { UpdateDownloads } from './update-downloads'
 import type { UpdateStatusPublisher } from './update-status-publisher'
 import type { UpdaterSettings } from './updater-settings'
 
+export type RemoteUpdateActions = {
+  checks: Pick<UpdateChecks, 'checkFromMenu'>
+  downloads: Pick<UpdateDownloads, 'download'>
+  installs: Pick<InstallRequests, 'request' | 'selfInstallablePackageType'>
+}
+
 /** Lets a paired client check, download and install this server's update. */
 export class RemoteServerUpdates {
   constructor(
-    private readonly updater: {
+    private readonly updater: RemoteUpdateActions & {
       settings: Pick<UpdaterSettings, 'installMode'>
       feed: Pick<UpdateFeed, 'isSelectingBuild'>
       status: Pick<UpdateStatusPublisher, 'current' | 'pendingInstallVersion'>
       teamRules: Pick<TeamUpdateRules, 'hold'>
       macStaging: Pick<MacStagingWatch, 'version'>
       handoff: Pick<InstallHandoff, 'isRequested'>
-      checks: Pick<UpdateChecks, 'checkFromMenu'>
-      downloads: Pick<UpdateDownloads, 'download'>
-      installs: Pick<InstallRequests, 'request' | 'selfInstallablePackageType'>
       isUpdaterReady: () => boolean
     }
   ) {}

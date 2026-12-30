@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react'
 import {
+  Activity,
   CalendarClock,
   Check,
   FolderPlus,
@@ -82,6 +83,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
   const alwaysShowDefaultBranchWorkspace = useAppStoreKey('alwaysShowDefaultBranchWorkspace')
   const filterRepoIds = useAppStoreKey('filterRepoIds')
   const allRepos = useAppStoreKey('repos')
+  const showOnlyRunningTerminals = useAppStoreKey('showOnlyRunningTerminals')
   const repos = useMemo(() => withoutHiddenRepos(allRepos), [allRepos])
   const {
     setHideDefaultBranchWorkspace,
@@ -90,6 +92,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
     setHideDetachedHeadWorkspaces,
     setHidePoppedOutWorkspaces,
     setAlwaysShowDefaultBranchWorkspace,
+    setShowOnlyRunningTerminals,
     setFilterRepoIds,
     addRepo
   } = appStoreActions
@@ -198,6 +201,16 @@ const SidebarFilter = React.memo(function SidebarFilter({
         }}
         data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
       >
+        <FilterToggleRow
+          icon={<Activity className="size-3.5" />}
+          label={t('auto.components.sidebar.activeOnly.label', 'Active only')}
+          ariaLabel={t(
+            'auto.components.sidebar.activeOnly.filterAria',
+            'Show only workspaces with a running terminal'
+          )}
+          checked={showOnlyRunningTerminals}
+          onChange={setShowOnlyRunningTerminals}
+        />
         <FilterToggleRow
           icon={<Moon className="size-3.5" />}
           label={t('auto.components.sidebar.SidebarFilter.638a2d221d', 'Hide sleeping')}

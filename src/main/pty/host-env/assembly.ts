@@ -44,6 +44,7 @@ import { CLAUDE_HOOK_PLUGIN_DIR_ENV } from '../../../shared/agent-hook-listener/
 import { applyManagedDataAccountEnvironment } from '../../managed-data-accounts/launch-environment'
 import { applyOpenCodeStatusPluginEnv, captureOpenCodeSourceConfig } from './opencode-config'
 import { applyRemoteViewerClipboardEnv } from './remote-viewer-clipboard-env'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import { applyCustomCliHookPresetEnv } from './custom-cli-hook-env'
 
 function ensureMuseManagedHooksForPty(
@@ -54,6 +55,7 @@ function ensureMuseManagedHooksForPty(
   >
 ): void {
   if (
+    IS_ORCA_DEV_APP ||
     opts.isWsl ||
     !museConfigHome ||
     !opts.agentStatusHooksEnabled ||

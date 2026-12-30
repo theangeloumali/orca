@@ -15,7 +15,10 @@ import {
 } from '../repos/repo-host-identity'
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import { ipcOrRuntimeTargetForHostId } from '../../runtime/rpc/targets/runtime-client-target'
-import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  parseExecutionHostId
+} from '../../../../shared/execution-host/execution-host'
 import type { ProjectRemovalFailure, RepoSlice } from '../repos/repo-state'
 import { mergeProjectCompatibilityForHostRepoChange } from '../repos/repo-catalog-identity'
 import { forgetRemovedWorkspaceContent } from '../slices/worktrees/teardown/removed-workspace-kept-content'
@@ -23,11 +26,18 @@ import { selectFolderWorkspaces } from '../workspaces/catalog/workspace-record-f
 import { getLastRootProjectRank } from '#shared/sidebar-list/sections/root-project-order'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { applyProjectGroupDeleteCascade } from './project-group-removal-state'
+import { withoutProjectGroupTints } from '#shared/project/groups/project-group-appearance'
 import { adoptFromEndpoint } from '../host-catalog/endpoint-catalog-adoption'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { notifyProjectMoveFailed } from './project-move-failure-toast'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+
+/** The SSH target id of an `ssh:` host; null for this computer and paired servers. */
+function sshTargetIdForHost(hostId: string | null | undefined): string | null {
+  const parsed = parseExecutionHostId(hostId)
+  return parsed?.kind === 'ssh' ? parsed.targetId : null
+}
 
 function notifyProjectGroupOnOtherHost(): void {
   toast.error(
@@ -55,7 +65,7 @@ export function createProjectGroupMutationActions(
   // Places given to moves that are still saving, so a second one lands after the first.
   const savingRootOrders = new Set<number>()
   return {
-    createProjectGroup: async (name, hostId) => {
+    createProjectGroup: async (name, hostId, options) => {
       try {
         // Why: a new group lands on the host of the project that seeds it, not the focused one.
         const target = ipcOrRuntimeTargetForHostId(hostId)
@@ -66,13 +76,16 @@ export function createProjectGroupMutationActions(
           target.kind === 'local'
             ? await window.api.projectGroups.create({
                 name,
+                parentGroupId: options?.parentGroupId ?? null,
+                // SSH machines share this computer's catalog; the target id marks the owner.
+                connectionId: sshTargetIdForHost(hostId),
                 createdFrom: 'manual'
               })
             : (
                 await callRuntimeRpc(
                   target,
                   'projectGroup.create',
-                  { name, createdFrom: 'manual' },
+                  { name, parentGroupId: options?.parentGroupId ?? null, createdFrom: 'manual' },
                   { timeoutMs: 15_000 }
                 )
               ).group
@@ -127,8 +140,17 @@ export function createProjectGroupMutationActions(
         if (!deleted) {
           return false
         }
+        const groupIdsBefore = get().projectGroups.map((group) => group.id)
         const before = selectFolderWorkspaces(get())
         set((s) => applyProjectGroupDeleteCascade(s, groupId, ownerHostId))
+        // Only ids with no copy left on any host lose their background; an offline host's groups keep theirs.
+        const { projectGroups, settings, updateSettings } = get()
+        const liveIds = new Set(projectGroups.map((group) => group.id))
+        const removedIds = new Set(groupIdsBefore.filter((id) => !liveIds.has(id)))
+        const keptTints = withoutProjectGroupTints(settings?.projectGroupTints, removedIds)
+        if (keptTints) {
+          void updateSettings({ projectGroupTints: keptTints })
+        }
         if (target.kind === 'environment') {
           const left = new Set(selectFolderWorkspaces(get()))
           forgetRemovedWorkspaceContent(

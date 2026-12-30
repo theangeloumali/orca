@@ -3786,7 +3786,9 @@
       "stillSaving": "L’enregistrement continue…",
       "thisComputer": "Cet ordinateur",
       "workspaceOptions": "Options des espaces de travail",
-      "clearProjectFilter": "Effacer le filtre de projet"
+      "clearProjectFilter": "Effacer le filtre de projet",
+      "machines": "Machines",
+      "machinesDetail": "Grouper les espaces de travail par ordinateur sur ce téléphone"
     },
     "hostBottomBar": {
       "workspaceOptions": "Options des espaces de travail",
@@ -3822,6 +3824,40 @@
       "trustArchiveScriptFailed": "Échec de l'approbation du script d'archivage.",
       "keptUnconfirmed": "Impossible de vérifier avec Git, donc Orca a conservé l’espace de travail.",
       "keptListed": "Git répertorie un checkout à cet emplacement, donc Orca a conservé l’espace de travail."
+    },
+    "organize": {
+      "notNow": "Pas maintenant",
+      "idleTitle_one": "1 projet inactif depuis {{days}}+ jours",
+      "idleTitle_other": "{{count}} projets inactifs depuis {{days}}+ jours",
+      "idleTitle_many": "{{count}} projets inactifs depuis {{days}}+ jours",
+      "archive": "Archiver",
+      "clientsTitle": "Grouper {{count}} projets par client",
+      "group": "Grouper"
+    },
+    "machineHeader": {
+      "online": "En ligne",
+      "offline": "Hors ligne",
+      "expandAll": "Tout développer",
+      "collapseAll": "Tout réduire"
+    },
+    "projectActivity": {
+      "label": "{{working}} en activité, {{needsYou}} en attente de vous"
+    },
+    "quickFilters": {
+      "all": "Tous",
+      "live": "Actifs",
+      "needsYou": "À traiter",
+      "thisMachine": "Cette machine",
+      "label": "Filtres rapides"
+    },
+    "groupFold": {
+      "projects_one": "{{count}} projet",
+      "projects_other": "{{count}} projets",
+      "projects_many": "{{count}} projets",
+      "needsYou_one": "{{count}} a besoin de vous",
+      "needsYou_other": "{{count}} ont besoin de vous",
+      "needsYou_many": "{{count}} ont besoin de vous",
+      "hint": "Appuyez longuement pour tout réduire ou développer à l’intérieur."
     }
   },
   "navigation": {

@@ -12,6 +12,7 @@ import StatusIndicator from './StatusIndicator'
 import { useWorktreeCardTitleStatus } from './worktree-card-title-status'
 import { useWorktreeCardSlotState } from './use-worktree-card-slot-state'
 import { laneStatusWithLineage } from './worktree-card-lineage-lane-status'
+import { SessionRowHighlight } from './SessionRowHighlight'
 import { getEphemeralVmHostState } from '../../../../../../shared/execution-host/execution-host-health'
 import { getVmStateLabel, VmStateIcon, WorktreeCardVmStateBadge } from './WorktreeCardVmStateBadge'
 import type { WorktreeCardPrDisplay } from '@/lib/workspace/references/worktree-card-pr-display'
@@ -122,6 +123,13 @@ export function WorktreeCardStatusSlot({
   } = useWorktreeCardSlotState(worktreeId)
   const isSleeping = useWorktreeCardTitleStatus()?.sleeping ?? workspaceSleeping
   const status = statusOverride ?? laneStatusWithLineage(activity, lineageStatus)
+  const rowHighlight = <SessionRowHighlight status={statusOverride ?? activity} />
+  const withRowHighlight = (slot: React.ReactNode): React.JSX.Element => (
+    <>
+      {rowHighlight}
+      {slot}
+    </>
+  )
   const vmState = vmRuntime ? getEphemeralVmHostState(vmRuntime.status, vmWaking) : null
   const vmFailure = vmRuntime?.failure ?? null
   const statusLabel = getWorktreeStatusLabel(status) || status
@@ -186,6 +194,8 @@ export function WorktreeCardStatusSlot({
   )
   const branchStatusIcon = <GitBranch className={branchStatusIconClassName} aria-hidden="true" />
   const sleepingStatusIcon = <Moon className={sleepingStatusIconClassName} aria-hidden="true" />
+  // StatusIndicator props shared by every glyph below; unread lets a read, finished workspace show Idle.
+  const glyph = { status, unread: isUnread }
   const passiveStatus = canShowSleepingStatus ? (
     <span className={cn('inline-flex size-5 items-center justify-center p-0.5', className)}>
       {sleepingStatusIcon}
@@ -214,18 +224,13 @@ export function WorktreeCardStatusSlot({
   ) : newCardStyle && showStatus ? (
     <>
       <span className={cn('inline-flex size-5 items-center justify-center', className)}>
-        <StatusIndicator status={status} aria-hidden="true" tooltipSide="right" />
+        <StatusIndicator {...glyph} aria-hidden="true" tooltipSide="right" />
       </span>
       <span className="sr-only">{passiveStatusAnnouncement}</span>
     </>
   ) : (
     <>
-      <StatusIndicator
-        status={status}
-        aria-hidden="true"
-        className={className}
-        tooltipSide="right"
-      />
+      <StatusIndicator {...glyph} aria-hidden="true" className={className} tooltipSide="right" />
       <span className="sr-only">{passiveStatusAnnouncement}</span>
     </>
   )
@@ -239,7 +244,7 @@ export function WorktreeCardStatusSlot({
   // A VM that is not running cannot have live activity; its lifecycle is the row's status.
   // The classic card's unread toggle keeps its button and shows the VM state inside it.
   if (vmState && showStatus && !unreadActionEnabled) {
-    return overlayNewCardUnreadStatus(
+    const vmBadge = overlayNewCardUnreadStatus(
       <>
         <WorktreeCardVmStateBadge
           state={vmState}
@@ -252,10 +257,13 @@ export function WorktreeCardStatusSlot({
       showPassiveAlert,
       passiveAlertSizeClassName
     )
+    return withRowHighlight(vmBadge)
   }
 
   if (!unreadActionEnabled) {
-    return overlayNewCardUnreadStatus(passiveStatus, showPassiveAlert, passiveAlertSizeClassName)
+    return withRowHighlight(
+      overlayNewCardUnreadStatus(passiveStatus, showPassiveAlert, passiveAlertSizeClassName)
+    )
   }
 
   const actionLabel = isUnread
@@ -294,6 +302,7 @@ export function WorktreeCardStatusSlot({
 
   return (
     <>
+      {rowHighlight}
       <Tooltip>
         <TooltipTrigger asChild>
           <button
@@ -327,7 +336,7 @@ export function WorktreeCardStatusSlot({
                   {branchStatusIcon}
                 </span>
               ) : showStatus ? (
-                <StatusIndicator status={status} aria-hidden="true" showTooltip={false} />
+                <StatusIndicator {...glyph} aria-hidden="true" showTooltip={false} />
               ) : (
                 <span className="sr-only">{actionLabel}</span>
               )
@@ -344,7 +353,7 @@ export function WorktreeCardStatusSlot({
                   </span>
                 ) : (
                   <StatusIndicator
-                    status={status}
+                    {...glyph}
                     aria-hidden="true"
                     showTooltip={false}
                     className="transition-opacity group-hover/unread:opacity-0 group-focus-within/unread:opacity-0"

@@ -388,29 +388,16 @@
       "hostOnlyWhy": "Orca больше не открывает папки WSL из Windows. На хосте Git, файлы и терминалы работают в Linux."
     },
     "hiddenProjects": {
-      "hidden": "{{name}} скрыт",
-      "hiddenDescription": "Его терминалы и агенты продолжают работать. Его можно снова показать в конце списка проектов.",
       "undo": "Отменить",
-      "hideFailed": "Не удалось скрыть {{name}}. Возможно, на его сервере нужно обновить Orca.",
-      "showFailed": "Не удалось снова показать {{name}}.",
-      "listLabel": "Скрытые проекты",
-      "show": "Показать",
-      "showAriaLabel": "Показать {{name}} в боковой панели",
       "settingsTitle": "Скрыть из боковой панели",
       "settingsDescription": "Скрывает копию проекта на этом сервере из боковой панели, списков выбора проекта и переключателя рабочих пространств. Его терминалы, агенты и автоматизации продолжают работать. Если это подключённый сервер Orca, проект будет скрыт для всех, кто к нему подключён.",
       "settingsToggleLabel": "Скрыть {{name}} из боковой панели",
       "keywordHide": "скрыть",
       "keywordHidden": "скрытый",
       "keywordSidebar": "боковая панель",
-      "hideFromSidebar": "Скрыть из боковой панели",
-      "sectionTitle_one": "Скрыт {{count}} проект",
-      "sectionTitle_few": "Скрыто {{count}} проекта",
-      "sectionTitle_many": "Скрыто {{count}} проектов",
-      "sectionTitle_other": "Скрыто {{count}} проектов",
       "allHidden": "Все проекты скрыты. Разверните список ниже, чтобы показать проект.",
       "undoGone": "{{name}} удалён из Orca.",
       "settingsGroup": "Боковая панель",
-      "showOnHostAriaLabel": "Показать {{name}} на сервере {{host}} в боковой панели",
       "keywordShow": "показать",
       "keywordUnhide": "вернуть видимость"
     },
@@ -3757,7 +3744,6 @@
         "invalidServerUrl": "Введите действительный URL сервера Gitea, начинающийся с http:// или https://.",
         "saveServerUrl": "Сохранить",
         "serverUrlLabel": "URL сервера Gitea",
-        "configureServerUrlMessage": "Публичные репозитории определяются по их удалённым адресам Git. Для приватных репозиториев задайте <tokenEnv>{{tokenEnv}}</tokenEnv> и укажите ниже URL своего сервера Gitea (или задайте <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>).",
         "serverUrlPlaceholder": "https://git.company.com",
         "saveFailed": "Не удалось сохранить URL сервера Gitea.",
         "envOverrideNotice": "Переменная <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> задана в этой среде и переопределяет URL, сохранённый в Настройках.",
@@ -4239,7 +4225,8 @@
     "moveWorkspaceToNewWindow": "Переместить рабочее пространство в новое окно",
     "moveTabToNewWindow": "Переместить вкладку в новое окно",
     "moveBackToMainWindow": "Переместить в главное окно",
-    "windowTitleFormat": "{{title}} — Orca"
+    "windowTitleFormat": "{{title}} — Orca",
+    "refreshFromOrca": "Обновить из Orca"
   },
   "tray": {
     "openOrca": "Открыть Orca",
@@ -7907,7 +7894,8 @@
             "pressureDetail": "Компьютер сильно загружен. Ваша сессия сохранена.",
             "deadlineDetail": "Компьютер был занят восстановлением других терминалов. Ваша сессия сохранена.",
             "resume": "Продолжить",
-            "resumeAutomaticRestores": "Возобновить автоматическое восстановление"
+            "resumeAutomaticRestores": "Возобновить автоматическое восстановление",
+            "importedDetail": "Скопировано из Orca. При возобновлении открывается форк, поэтому разговор в самой Orca не изменяется."
           },
           "WslHostUnavailableBanner": {
             "turnOn": "Включить"
@@ -10276,8 +10264,8 @@
         "SidebarHeader": {
           "92154beb7e": "Новое рабочее пространство",
           "addProject": "Добавить проект",
-          "expandAllProjects": "Развернуть все проекты",
-          "collapseAllProjects": "Свернуть все проекты"
+          "collapseAll": "Свернуть все",
+          "expandAll": "Развернуть все"
         },
         "SidebarNav": {
           "80611a8b10": "Поиск",
@@ -10406,7 +10394,8 @@
           "optionsFilterCount_few": "Параметры рабочих пространств ({{count}} фильтра)",
           "optionsFilterCount_many": "Параметры рабочих пространств ({{count}} фильтров)",
           "clearProjectFilter": "Сбросить фильтр проектов",
-          "folderPathOnly": "Путь к папке"
+          "folderPathOnly": "Путь к папке",
+          "groupByClient": "Группировать по клиенту…"
         },
         "SshTargetRow": {
           "4677394048": "Подключение…",
@@ -10650,7 +10639,38 @@
           "hostVmWaking": "Пробуждение…",
           "hostVmProvisioning": "Подготовка…",
           "groupCreateFailed": "Не удалось создать группу",
-          "groupCreateFailedDesc": "Orca не удалось подтвердить создание группы на сервере проекта. Переподключитесь и проверьте список групп перед повторной попыткой."
+          "groupCreateFailedDesc": "Orca не удалось подтвердить создание группы на сервере проекта. Переподключитесь и проверьте список групп перед повторной попыткой.",
+          "newSubgroupTitle": "Новая подгруппа",
+          "newSubgroupDescription": "Создать группу внутри {{parent}}.",
+          "moveGroupTo": "Переместить группу в",
+          "moveGroupTopLevel": "Верхний уровень",
+          "newSubgroup": "Новая подгруппа…",
+          "subgroupCreateFailed": "Не удалось создать подгруппу",
+          "groupMoveFailed": "Не удалось переместить группу",
+          "groupMoveFailedDesc": "Группу можно переместить только в группу на том же компьютере и никогда — в саму себя.",
+          "groupMoveNeedsUpdate": "Обновите Orca на этой машине, чтобы вкладывать группы",
+          "collapseAllInGroup": "Свернуть всё в {{value0}}",
+          "expandAllInGroup": "Развернуть всё в {{value0}}",
+          "clickKeyLabel": "щелчок",
+          "groupSummaryProjects_one": "{{count}} проект",
+          "groupSummaryProjects_other": "{{count}} проекта",
+          "groupSummaryProjects_few": "{{count}} проекта",
+          "groupSummaryProjects_many": "{{count}} проектов",
+          "groupSummaryNeedsYou_one": "{{count}} ждёт вас",
+          "groupSummaryNeedsYou_other": "{{count}} ждут вас",
+          "groupSummaryNeedsYou_few": "{{count}} ждут вас",
+          "groupSummaryNeedsYou_many": "{{count}} ждут вас",
+          "groupSummaryLabel": "{{projects}}, {{needsYou}}",
+          "createFromReposDescription": "Создать группу и переместить в неё проекты: {{count}}.",
+          "createFromReposDescription_one": "Создать группу и переместить в неё {{count}} проект.",
+          "createFromReposDescription_other": "Создать группу и переместить в неё {{count}} проекта.",
+          "createFromReposDescription_few": "Создать группу и переместить в неё {{count}} проекта.",
+          "createFromReposDescription_many": "Создать группу и переместить в неё {{count}} проекта.",
+          "groupColorSwatch": "Использовать {{color}} для этой группы",
+          "groupColorDialogTitle": "Свой цвет группы",
+          "groupColorHostFailed": "Не удалось обновить цвет на {{host}}; там будет показан прежний цвет",
+          "groupColorDialogDescription": "Цвета групп синхронизируются вместе с группой; яркость фона хранится только на этом компьютере.",
+          "groupColorPickerLabel": "Цвет группы"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "Отмена",
@@ -10959,7 +10979,23 @@
           "2d3e4f5a6b": "Проверить соединение",
           "3c4d5e6f7a": "Управление компьютером…",
           "6e7f8a9b0c": "Удалить компьютер…",
-          "repair": "Создать сопряжение заново…"
+          "repair": "Создать сопряжение заново…",
+          "tintOff": "Выкл.",
+          "tintSubtle": "Слабый",
+          "tintStrong": "Сильный",
+          "color": "Цвет",
+          "colorAuto": "Автоматически",
+          "colorSwatch": "Использовать {{color}} для этого устройства",
+          "colorRed": "Красный",
+          "colorOrange": "Оранжевый",
+          "colorYellow": "Жёлтый",
+          "colorGreen": "Зелёный",
+          "colorTeal": "Бирюзовый",
+          "colorPurple": "Фиолетовый",
+          "colorPink": "Розовый",
+          "colorNone": "Нет",
+          "colorCustom": "Свой…",
+          "background": "Фон"
         },
         "LinearAgentSkillSetupPrompt": {
           "modalTitle": "Разрешить доступ к задачам Linear",
@@ -11347,7 +11383,8 @@
         },
         "repoHeaderProjectActions": {
           "hideNonOrcaWorktrees": "Скрыть рабочие деревья, созданные вне Orca",
-          "showHiddenWorktrees": "Показать скрытые рабочие деревья"
+          "showHiddenWorktrees": "Показать скрытые рабочие деревья",
+          "archive": "Архивировать"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "Сведения о задаче недоступны",
@@ -11452,6 +11489,121 @@
           "environment": "Не удалось запустить агент именования",
           "emptyName": "Агент не вернул подходящее имя",
           "unknown": "В агенте именования произошла ошибка"
+        },
+        "SidebarMachineLayoutToggle": {
+          "machines": "Компьютеры",
+          "projects": "Проекты",
+          "label": "Вид боковой панели"
+        },
+        "moveToGroup": {
+          "otherDevice": "На другом устройстве"
+        },
+        "activeOnly": {
+          "label": "Только активные",
+          "tooltipOn": "Показать все рабочие области",
+          "tooltipOff": "Показывать только рабочие области с запущенным терминалом",
+          "filterAria": "Показывать только рабочие области с запущенным терминалом",
+          "status": "Показано {{shown}} из {{total}} проектов",
+          "statusWorkspaces": "Показано {{shown}} из {{total}} рабочих областей",
+          "showAll": "Показать все",
+          "hiddenNeedsYou_one": "{{count}} скрытый ждёт вас",
+          "hiddenNeedsYou_other": "{{count}} скрытых ждут вас",
+          "hiddenNeedsYou_few": "{{count}} скрытых ждут вас",
+          "hiddenNeedsYou_many": "{{count}} скрытых ждут вас"
+        },
+        "projectSelection": {
+          "count": "Выбрано: {{count}}",
+          "groupSelected": "Сгруппировать выбранное…",
+          "clear": "Очистить",
+          "newGroup": "Новая группа…",
+          "groupCount": "Сгруппировать выбранные ({{count}})…",
+          "selected": "Выбрано",
+          "stayPut_one": "{{count}} на другой машине останется",
+          "stayPut_other": "{{count}} на другой машине останутся",
+          "stayPut_few": "{{count}} на другой машине останутся",
+          "stayPut_many": "{{count}} на другой машине останутся"
+        },
+        "quickFilters": {
+          "client": "Клиент",
+          "anyClient": "Все клиенты",
+          "findLabel": "Найти рабочие области",
+          "findPlaceholder": "Имя, ветка или проект…",
+          "clearFind": "Очистить поиск",
+          "find": "Поиск в боковой панели",
+          "all": "Все",
+          "live": "Активные",
+          "needsYou": "Ждут вас",
+          "thisMachine": "Эта машина",
+          "label": "Быстрые фильтры",
+          "emptyClient": "Проектов пока нет"
+        },
+        "hiddenProjects": {
+          "archiveOnMachineTitle": "Архив · {{machine}} · {{count}}",
+          "archiveTitle": "Архив · {{count}}",
+          "archiveNote": "Ничего не удаляется.",
+          "idleAgeLabel": "Не активен {{count}} дн.",
+          "idleAge": "{{count}} дн.",
+          "restoreAriaLabel": "Восстановить {{name}}",
+          "restore": "Восстановить",
+          "projectCount": "Проектов: {{count}}",
+          "idleOne": "1 проект не активен 30+ дней",
+          "idleMany": "Проектов без активности 30+ дней: {{count}}",
+          "archiveIdle": "Архивировать",
+          "dismissIdle": "Скрыть подсказку о неактивных проектах",
+          "restoreFailed": "Не удалось восстановить {{name}}.",
+          "archiveFailed": "Не удалось архивировать {{name}}. Возможно, хосту нужно обновить Orca.",
+          "archived": "{{name}} в архиве",
+          "archivedDescription": "Ничего не удаляется, терминалы и агенты продолжают работать. Восстановите в разделе «Архив» под списком."
+        },
+        "ClientGroupingSheet": {
+          "title": "Группировать по клиенту",
+          "description": "Предложения по путям папок и владельцам на GitHub, для каждой машины. Ничего не перемещается, пока вы не примените.",
+          "empty": "Предлагать нечего: все проекты уже сгруппированы.",
+          "cancel": "Отмена",
+          "groupFailed": "Не удалось переместить все проекты в {{name}}",
+          "applyFailed": "Не удалось применить группы клиентов",
+          "existingGroup": "Существующая группа",
+          "newGroup": "Новая группа",
+          "summary_one": "Будет распределён {{count}} проект",
+          "summary_other": "Будут распределены {{count}} проекта",
+          "summary_few": "Будут распределены {{count}} проекта",
+          "summary_many": "Будут распределены {{count}} проекта",
+          "apply_one": "Применить {{count}} группу",
+          "apply_other": "Применить {{count}} группы",
+          "apply_few": "Применить {{count}} группы",
+          "apply_many": "Применить {{count}} группы",
+          "filed_one": "Распределён {{count}} проект по клиентам",
+          "filed_other": "Распределены {{count}} проекта по клиентам",
+          "filed_few": "Распределены {{count}} проекта по клиентам",
+          "filed_many": "Распределены {{count}} проекта по клиентам",
+          "skipped_one": "Пропущен {{count}} проект: он сгруппирован, скрыт или удалён",
+          "skipped_other": "Пропущено {{count}} проекта: они сгруппированы, скрыты или удалены",
+          "skipped_few": "Пропущено {{count}} проекта: они сгруппированы, скрыты или удалены",
+          "skipped_many": "Пропущено {{count}} проекта: они сгруппированы, скрыты или удалены"
+        },
+        "ClientGroupingHint": {
+          "dismiss": "Скрыть предложение группировки по клиенту",
+          "offer_one": "Сгруппировать по клиенту: {{count}} без группы…",
+          "offer_other": "Сгруппировать по клиенту: {{count}} без группы…",
+          "offer_few": "Сгруппировать по клиенту: {{count}} без группы…",
+          "offer_many": "Сгруппировать по клиенту: {{count}} без группы…"
+        },
+        "AgentActivityBadges": {
+          "workspacesWithTerminals_one": "{{count}} с открытым терминалом",
+          "workspacesWithTerminals_other": "{{count}} с открытыми терминалами",
+          "workspacesWithTerminals_few": "{{count}} с открытыми терминалами",
+          "workspacesWithTerminals_many": "{{count}} с открытыми терминалами",
+          "agentsNeedYou": "Ждут вас: {{count}}",
+          "agentsWorking": "В работе: {{count}}"
+        },
+        "HostColorDialog": {
+          "title": "Свой цвет устройства",
+          "description": "Цвета сохраняются только на этом компьютере.",
+          "pickerLabel": "Цвет устройства",
+          "done": "Готово"
+        },
+        "SidebarColors": {
+          "editAll": "Изменить все цвета боковой панели…"
         }
       },
       "shared": {
@@ -13992,7 +14144,14 @@
             "mistralVibeUsage": "Использование Mistral Vibe",
             "mistralVibeUsageDescription": "Показывать месячный бюджет Mistral Vibe в строке состояния.",
             "mistral": "mistral",
-            "vibe": "vibe"
+            "vibe": "vibe",
+            "sidebarColors": {
+              "title": "Цвета боковой панели",
+              "description": "Раскрашивайте устройства и группы проектов на боковой панели. Цвета групп синхронизируются; яркость фона хранится только на этом компьютере.",
+              "color": "цвет",
+              "group": "группа",
+              "device": "устройство"
+            }
           }
         },
         "auto": {
@@ -15507,7 +15666,8 @@
         },
         "agent-status-hooks-copy": {
           "7707c15abb": "Хуки статуса агентов",
-          "a68a642835": "Показывать, когда агенты работают, ждут или завершили работу. Выключение удаляет хуки Orca."
+          "a68a642835": "Показывать, когда агенты работают, ждут или завершили работу. Выключение удаляет хуки Orca.",
+          "orcaDevUnavailable": "Недоступно в Orca Dev. Управляйте хуками агентов в Orca."
         },
         "agent-workspace-trust-copy": {
           "title": "Автоматически доверять папкам для агентов",
@@ -15584,7 +15744,6 @@
                   "1a9475dace": "Подробнее",
                   "19fb419c12": "Учётные данные Gitea настроены, но авторизация не удалась. Проверьте токен, базовый URL API и права репозитория; если переменные окружения изменились, перезапустите Orca.",
                   "0613928cb3": "Статус Gitea пока недоступен в этой среде выполнения.",
-                  "05863d2599": "Пул-реквесты и статусы коммитов через REST API Gitea.",
                   "52f75876be": "Пул-реквесты и статусы коммитов для найденных репозиториев",
                   "0b5242f8a2": "{{value0}} · Пул-реквесты и статусы коммитов",
                   "40f678df73": "Учётные данные Azure DevOps настроены, но авторизация не удалась. Проверьте токен, базовый URL API и права репозитория; если переменные окружения изменились, перезапустите Orca.",
@@ -17381,7 +17540,8 @@
           "helpLabel": "О плагине Claude",
           "helpTooltip": "Orca загружает локальный плагин в новых терминалах Claude CLI и добавляет сочетание клавиш. Требуются Claude 2.1.300+ и хуки статуса агентов. Удалённые сочетания не восстанавливаются.",
           "policyTitle": "Автоматически пропущено.",
-          "policyBody": "Политика Claude вашей организации блокирует плагины, поэтому Claude CLI запускается как обычно без него."
+          "policyBody": "Политика Claude вашей организации блокирует плагины, поэтому Claude CLI запускается как обычно без него.",
+          "orcaDevUnavailable": "Недоступно в Orca Dev. Управляйте навигацией по субагентам Claude в Orca."
         },
         "notification": {
           "settings": {
@@ -17975,6 +18135,49 @@
           "repoCustomArgs": "Пользовательские аргументы репозитория",
           "repoCustomPrompt": "Пользовательский промпт репозитория",
           "usingGlobalSettings": "Используются глобальные настройки"
+        },
+        "gitea": {
+          "credentials": {
+            "dialog": {
+              "connectFailed": "Не удалось подключиться",
+              "title": "Подключить Gitea / Forgejo",
+              "environmentManaged": "Задано переменными окружения ORCA_GITEA_*. Удалите их, чтобы сохранить токен здесь.",
+              "serverUrl": "URL сервера",
+              "serverUrlPlaceholder": "https://git.example.com",
+              "token": "Токен доступа",
+              "tokenPlaceholder": "Токен доступа Gitea или Forgejo",
+              "tokenNeeds": "Нужен доступ на чтение репозиториев и доступ на запись для создания pull request.",
+              "close": "Закрыть",
+              "cancel": "Отмена",
+              "verifying": "Проверка…",
+              "connect": "Подключить"
+            }
+          },
+          "integration": {
+            "card": {
+              "disconnectFailed": "Не удалось удалить сохранённый токен Gitea / Forgejo.",
+              "description": "Pull request и статусы коммитов для серверов Gitea и Forgejo.",
+              "edit": "Изменить токен",
+              "connect": "Подключить",
+              "credentialName": "Ваш токен Gitea / Forgejo",
+              "accountUnknown": "Сервер Gitea / Forgejo",
+              "disconnect": "Отключить Gitea / Forgejo",
+              "statusLoadFailed": "Не удалось проверить наличие сохранённого токена Gitea / Forgejo.",
+              "storedAuthFailed": "Сохранённый токен не прошёл проверку подлинности. Измените его или убедитесь, что он по-прежнему может читать репозитории.",
+              "envManaged": "Настроено через переменные окружения. ORCA_GITEA_TOKEN отправляется только на сервер из ORCA_GITEA_API_BASE_URL. Удалите переменные ORCA_GITEA_*, чтобы управлять этим токеном в Orca.",
+              "storedCredential": "Сохранено в Orca на этом устройстве. Если заданы переменные окружения ORCA_GITEA_*, приоритет у них.",
+              "notConfigured": "Публичные репозитории работают без токена. Подключите сервер с токеном доступа для частных репозиториев и создания pull request.",
+              "notCheckedSinceRestart": "Сохранено · не проверено после перезапуска",
+              "tokenRefusedPlainHttp": "Orca не отправит ваш токен Gitea на удалённый сервер по http. Используйте https.",
+              "desktopOnly": "Подключите Gitea / Forgejo в настольном приложении"
+            }
+          }
+        },
+        "SidebarColors": {
+          "groupsHeading": "Группы проектов",
+          "swatch": "Использовать {{color}} для {{name}}",
+          "custom": "Свой цвет для {{name}}",
+          "background": "Фон для {{name}}"
         }
       },
       "right": {
@@ -19691,7 +19894,6 @@
         "RepoCombobox": {
           "b3e15f4525": "Добавить проект",
           "b4a235e886": "Добавление проекта",
-          "3639fd9da2": "SSH",
           "e7ed739236": "По вашему запросу проекты и папки не найдены.",
           "a0c48f5f29": "Поиск проектов и папок…",
           "116812151a": "Добавление проекта…"
@@ -31541,7 +31743,8 @@
       "pageSearch": "Поиск по этой странице",
       "editorNavigateBack": "Перейти назад",
       "editorNavigateForward": "Перейти вперёд",
-      "editorGoToSymbolInWorkspace": "Перейти к символу в рабочей области"
+      "editorGoToSymbolInWorkspace": "Перейти к символу в рабочей области",
+      "sidebarFind": "Поиск в боковой панели"
     },
     "group": {
       "browser": "Браузер",
@@ -32840,6 +33043,14 @@
       "emailAndApiTokenRequired": "Введите и адрес электронной почты, и API-токен.",
       "rejected": "Bitbucket отклонил эти учётные данные. Проверьте адрес электронной почты и токен, затем повторите попытку.",
       "unreachable": "Не удалось связаться с Bitbucket. Проверьте подключение или базовый URL API и повторите попытку."
+    },
+    "giteaConnect": {
+      "invalidInput": "Недействительные учётные данные Gitea",
+      "invalidBaseUrl": "Введите URL сервера с https:// без имени пользователя, параметров запроса и #фрагмента. Обычный http:// работает только для localhost.",
+      "tokenRequired": "Введите токен доступа.",
+      "rejected": "Сервер отклонил этот токен. Убедитесь, что он может читать репозитории, и повторите попытку.",
+      "unreachable": "Не удалось связаться с сервером. Проверьте URL и подключение, затем повторите попытку.",
+      "notGiteaServer": "Этот URL не является сервером Gitea или Forgejo. Проверьте адрес и повторите попытку."
     }
   },
   "featureWall": {

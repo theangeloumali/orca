@@ -1,0 +1,437 @@
+name: Fork sync and release
+
+# Fork-only (theangeloumali/orca): merge upstream main into this fork every 4 hours, keep the fork's
+# features, verify, then publish unsigned macOS and Windows builds as a GitHub Release.
+# Jobs that run repository code hold read-only tokens; only push/issue/release jobs can write,
+# and they run no repository code. A conflict or failed job opens an issue and publishes nothing.
+# Runs only from main, so it goes live once the fork branch (with the updater switch) is merged.
+# Upstream's .github/workflows changes are never taken: their CI is not ours to run, and
+# GITHUB_TOKEN may not push workflow edits, so no long-lived write token is needed.
+
+on:
+  # A merged fork PR ships right away; the workflow's own push to main uses GITHUB_TOKEN, which starts no run.
+  push:
+    branches: [main]
+  schedule:
+    # Every 4 hours, off the hour (GitHub delays on-the-hour schedules); upstream can ship several releases a day.
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: 'Build and publish even when upstream has no new commits'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: fork-sync-and-release
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: stablyai/orca
+  FORK_AUTHOR_NAME: Angelo Umali
+  FORK_AUTHOR_EMAIL: angelo@theangeloumali.com
+
+jobs:
+  merge:
+    if: github.repository == 'theangeloumali/orca'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.version.outputs.changed }}
+      conflict: ${{ steps.merge.outputs.conflict }}
+      # Paths the merge could not resolve mechanically, one per line.
+      conflict_files: ${{ steps.merge.outputs.conflict_files }}
+      # main as checked out; what force_release builds when upstream had nothing new.
+      base_sha: ${{ steps.merge.outputs.base_sha }}
+      # True for a merged fork change, or an upstream release this fork has not built yet.
+      release_needed: ${{ steps.version.outputs.release_needed }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      # The resolver runs the ratchet and catalog scripts, which import repo dependencies.
+      # No install script may run here: the job is read-only but still holds a token.
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2
+        with:
+          install: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+      - name: Install dependencies without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Merge upstream main
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "base_sha=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          git remote add upstream "https://github.com/$UPSTREAM_REPO.git"
+          git fetch upstream main --no-tags
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            exit 0
+          fi
+          # Conflicts are expected here and detected below; any other failure leaves no MERGE_HEAD.
+          git -c user.name="$FORK_AUTHOR_NAME" -c user.email="$FORK_AUTHOR_EMAIL" \
+            merge --no-ff --no-commit upstream/main || true
+          git rev-parse -q --verify MERGE_HEAD >/dev/null || { echo "::error::upstream merge did not start"; exit 1; }
+          # Resolves .github, locale catalogs and the ratchet baseline; prints what is left (real code conflicts).
+          # Upstream scripts run inside it: unset the runner files they could write to hijack later steps.
+          env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT \
+            bash config/scripts/fork/resolve-sync-conflicts.sh >"$RUNNER_TEMP/unresolved.txt"
+          unresolved="$(cat "$RUNNER_TEMP/unresolved.txt")"
+          if [ -n "$unresolved" ]; then
+            delimiter="CONFLICT_FILES_$(openssl rand -hex 8)"
+            printf 'conflict_files<<%s\n%s\n%s\n' "$delimiter" "$unresolved" "$delimiter" >>"$GITHUB_OUTPUT"
+            git merge --abort
+            echo "conflict=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git -c user.name="$FORK_AUTHOR_NAME" -c user.email="$FORK_AUTHOR_EMAIL" commit --no-edit
+      - name: Carry the latest upstream release version
+        id: version
+        if: steps.merge.outputs.conflict != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ steps.merge.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+          version="$(gh release view --repo "$UPSTREAM_REPO" --json tagName -q .tagName | sed 's/^v//')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::unexpected upstream version '$version'"; exit 1; }
+          sed -i -E "0,/\"version\": \"[^\"]+\"/s//\"version\": \"$version\"/" package.json
+          if ! git diff --quiet package.json; then
+            git -c user.name="$FORK_AUTHOR_NAME" -c user.email="$FORK_AUTHOR_EMAIL" \
+              commit -m "chore(fork): version the fork build as release $version" package.json
+          fi
+          if [ "$(git rev-parse HEAD)" = "$BASE_SHA" ]; then
+            echo "changed=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >>"$GITHUB_OUTPUT"
+          fi
+          # Fork releases are tagged v<upstream version>-angelo.<run>.
+          built="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName // ""')"
+          if [ "$GITHUB_EVENT_NAME" != push ] && [[ "$built" == "v$version-angelo."* ]]; then
+            echo "release_needed=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "release_needed=true" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Bundle the merged commit
+        if: steps.version.outputs.changed == 'true'
+        run: git bundle create merged.bundle origin/main..HEAD
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: steps.version.outputs.changed == 'true'
+        with:
+          name: merged-bundle
+          path: merged.bundle
+
+  verify:
+    needs: merge
+    if: needs.merge.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: merged-bundle
+      - name: Check out the merged commit
+        run: |
+          git fetch merged.bundle HEAD:refs/heads/merged
+          git checkout merged
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2
+        with:
+          install: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Its postinstall generates the locale catalogs that `pnpm tc` resolves.
+      - uses: ./.github/actions/install-mobile-dependencies
+      - name: Typecheck and test the merged build
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm tc
+          pnpm exec vitest run --config config/vitest.config.ts \
+            src/shared/sidebar-list src/shared/project src/main/persistence/tracking-repos \
+            src/renderer/src/components/sidebar src/main/updater
+
+  # Windows is a shipped target: the Windows-sensitive suites run on whatever commit build would ship.
+  verify-windows:
+    needs: merge
+    # Same trigger as build (a merged change, a release, force_release, or a push over a conflict), so nothing ships untested on Windows.
+    if: >-
+      ${{ needs.merge.outputs.changed == 'true' || inputs.force_release ||
+      needs.merge.outputs.release_needed == 'true' ||
+      (needs.merge.outputs.conflict == 'true' && github.event_name == 'push') }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      # LF checkouts: CRLF breaks Vite's SSR transform. Reftable: NTFS cannot store case-only ref names (Feat/A vs feat/a).
+      - name: Configure git for Windows checkouts
+        shell: bash
+        run: |
+          git config --global core.autocrlf false
+          git config --global init.defaultRefFormat reftable
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.merge.outputs.base_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # Without a merge, main itself is what ships, so the checkout above is the commit under test.
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        if: needs.merge.outputs.changed == 'true'
+        with:
+          name: merged-bundle
+      - name: Check out the merged commit
+        if: needs.merge.outputs.changed == 'true'
+        shell: bash
+        run: |
+          git fetch merged.bundle HEAD:refs/heads/merged
+          git checkout merged
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2
+        with:
+          install: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # The ubuntu verify job already typechecks this commit; none of these suites import mobile/.
+      - name: Test the merged build on Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run --config config/vitest.config.ts \
+            src/main/updater/fork src/main/environment-doctor src/shared/shell \
+            src/shared/sidebar-list src/shared/project src/main/cli
+
+  publish-main:
+    # main only advances past a green verify-windows, so a later skipped one means the commit was already verified.
+    needs: [merge, verify, verify-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.push.outputs.sha }}
+    steps:
+      # Runs no repository code: fetch the verified bundle and push it.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: merged-bundle
+      - name: Push the verified merge to main
+        id: push
+        run: |
+          git fetch merged.bundle HEAD:refs/heads/merged
+          # The sync never changes .github, and upstream scripts ran in the merge job; refuse otherwise.
+          if ! git diff --quiet origin/main merged -- .github; then
+            echo "::error::sync merge changed .github: $(git diff --name-only origin/main merged -- .github | tr '\n' ' ')"
+            exit 1
+          fi
+          git push origin merged:main
+          echo "sha=$(git rev-parse merged)" >>"$GITHUB_OUTPUT"
+
+  report:
+    needs: [merge, verify, verify-windows, publish-main, build, release]
+    if: ${{ !cancelled() && (needs.merge.outputs.conflict == 'true' || contains(needs.*.result, 'failure')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      CONFLICT: ${{ needs.merge.outputs.conflict }}
+      CONFLICT_FILES: ${{ needs.merge.outputs.conflict_files }}
+      RUN_ATTEMPT: ${{ github.run_attempt }}
+    steps:
+      - name: Open an issue
+        run: |
+          if [ "$CONFLICT" = "true" ]; then
+            title="Upstream sync conflict $(date -u +%F)"
+            files="$(printf '%s\n' "$CONFLICT_FILES" | sed 's/^/    /')"
+            body="$(printf '%s\n\n%s\n\n%s' \
+              "Merging $UPSTREAM_REPO main into main conflicts in code the sync cannot resolve. Resolve locally with git fetch upstream && git merge upstream/main, then push. Nothing was published. Conflicting files:" \
+              "$files" "Run: $RUN_URL")"
+          else
+            title="Fork sync or release failed $(date -u +%F)"
+            body="A step of the daily sync failed (merge, verify, push to main, installer build or release); see the run for which. A failed verify or push publishes nothing. Run: $RUN_URL"
+          fi
+          # A rerun of failed jobs reruns this one too; the first attempt already filed the issue.
+          if [ "$RUN_ATTEMPT" -le 1 ]; then
+            # A re-run of the same day's failure must not open a duplicate; comment on the open issue instead.
+            existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number // empty')
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Still failing. Run: $RUN_URL"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+            fi
+          fi
+          # A conflict needs a hand merge, so end the run red rather than green; this job runs last.
+          [ "$CONFLICT" != "true" ] || exit 1
+
+  build:
+    needs: [merge, verify, verify-windows, publish-main]
+    # Installers are built per merged fork change, per upstream release, or on force_release; never after a failed verify, Windows verify or push.
+    # An upstream conflict still ships a merged fork change: main is built as it is, and the report job opens the issue.
+    if: >-
+      ${{ !cancelled() && needs.merge.result == 'success' &&
+      needs.verify.result != 'failure' && needs.publish-main.result != 'failure' &&
+      (needs.verify-windows.result == 'success' || needs.verify-windows.result == 'skipped') &&
+      ((needs.merge.outputs.conflict != 'true' &&
+      (inputs.force_release || needs.merge.outputs.release_needed == 'true')) ||
+      (needs.merge.outputs.conflict == 'true' && (github.event_name == 'push' || inputs.force_release))) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Mirrors upstream's release-mac-build and dev-channel-win-build, minus signing.
+          # Apple Silicon only: both of this fork's Macs are arm64, and the x64 slice's
+          # terminal-host check needs Rosetta, which fails on GitHub's macOS runners.
+          # Self-hosted on the M5 as the isolated orca-ci user (hosted macOS runners starved, run 47866196559). `os` stays macos-15 to keep job and artifact names.
+          - os: macos-15
+            runs_on: [self-hosted, orca-fork-mac]
+            install: pnpm install --frozen-lockfile --cpu=current,arm64
+            package: |
+              node config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
+              node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+              pnpm exec electron-builder --config config/electron-builder.config.cjs --mac dmg zip --arm64 --publish never
+            artifacts: |
+              dist/*.dmg
+              dist/*.zip
+          - os: windows-latest
+            runs_on: windows-latest
+            install: pnpm install --frozen-lockfile
+            package: |
+              node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+              pnpm exec electron-builder --config config/electron-builder.config.cjs --win --publish never
+            artifacts: |
+              dist/*.exe
+    runs-on: ${{ matrix.runs_on }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      ORCA_FORK_BUILD: '1'
+      # Fork builds are unsigned; stop electron-builder from probing for a signing identity.
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.publish-main.outputs.sha || needs.merge.outputs.base_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2
+        with:
+          install: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: package.json
+      # Hosted images ship Rust; the self-hosted runner has none. electron-builder builds native/orca-terminal-host with cargo.
+      # rustup-init is pinned by version and SHA-256; everything lands under RUNNER_TEMP, which is wiped with the job.
+      - name: Install Rust
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          RUSTUP_INIT_VERSION: 1.29.3
+          RUSTUP_INIT_SHA256: 63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f
+          RUST_TOOLCHAIN: 1.101.0
+        run: |
+          set -euo pipefail
+          export RUSTUP_HOME="$RUNNER_TEMP/rustup" CARGO_HOME="$RUNNER_TEMP/cargo"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/rustup-init" \
+            "https://static.rust-lang.org/rustup/archive/$RUSTUP_INIT_VERSION/aarch64-apple-darwin/rustup-init"
+          echo "$RUSTUP_INIT_SHA256  $RUNNER_TEMP/rustup-init" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --no-modify-path --profile minimal --default-toolchain "$RUST_TOOLCHAIN"
+          {
+            echo "RUSTUP_HOME=$RUSTUP_HOME"
+            echo "CARGO_HOME=$CARGO_HOME"
+          } >>"$GITHUB_ENV"
+          echo "$CARGO_HOME/bin" >>"$GITHUB_PATH"
+      - name: Install dependencies
+        shell: bash
+        run: ${{ matrix.install }}
+      - uses: ./.github/actions/install-mobile-dependencies
+      # Baked into the app so it can tell when a newer fork release is out.
+      - name: Name this fork release
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::unexpected version '$version'"; exit 1; }
+          echo "ORCA_FORK_RELEASE_TAG=v$version-angelo.$GITHUB_RUN_NUMBER" >>"$GITHUB_ENV"
+      - name: Build the app
+        shell: bash
+        run: pnpm build:release
+      - name: Package installers
+        shell: bash
+        run: |
+          set -euo pipefail
+          ORCA_BUILD_COMMIT="$(git rev-parse HEAD)"
+          export ORCA_BUILD_COMMIT
+          ${{ matrix.package }}
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: installers-${{ matrix.os }}
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error
+
+  release:
+    needs: [merge, publish-main, build, verify-windows]
+    # Only a passed or skipped (no merged change) verify-windows releases; failed, cancelled or timed out blocks.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.verify-windows.result == 'success' || needs.verify-windows.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # The one commit every installer was built from.
+      TARGET_SHA: ${{ needs.publish-main.outputs.sha || needs.merge.outputs.base_sha }}
+    steps:
+      # Runs no repository code: attach the built installers to a release.
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+      - name: Publish the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$TARGET_SHA"
+          # The version comes from the commit that was built, not a fresh upstream lookup.
+          version="$(gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$target" \
+            -H 'Accept: application/vnd.github.raw' | jq -r .version)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::unexpected version '$version'"; exit 1; }
+          # The fork updater checks every download against this list.
+          (cd installers && shasum -a 512 -- * >fork-sha512sums.txt)
+          # A retried older run must not move "latest" back: only the highest -angelo.N is latest.
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft | not) | .tag_name]' \
+            | jq -r --argjson n "$GITHUB_RUN_NUMBER" \
+              'any(.[]; (capture("-angelo\\.(?<n>[0-9]+)$").n // "0" | tonumber) > $n) | not')"
+          gh release create "v$version-angelo.$GITHUB_RUN_NUMBER" installers/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --latest="$latest" \
+            --target "$target" \
+            --title "Orca $version (fork build $GITHUB_RUN_NUMBER)" \
+            --notes "Official Orca $version plus this fork's features: Machines | Projects sidebar layout, live agent counts per machine, New subgroup / Move group to, drag a group onto a group, and per-machine group placement. Unsigned: on macOS right-click → Open the first time; on Windows choose More info → Run anyway."

@@ -35,7 +35,7 @@ export function useTabStripActivation({
 
   const onPointerDown = useCallback(
     (event: React.PointerEvent, dragListener?: (event: React.PointerEvent<Element>) => void) => {
-      if (disabled || event.button !== 0) {
+      if (event.button !== 0) {
         return
       }
       // Start dnd-kit immediately; defer only the tab activation decision.
@@ -89,7 +89,7 @@ export function useTabStripActivation({
       window.addEventListener('focus', onWindowFocus)
       cleanupRef.current = cleanup
     },
-    [disabled]
+    []
   )
 
   const onKeyDown = useCallback(

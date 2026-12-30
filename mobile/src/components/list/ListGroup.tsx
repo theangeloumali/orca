@@ -76,7 +76,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
 type SectionHeaderProps = {
   title: string
   /** How many rows the section holds, drawn right after the title: "acme-web 4". */
-  count?: number
+  count?: number | string
   /** Inline after the title and optional count. */
   titleAccessory?: ReactNode
   /** Keep the disclosure row height while the toggle is absent. */
@@ -92,6 +92,9 @@ type SectionHeaderProps = {
   /** Makes the header a disclosure button whose chevron turns with the state. */
   expanded?: boolean
   onToggle?: () => void
+  /** A second gesture on the toggle, e.g. folding a whole subtree. */
+  onLongPress?: () => void
+  accessibilityHint?: string
   /** Less space above, for the first section under a header. */
   first?: boolean
   /** Cut a long title in the middle, for a path whose end is the part that differs. */
@@ -114,6 +117,8 @@ export function SectionHeader({
   action,
   expanded,
   onToggle,
+  onLongPress,
+  accessibilityHint,
   first = false,
   clipMiddle = false,
   variant = 'default',
@@ -173,8 +178,11 @@ export function SectionHeader({
     <View style={[s.header, s.row]}>
       <Pressable
         onPress={onToggle}
+        onLongPress={onLongPress}
+        delayLongPress={onLongPress ? 400 : undefined}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityHint={accessibilityHint}
         accessibilityState={{ expanded: open }}
         style={({ pressed }) => [s.label, ...band, pressed && s.pressed]}
       >

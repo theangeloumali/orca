@@ -8,6 +8,16 @@ export function getProjectGroupHeaderKey(groupId: string | null): string {
   return groupId ? `${PROJECT_GROUP_KEY_PREFIX}${groupId}` : UNGROUPED_PROJECT_GROUP_KEY
 }
 
+/** Inverse of getProjectGroupHeaderKey: null for other headers, groupId null for Ungrouped. */
+export function parseProjectGroupHeaderKey(key: string): { groupId: string | null } | null {
+  if (key === UNGROUPED_PROJECT_GROUP_KEY) {
+    return { groupId: null }
+  }
+  return key.startsWith(PROJECT_GROUP_KEY_PREFIX)
+    ? { groupId: key.slice(PROJECT_GROUP_KEY_PREFIX.length) }
+    : null
+}
+
 export function isProjectGroupHeaderKey(key: string): boolean {
   return key.startsWith(PROJECT_GROUP_KEY_PREFIX)
 }

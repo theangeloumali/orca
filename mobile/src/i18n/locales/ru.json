@@ -3784,7 +3784,9 @@
       "computers": "Компьютеры",
       "saving": "Сохранение…",
       "stillSaving": "Всё ещё сохраняется…",
-      "clearProjectFilter": "Сбросить фильтр проектов"
+      "clearProjectFilter": "Сбросить фильтр проектов",
+      "machines": "Компьютеры",
+      "machinesDetail": "Группировать рабочие пространства по компьютерам на этом телефоне"
     },
     "workspaceRenameSheet": {
       "title": "Переименовать рабочее пространство",
@@ -3838,6 +3840,43 @@
       "trustArchiveScriptFailed": "Не удалось добавить скрипт архивации в доверенные.",
       "keptUnconfirmed": "Не удалось выполнить проверку через Git, поэтому Orca сохранила рабочее пространство.",
       "keptListed": "По данным Git, по этому пути есть рабочая копия, поэтому Orca сохранила рабочее пространство."
+    },
+    "organize": {
+      "notNow": "Не сейчас",
+      "idleTitle_one": "{{count}} проект без активности {{days}}+ дн.",
+      "idleTitle_other": "{{count}} проекта без активности {{days}}+ дн.",
+      "idleTitle_few": "{{count}} проекта без активности {{days}}+ дн.",
+      "idleTitle_many": "{{count}} проектов без активности {{days}}+ дн.",
+      "archive": "Архивировать",
+      "clientsTitle": "Сгруппировать по клиенту, проектов: {{count}}",
+      "group": "Сгруппировать"
+    },
+    "machineHeader": {
+      "online": "В сети",
+      "offline": "Не в сети",
+      "expandAll": "Развернуть всё",
+      "collapseAll": "Свернуть всё"
+    },
+    "projectActivity": {
+      "label": "В работе: {{working}}, ждут вас: {{needsYou}}"
+    },
+    "quickFilters": {
+      "all": "Все",
+      "live": "Активные",
+      "needsYou": "Ждёт вас",
+      "thisMachine": "Этот компьютер",
+      "label": "Быстрые фильтры"
+    },
+    "groupFold": {
+      "projects_one": "{{count}} проект",
+      "projects_other": "{{count}} проекта",
+      "projects_few": "{{count}} проекта",
+      "projects_many": "{{count}} проектов",
+      "needsYou_one": "{{count}} ждёт вас",
+      "needsYou_other": "{{count}} ждут вас",
+      "needsYou_few": "{{count}} ждут вас",
+      "needsYou_many": "{{count}} ждут вас",
+      "hint": "Удерживайте, чтобы свернуть или развернуть всё внутри."
     }
   },
   "navigation": {

@@ -18,7 +18,7 @@ import {
   normalizeExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { countOpenChatTabs, countOpenTerminalTabs } from '@/store/repos/repo-worktree-ids'
-import { worktreeBelongsToHost } from '@/store/repos/repo-host-identity'
+import { countLinkedRepoWorkspaces } from '@/store/repos/repo-worktree-ownership'
 import { getRecipeVmSshTargetForHost } from '@/runtime/ephemeral-vm/recipe-vm-managed-host'
 import { RemovalUnsavedFilesNotice } from './RemovalUnsavedFilesNotice'
 import { confirmUnsavedDiscard } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
@@ -28,10 +28,7 @@ import { useRemovalLostTextLines, useRemovedTwinEntityIds } from './use-removal-
 import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { useRemovedWslDistro } from '@/components/wsl-move/use-removed-wsl-distro'
 import { removeWslMoveLeftOutFolder } from '@/components/wsl-move/wsl-move-left-out-project'
-import {
-  selectDetectedWorktreesByRepo,
-  selectWorktreesByRepo
-} from '@/store/workspaces/catalog/workspace-record-fields'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { appStoreActions } from '@/store/actions'
 import {
   wslMoveOpenChatsClose,
@@ -83,7 +80,8 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
     )
   })
 
-  const onRecipeVmServer = useAppStore(
+  const onRecipeVmServer = useAppStoreFields(
+    ['runtimeEnvironments', 'worktreesByRepo'],
     (s) =>
       getRecipeVmSshTargetForHost(s.runtimeEnvironments, hostId) !== null ||
       (selectWorktreesByRepo(s)[repoId] ?? []).some(
@@ -92,17 +90,18 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
       )
   )
 
-  const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
-  const detectedWorktreesByRepo = useAppStore((s) => selectDetectedWorktreesByRepo(s))
+  const repos = useAppStoreKey('repos')
+  const worktreesByRepo = useAppStoreKey('worktreesByRepo')
+  const detectedWorktreesByRepo = useAppStoreKey('detectedWorktreesByRepo')
   const unsavedTargets = useMemo(
     () =>
       folderWorkspaceId
         ? [{ id: folderWorkspaceKey(folderWorkspaceId), hostId: hostId ?? undefined }]
         : projectRemovalTargets(
-            { worktreesByRepo, detectedWorktreesByRepo },
+            { repos, worktreesByRepo, detectedWorktreesByRepo },
             repoId ? [{ repoId, hostId }] : []
           ),
-    [detectedWorktreesByRepo, folderWorkspaceId, hostId, repoId, worktreesByRepo]
+    [detectedWorktreesByRepo, folderWorkspaceId, hostId, repoId, repos, worktreesByRepo]
   )
   const projectTargets = folderWorkspaceId ? NO_TARGETS : unsavedTargets
   const removedTwinIds = useRemovedTwinEntityIds(projectTargets)
@@ -112,15 +111,9 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
     removedTwinIds
   )
 
-  // The main checkout is the project itself; every other row on this host leaves Orca with it (#17645).
   const linkedWorkspaceCount = useMemo(
-    () =>
-      hostId
-        ? (worktreesByRepo[repoId] ?? []).filter(
-            (worktree) => !worktree.isMainWorktree && worktreeBelongsToHost(worktree, hostId)
-          ).length
-        : 0,
-    [hostId, repoId, worktreesByRepo]
+    () => (hostId ? countLinkedRepoWorkspaces({ repos, worktreesByRepo }, repoId, hostId) : 0),
+    [hostId, repoId, repos, worktreesByRepo]
   )
   const linkedWorkspaceWarning =
     linkedWorkspaceCount === 0
@@ -134,7 +127,7 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
           }
         )
 
-  const openTerminalCount = useAppStore((s) =>
+  const openTerminalCount = useAppStoreFields(['tabsByWorktree', 'ptyIdsByTabId'], (s) =>
     hostId
       ? countOpenTerminalTabs(
           s,

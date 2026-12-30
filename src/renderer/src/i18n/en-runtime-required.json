@@ -931,6 +931,24 @@
           "foundRepositories_one": "Found {{count}} repository in {{path}}.",
           "foundRepositories_other": "Found {{count}} repositories in {{path}}."
         },
+        "AgentActivityBadges": {
+          "workspacesWithTerminals_one": "{{count}} with an open terminal",
+          "workspacesWithTerminals_other": "{{count}} with open terminals"
+        },
+        "ClientGroupingHint": {
+          "offer_one": "Group {{count}} ungrouped by client…",
+          "offer_other": "Group {{count}} ungrouped by client…"
+        },
+        "ClientGroupingSheet": {
+          "apply_one": "Apply {{count}} group",
+          "apply_other": "Apply {{count}} groups",
+          "filed_one": "Filed {{count}} project by client",
+          "filed_other": "Filed {{count}} projects by client",
+          "skipped_one": "Skipped {{count}} project that was grouped, hidden or removed",
+          "skipped_other": "Skipped {{count}} projects that were grouped, hidden or removed",
+          "summary_one": "{{count}} project will be filed",
+          "summary_other": "{{count}} projects will be filed"
+        },
         "DeleteWorktreeDialog": {
           "alsoDeletesChildren_one": "Also deletes {{count}} child workspace.",
           "alsoDeletesChildren_other": "Also deletes {{count}} child workspaces.",
@@ -1023,8 +1041,15 @@
         "WorktreeList": {
           "childCount_one": "{{count}} child",
           "childCount_other": "{{count}} children",
+          "createFromReposDescription": "Create a group and move {{count}} projects into it.",
+          "createFromReposDescription_one": "Create a group and move {{count}} project into it.",
+          "createFromReposDescription_other": "Create a group and move {{count}} projects into it.",
           "groupProjectsRemained_one": "{{remaining}} of {{count}} contained project remained after deleting the group.",
           "groupProjectsRemained_other": "{{remaining}} of {{count}} contained projects remained after deleting the group.",
+          "groupSummaryNeedsYou_one": "{{count}} needs you",
+          "groupSummaryNeedsYou_other": "{{count}} need you",
+          "groupSummaryProjects_one": "{{count}} project",
+          "groupSummaryProjects_other": "{{count}} projects",
           "hideChildWorkspaces_one": "Hide {{count}} child workspace",
           "hideChildWorkspaces_other": "Hide {{count}} child workspaces",
           "projectGroupRefreshSuccess_one": "Added {{count}} project to {{group}}",
@@ -1035,6 +1060,10 @@
         "WorktreeVisibilityDialog": {
           "searchHiddenPlaceholder_one": "Search {{count}} worktree…",
           "searchHiddenPlaceholder_other": "Search {{count}} worktrees…"
+        },
+        "activeOnly": {
+          "hiddenNeedsYou_one": "{{count}} hidden needs you",
+          "hiddenNeedsYou_other": "{{count}} hidden need you"
         },
         "local": {
           "base": {
@@ -1063,6 +1092,10 @@
               }
             }
           }
+        },
+        "projectSelection": {
+          "stayPut_one": "{{count}} on another machine stays put",
+          "stayPut_other": "{{count}} on another machine stay put"
         },
         "sidebarHostOptions": {
           "visibleHosts_one": "{{count}} host",
@@ -2365,6 +2398,14 @@
       "networkError": "Network error — check your connection.",
       "titleRequired": "Title is required"
     },
+    "giteaConnect": {
+      "invalidBaseUrl": "Enter an https:// server URL without a username, query, or #fragment. Plain http:// works only for localhost.",
+      "invalidInput": "Invalid Gitea credentials",
+      "notGiteaServer": "This URL isn't a Gitea or Forgejo server. Check the address, then try again.",
+      "rejected": "The server rejected this token. Check it can read repositories, then try again.",
+      "tokenRequired": "Enter an access token.",
+      "unreachable": "Could not reach the server. Check the URL and your connection, then try again."
+    },
     "startPoint": {
       "fetchFailed": "Failed to fetch {{ref}}: {{detail}}",
       "folderUnsupported": "Folder mode does not support creating worktrees.",
@@ -3125,7 +3166,6 @@
       "visualImageNotAnImage": "Not an image file",
       "visualImageNotFound": "Image not found",
       "visualImageTooLarge": "Image too large",
-      "visualImageUnavailable": "Image unavailable",
       "workerDock": {
         "backgroundCommandCount_one": "{{count}} background command",
         "backgroundCommandCount_other": "{{count}} background commands",
@@ -4145,10 +4185,6 @@
         "targetNotEmpty": "\"{{name}}\" already exists at this location and is not empty.",
         "targetNotFolder": "\"{{name}}\" already exists at this location and is not a folder."
       }
-    },
-    "hiddenProjects": {
-      "sectionTitle_one": "Hiding {{count}} project",
-      "sectionTitle_other": "Hiding {{count}} projects"
     },
     "windowMenu": {
       "andMore_one": "and {{count}} more",

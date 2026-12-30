@@ -11,7 +11,7 @@ import {
 import type { BitbucketAuthMode } from '#shared/bitbucket/bitbucket-credentials'
 import { readCredentialFileProtection } from '../credentials/credential-file-protection'
 import type { SecretAtRestProtection } from '#shared/secure-storage/secret-at-rest-protection'
-import { ensureOrcaUserDir, orcaUserDir } from '../credentials/orca-user-directory'
+import { ensureOrcaStateDir, orcaStateDir } from '../credentials/orca-home-state-dir'
 
 // Plaintext display metadata lets status reads avoid keychain prompts.
 export type BitbucketStoredMetadata = {
@@ -47,11 +47,11 @@ let cachedSecret: BitbucketStoredSecret | null = null
 let credentialError: string | null = null
 
 function getMetadataPath(): string {
-  return join(orcaUserDir(), 'bitbucket-credential.json')
+  return join(orcaStateDir(), 'bitbucket-credential.json')
 }
 
 export function getSecretPath(): string {
-  return join(orcaUserDir(), 'bitbucket-credential.enc')
+  return join(orcaStateDir(), 'bitbucket-credential.enc')
 }
 
 function asOptionalString(value: unknown): string | null {
@@ -158,7 +158,7 @@ export async function getBitbucketCredentialProtection(): Promise<SecretAtRestPr
 
 export async function saveBitbucketCredential(input: BitbucketCredentialSaveInput): Promise<void> {
   return inCredentialFileOrder(`${getSecretPath()}.mutation`, async () => {
-    await ensureOrcaUserDir()
+    await ensureOrcaStateDir()
     const secret: BitbucketStoredSecret = {
       accessToken: input.accessToken,
       apiToken: input.apiToken,

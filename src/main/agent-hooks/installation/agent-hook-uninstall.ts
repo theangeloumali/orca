@@ -3,7 +3,9 @@ import { agentHookMasterPatch } from '#shared/agent-hook-listener/configuration/
 import type { Store } from '../../persistence/loading-store/store'
 import { pendingAgentHookBirthProof } from './agent-hook-birth-proof'
 
-export async function disableHooksForUninstall(store: Store): Promise<void> {
+export async function disableHooksForUninstall(
+  store: Pick<Store, 'getSettings' | 'updateSettingsAndFlush'>
+): Promise<void> {
   const proof = pendingAgentHookBirthProof()
   if (proof) {
     await proof

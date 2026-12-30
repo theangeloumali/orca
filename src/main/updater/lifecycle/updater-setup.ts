@@ -34,15 +34,16 @@ import { registerAutoUpdaterHandlers } from '../updater-events'
 import { createUpdaterHandlerContext } from '../updater-handler-context'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { handleElectronUpdaterProxyLogin } from './electron-updater-proxy-session'
+import { OFFICIAL_UPDATES_DISABLED } from '../fork-build-updates'
 import { RemoteServerUpdates } from './remote-server-updates'
 import { sameTeamUpdateRestartScope } from './team-update-restart-record'
+import { UpdaterForkHooks } from './updater-fork-hooks'
 import { resolveUpdateInstallMode, type UpdaterSettingsSource } from './updater-settings'
 import type {
   PreQuitCleanupFailureMode,
   UpdateInstallMode,
   UpdateInstallTrigger
 } from './updater-state'
-import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
 
 export type UpdaterSetupOptions = UpdateNudgeStore &
   UpdaterSettingsSource & {
@@ -57,9 +58,11 @@ export type UpdaterSetupOptions = UpdateNudgeStore &
 export class UpdaterSetup {
   private isInitialized = false
   private readonly updater = createUpdaterCollaborators()
+  readonly fork = new UpdaterForkHooks(this.updater)
   private readonly remote = new RemoteServerUpdates({
     ...this.updater,
-    isUpdaterReady: () => this.isInitialized
+    ...this.fork.remoteUpdateActions(),
+    isUpdaterReady: () => this.isInitialized && this.fork.canServeRemoteUpdates()
   })
   private readonly linuxPackageRecovery = new LinuxPackageRecoveryActions({
     getStatus: () => this.updater.status.current,
@@ -89,7 +92,7 @@ export class UpdaterSetup {
     if (this.isInitialized) {
       monitors.arm()
     }
-    if (!settings.isAutomaticDownloadAndInstallEnabled()) {
+    if (OFFICIAL_UPDATES_DISABLED || !settings.isAutomaticDownloadAndInstallEnabled()) {
       downloads.revealSuppressedOffer()
       return
     }
@@ -248,17 +251,14 @@ export class UpdaterSetup {
     autoUpdater.autoRunAppAfterInstall = settings.installMode === 'interactive'
     // Keep native updater diagnostics visible through local logging.
     autoUpdater.logger = createUpdaterDiagnosticLogger() as never
-    const installDirectory = resolveWindowsUpdateInstallDirectory(
-      process.platform,
-      process.execPath
-    )
+    const installDirectory = this.fork.rememberWindowsInstallDirectory()
     if (installDirectory) {
       // NsisUpdater reads installDirectory, which the cross-platform AppUpdater type omits.
       Object.assign(autoUpdater, { installDirectory })
     }
 
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
-    if (feed.source === 'release') {
+    if (feed.source === 'release' && !OFFICIAL_UPDATES_DISABLED) {
       feed.pointAt('https://github.com/stablyai/orca/releases/latest/download')
     }
     if (this.isInitialized) {

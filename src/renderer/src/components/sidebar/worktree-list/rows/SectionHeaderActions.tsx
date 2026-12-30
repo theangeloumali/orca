@@ -13,6 +13,8 @@ import {
 } from './project-group-header-actions'
 import { ProjectHeaderActions } from './ProjectHeaderActions'
 import { RepoHeaderRepoButtons } from './repo-header-project-actions'
+import type { ShownGroupColor } from './appearance-controls'
+import { getProjectGroupMenuNestingProps } from './section-header-derivations'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 
 /** A header's trailing buttons, after the collapse chevron passed as `children`. */
@@ -22,6 +24,7 @@ export function SectionHeaderActions({
   label,
   projectGroupId,
   projectGroupHostId,
+  shownGroupColor,
   folderBackedProjectGroup,
   folderPathStatus,
   children
@@ -32,6 +35,7 @@ export function SectionHeaderActions({
   /** Set only on a project group's own header. */
   projectGroupId: string | undefined
   projectGroupHostId: ExecutionHostId | undefined
+  shownGroupColor: ShownGroupColor | null
   folderBackedProjectGroup: ProjectGroup | null
   folderPathStatus: FolderWorkspacePathStatus | null
   children: React.ReactNode
@@ -40,15 +44,17 @@ export function SectionHeaderActions({
     <ProjectHeaderActions>
       {children}
 
-      {projectGroupId ? (
+      {projectGroupId && shownGroupColor ? (
         <ProjectGroupHeaderMenu
           groupId={projectGroupId}
+          shownColor={shownGroupColor}
           hostId={projectGroupHostId}
           label={label}
           projectGroup={folderBackedProjectGroup}
           onRefreshProjectGroup={ctx.onRefreshProjectGroup}
           onRename={ctx.onRenameProjectGroup}
           onDelete={ctx.onDeleteProjectGroup}
+          {...getProjectGroupMenuNestingProps(ctx)}
         />
       ) : null}
 

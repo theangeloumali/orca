@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isFileMissing } from '#shared/errors/errno-code'
-import { orcaUserDir } from '../credentials/orca-user-directory'
+import { orcaStateDir } from '../credentials/orca-home-state-dir'
 
 const LINEAR_CREDENTIAL_FILES = ['linear-workspaces.json', 'linear-tokens', 'linear-token.enc']
 
@@ -10,7 +10,7 @@ export async function refreshLinearLoginsIfPresent(isActive: () => boolean): Pro
   if (!isActive()) {
     return
   }
-  const orcaDir = orcaUserDir()
+  const orcaDir = orcaStateDir()
   const probes = await Promise.all(
     LINEAR_CREDENTIAL_FILES.map((name) =>
       access(join(orcaDir, name)).then(

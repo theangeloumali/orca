@@ -40,8 +40,9 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
     visibleWorktrees: Worktree[],
     {
       projectGroupId = null,
-      swept = false
-    }: { projectGroupId?: string | null; swept?: boolean } = {}
+      swept = false,
+      hideEmptyProjects = false
+    }: { projectGroupId?: string | null; swept?: boolean; hideEmptyProjects?: boolean } = {}
   ): Set<string> =>
     getEmptyProjectPlaceholderRepoIds({
       groupBy: 'repo',
@@ -50,7 +51,8 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
       visibleWorktrees,
       filterRepoIds: [],
       sweepsSleepingMainWorktrees: swept,
-      hiddenProjects: NO_HIDDEN_PROJECTS
+      hiddenProjects: NO_HIDDEN_PROJECTS,
+      hideEmptyProjects
     })
 
   it('keeps a project listed once whether its bare store is unused, open or beside a checkout', () => {
@@ -70,5 +72,10 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
 
   it('adds no placeholder for a filtered-out project with a main checkout', () => {
     expect(placeholders([worktree], [])).toEqual(new Set())
+  })
+
+  it('lists no placeholder while Active only hides empty projects', () => {
+    expect(placeholders([], [])).toEqual(new Set(['repo']))
+    expect(placeholders([], [], { hideEmptyProjects: true })).toEqual(new Set())
   })
 })

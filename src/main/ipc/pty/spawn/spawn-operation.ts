@@ -35,6 +35,7 @@ import {
 import { savedResumeRecord } from '../../../pty/host-env/saved-resume-record'
 import { PtyStartMetMoveError } from '../../../pty/host-env/spawn-cwd'
 import { trackPtyStart } from './pty-starts-in-progress'
+import { continueAfterRebootResume } from './spawn-reboot-continue'
 
 export function normalizePtySpawnSessionId(sessionId: string | undefined): string | undefined {
   return typeof sessionId === 'string' ? sessionId.trim() || undefined : undefined
@@ -188,6 +189,9 @@ async function runTrackedPtySpawn<State extends PtySpawnOperationState>(
       }
       if (!ctx.result.isReattach) {
         runtime?.parts.launches.rememberSavedTerminalLaunchResult(outcome.result.id, outcome.result)
+      }
+      if (outcome.kind === 'committed') {
+        continueAfterRebootResume(ctx, facts.savedResumePaneKey ?? null)
       }
     }
     // Read again: a refused launch drops its options with its command.

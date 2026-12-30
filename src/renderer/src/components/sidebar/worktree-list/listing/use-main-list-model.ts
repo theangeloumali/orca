@@ -25,23 +25,18 @@ import {
   subscribeHiddenVmCheckouts,
   withoutHiddenVmCheckouts
 } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import {
-  getLocalExecutionHostLabel,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
-import { getHostDisplayLabelOverrides } from '../../../../../../shared/execution-host/host-setting-overrides'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { EMPTY_SIDEBAR_FEED_DOMAINS } from '../../../../../../shared/sidebar-feed-client/sidebar-feed-snapshot'
 import {
   planSidebarFeedRows,
-  renderSidebarFeedRows,
-  type SidebarFeedView
+  renderSidebarFeedRows
 } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-rows'
 import {
   rankSidebarFeedDoneLane,
   rankSidebarFeedWorktrees
 } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import { mergeDraggedHostSectionOrder } from '../../../../../../shared/sidebar-list/hosts/host-section-order'
-import { sidebarWorkspaceRowFilters } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
+import { useSidebarFeedView } from './use-sidebar-feed-view'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { withWindowCreations } from './window-worktree-creations'
 import { selectPendingWorktreeCreationKeys as creationKeys } from './pending-worktree-creation-keys'
@@ -59,12 +54,9 @@ import {
   windowRecordOf
 } from './window-record-overlay'
 
-// The window renders its own collapse, so planning never re-runs on a toggle.
-const PLANNED_UNCOLLAPSED: ReadonlySet<string> = new Set()
-
 /** Use the phone’s builder over main’s domains, adding desktop state and pending writes; cards read window records. */
 export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarListModel {
-  const { filterState, sortBy, groupBy, repos, defaultHostId, settings } = args
+  const { filterState, sortBy, groupBy, repos, defaultHostId } = args
   useSidebarListSession()
   const feed = useDesktopSidebarFeed()
   const pending = useSyncExternalStore(subscribeSidebarPendingLayer, readSidebarPendingLayer)
@@ -106,34 +98,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     () => ({ repos, projectGroups: args.projectGroups, projectGrouping: args.projectGrouping }),
     [repos, args.projectGroups, args.projectGrouping]
   )
-  const view: SidebarFeedView = useMemo(
-    () => ({
-      groupBy,
-      sortBy,
-      projectOrderBy: args.projectOrderBy,
-      collapsedGroups: PLANNED_UNCOLLAPSED,
-      filters: sidebarWorkspaceRowFilters(filterState),
-      workspaceHostScope: filterState.workspaceHostScope,
-      visibleWorkspaceHostIds: filterState.visibleWorkspaceHostIds,
-      workspaceStatuses: args.workspaceStatuses,
-      pinnedDisplayPolicy: args.pinnedDisplayPolicy,
-      defaultHostId,
-      hostLabelOverrides: getHostDisplayLabelOverrides(settings),
-      localHostLabel: getLocalExecutionHostLabel(),
-      workspaceHostOrder
-    }),
-    [
-      groupBy,
-      sortBy,
-      args.projectOrderBy,
-      filterState,
-      args.workspaceStatuses,
-      args.pinnedDisplayPolicy,
-      defaultHostId,
-      settings,
-      workspaceHostOrder
-    ]
-  )
+  const view = useSidebarFeedView(args, workspaceHostOrder)
   const liveIndex = useWindowSidebarFeedIndex(domains, repos)
   const ranked = useMemo(() => rankSidebarFeedWorktrees(liveIndex, sortBy), [liveIndex, sortBy])
   const rankedIds = useOrderHeldWhileEngaged(useReusedArrayIdentity(ranked), sortBy)

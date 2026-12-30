@@ -105,7 +105,7 @@ export function reviewCopy(provider: HostedReviewProvider): {
       reviewLabel: 'pull request',
       providerName: 'Gitea',
       authInstruction:
-        'Enter your Gitea server URL in Settings > Integrations and set ORCA_GITEA_TOKEN'
+        'Connect Gitea in Settings > Integrations (or set ORCA_GITEA_TOKEN with a Gitea server URL)'
     }
   }
   if (provider === 'bitbucket') {
@@ -136,7 +136,11 @@ export async function isProviderAuthenticated(
     ).isAzureDevOpsReviewCreationAuthenticated()
   }
   if (provider === 'gitea') {
-    return (await import('../gitea/pull-request-creation')).isGiteaReviewCreationAuthenticated()
+    return (await import('../gitea/pull-request-creation')).isGiteaReviewCreationAuthenticated(
+      repoPath,
+      executionHostId,
+      options
+    )
   }
   if (provider === 'bitbucket') {
     // Bitbucket authentication must not fall through to GitHub login requirements.
@@ -144,7 +148,7 @@ export async function isProviderAuthenticated(
       await import('../bitbucket/pull-request-creation')
     ).isBitbucketReviewCreationAuthenticated()
   }
-  // Only CLI-backed providers need host-routed Git reads; their CLIs run here. Token-backed providers do not touch the repo.
+  // CLI-backed providers run their CLIs here against host-routed Git reads.
   const connectionId = hostedReviewSshConnectionId(executionHostId)
   if (provider === 'gitlab') {
     return isGitLabAuthenticated(repoPath, connectionId, options)

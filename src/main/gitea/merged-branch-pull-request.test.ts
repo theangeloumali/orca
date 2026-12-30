@@ -53,6 +53,7 @@ function serve(
     repo: 'repo',
     apiBaseUrl: 'https://gitea.example/api/v1',
     webBaseUrl: 'https://gitea.example/team/repo',
+    sshHostname: null,
     explicitHttpRemote: true
   })
   const commitsRequests: string[] = []

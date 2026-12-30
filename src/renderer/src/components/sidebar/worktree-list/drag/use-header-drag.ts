@@ -6,7 +6,6 @@ import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -33,6 +32,8 @@ import {
   getRootProjectHeaderCountByOccurrenceKey,
   getSidebarRootProjectHeaderKeys
 } from './root-project-header-drop'
+import { useProjectGroupHeaderNesting } from './use-project-group-nest-drop'
+import { getProjectGroupOwnerHostIdByGroupId } from './project-group-header-nest-drop'
 
 const readLiveRepos = (): readonly Repo[] => useAppStore.getState().repos
 
@@ -115,19 +116,11 @@ export function useWorktreeSidebarHeaderDrag(args: {
     () => getRootProjectHeaderCountByOccurrenceKey(rootProjectHeaderKeys),
     [rootProjectHeaderKeys]
   )
-  // Why: an id shared by two hosts has no single owner, so leave it unrouted rather than guess.
-  const projectGroupOwnerHostIdByGroupId = useMemo(() => {
-    if (!hasProjectGroups) {
-      return EMPTY_OWNER_HOST_MAP
-    }
-    const byGroupId = new Map<string, ExecutionHostId | null>()
-    for (const group of projectGroups) {
-      const hostId = getRepoExecutionHostId(group)
-      const existing = byGroupId.get(group.id)
-      byGroupId.set(group.id, existing === undefined || existing === hostId ? hostId : null)
-    }
-    return byGroupId
-  }, [hasProjectGroups, projectGroups])
+  const projectGroupOwnerHostIdByGroupId = useMemo(
+    () =>
+      hasProjectGroups ? getProjectGroupOwnerHostIdByGroupId(projectGroups) : EMPTY_OWNER_HOST_MAP,
+    [hasProjectGroups, projectGroups]
+  )
 
   const commitRepoReorder = useCallback(
     (orderedIds: string[]) => {
@@ -138,12 +131,13 @@ export function useWorktreeSidebarHeaderDrag(args: {
   )
   const { orderedHostIds, nonHostRows } = useMemo(() => {
     const hosts: ExecutionHostId[] = []
+    // Hint rows are left out: the header buckets take sidebar rows only.
     const nonHosts: Row[] = []
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i]
       if (row.type === 'host-header') {
         hosts.push(row.hostId)
-      } else {
+      } else if (row.type !== 'client-grouping-hint') {
         nonHosts.push(row)
       }
     }
@@ -240,7 +234,14 @@ export function useWorktreeSidebarHeaderDrag(args: {
     onCommitProjectGroupOrder: commitProjectGroupOrder,
     rootProjectHeaderKeys,
     onCommitRootProjectOrder: commitRootProjectOrder,
+    projectGroupOwnerHostIdByGroupId,
     getScrollContainer: () => scrollRef.current
+  })
+  const nesting = useProjectGroupHeaderNesting({
+    projectGroupById: groupById,
+    projectGroupOwnerHostIdByGroupId,
+    enabled: canReorderProjectGroupHeaders,
+    onScrollIntent
   })
   const projectGroupDrag = useProjectGroupHeaderDrag({
     canReorder: canReorderProjectGroupHeaders,
@@ -250,7 +251,8 @@ export function useWorktreeSidebarHeaderDrag(args: {
     ...projectGroupWindowDrop,
     rootProjectHeaderKeys,
     onCommitRootProjectOrder: commitRootProjectOrder,
-    getScrollContainer: () => scrollRef.current
+    getScrollContainer: () => scrollRef.current,
+    nestDrop: nesting.nestDrop
   })
   const repoHeaderSectionEndByRepoId = useMemo(
     () =>
@@ -281,7 +283,9 @@ export function useWorktreeSidebarHeaderDrag(args: {
     rootProjectHeaderCountByOccurrenceKey,
     rootProjectHeaderSectionEndByKey,
     canReorderRepoHeaders,
+    projectGroupOwnerHostIdByGroupId,
     canReorderProjectGroupHeaders,
+    canNestProjectGroupHeaders: nesting.canNest,
     rootProjectHeaderKeys,
     orderedHostIds,
     hostDrag,

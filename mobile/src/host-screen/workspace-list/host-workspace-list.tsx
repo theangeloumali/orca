@@ -29,6 +29,7 @@ import { hostScreenStylesSheet as stylesSheet } from '../host-screen-styles'
 import { useRepoLookById } from '../catalog/host-repo-looks'
 import { HostListHeader } from './host-list-header'
 import { useSlowPendingKeys } from './use-slow-pending-keys'
+import { useHostListForkParts } from './use-host-list-fork-parts'
 import { FoldFooter, FoldRow } from '../../components/list/section-fold'
 import { useHostListFolds } from './host-list-fold'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
@@ -65,6 +66,7 @@ export function HostWorkspaceList({
   const {
     actions,
     catalog,
+    client,
     connState,
     contentMaxWidth,
     displayWorktrees,
@@ -170,9 +172,27 @@ export function HostWorkspaceList({
   )
   const statusLive = connState === 'connected'
 
+  const { onRefresh: refreshCatalog } = catalog
+  const onCatalogChanged = useCallback(() => void refreshCatalog(), [refreshCatalog])
+  const fork = useHostListForkParts({
+    sections,
+    displayWorktrees,
+    collapsedGroups,
+    pendingCollapseKeys,
+    settings,
+    state,
+    client,
+    connState,
+    onCatalogChanged
+  })
+  const { renderMachineHeader, toggleSubtree } = fork
   const renderSectionHeader = useCallback(
     ({ section }: { section: Section }) => {
       const collapseKey = section.collapseKey ?? section.key
+      const machineHeader = renderMachineHeader(section)
+      if (machineHeader) {
+        return machineHeader
+      }
       return (
         bots.header(section, collapsedGroups, pendingCollapseKeys, toggleCollapsed) ?? (
           <SimpleSectionBlock
@@ -181,11 +201,23 @@ export function HostWorkspaceList({
             collapsed={isSearching ? false : collapsedGroups.has(collapseKey)}
             pending={pendingCollapseKeys.has(collapseKey)}
             onToggle={isSearching ? undefined : () => toggleCollapsed(collapseKey)}
+            groupFold={section.groupFold}
+            projectActivity={section.projectActivity}
+            onToggleSubtree={toggleSubtree}
           />
         )
       )
     },
-    [collapsedGroups, isSearching, pendingCollapseKeys, toggleCollapsed, bots, folds.sections]
+    [
+      collapsedGroups,
+      isSearching,
+      pendingCollapseKeys,
+      toggleCollapsed,
+      bots,
+      folds.sections,
+      renderMachineHeader,
+      toggleSubtree
+    ]
   )
 
   const renderSectionFooter = useCallback(
@@ -218,6 +250,7 @@ export function HostWorkspaceList({
                   view={view}
                   status={hasWorktreeAgentState(item) ? getWorktreeDotStatus(item) : null}
                   computer={null}
+                  machineColor={section.machineColor ?? null}
                   hideProject={groupBy === 'repo' && !view.showProjectName}
                   onBase
                   showChat
@@ -267,6 +300,7 @@ export function HostWorkspaceList({
                 }
                 unsavedName={unsavedRename(renameDrafts, hostId, item)}
                 pairedHostId={hostId ?? null}
+                machineColor={section.machineColor ?? null}
                 // worktree.set resolves git worktrees only, so a folder workspace offers no swipe.
                 {...(swipeable(item, view)
                   ? {
@@ -352,6 +386,7 @@ export function HostWorkspaceList({
   return (
     <>
       {hasRows ? null : listHeader}
+      {hasRows ? null : fork.quickFilters}
 
       {controller.feed?.kind === 'reopen' ? (
         <HostWorkspaceListReopen aboveRows={sections.length > 0} />
@@ -362,7 +397,12 @@ export function HostWorkspaceList({
       {hasRows && (
         <SectionList
           ref={activeWorktreeScroll.sectionListRef}
-          ListHeaderComponent={listHeader}
+          ListHeaderComponent={
+            <>
+              {listHeader}
+              {fork.quickFilters}
+            </>
+          }
           ListFooterComponent={listState ?? undefined}
           sections={lineage.sections}
           extraData={colorScheme}

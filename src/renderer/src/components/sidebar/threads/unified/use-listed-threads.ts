@@ -480,6 +480,7 @@ export function useListedThreads(
       visibleWorktrees,
       filterRepoIds,
       sweepsSleepingMainWorktrees: false,
+      hideEmptyProjects: false,
       defaultHostId: LOCAL_EXECUTION_HOST_ID
     })
   )

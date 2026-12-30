@@ -1,3 +1,4 @@
+import type { SleepingAgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-resume'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import type { WorkspaceSessionPartitionId } from '#shared/workspace-session/teammate-homes-session-partition'
 import type { WorkspaceSessionState } from '#shared/workspace-session/workspace-session-state-types'
@@ -36,6 +37,7 @@ export type SavedSessions = {
   sessionHostIdOfTab(worktreeId: string, tabId: string): WorkspaceSessionPartitionId
   /** Automatic restores re-lock a Windows leftover. A renamed checkout no longer owns this path. */
   isRemovingTabWorkspace(worktreeId: string, tabId: string): boolean
+  readLocalSleepingAgentSessions(): Readonly<Record<string, SleepingAgentSessionRecord>>
   getWorkspaceSessionForWorktree(worktreeId: string): WorkspaceSessionState | null
   getOwnWorkspaceSessionForWorktree(worktreeId: string): WorkspaceSessionState | null
   setWorkspaceSessionForWorktree(worktreeId: string, session: WorkspaceSessionState): void

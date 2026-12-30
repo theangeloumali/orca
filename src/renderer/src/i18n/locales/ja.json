@@ -2223,7 +2223,6 @@
     "integrations": {
       "gitea": {
         "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> は設定済みです。Orca がトークンを送信する先をお使いの Gitea ホストに限定するには、下に Gitea サーバーの URL を入力してください（または <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> を設定してください）。",
-        "configureServerUrlMessage": "公開リポジトリは Git のリモートから検出されます。非公開リポジトリの場合は、<tokenEnv>{{tokenEnv}}</tokenEnv> を設定し、下に Gitea サーバーの URL を入力してください（または <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> を設定してください）。",
         "invalidServerUrl": "有効な http:// または https:// の Gitea サーバー URL を入力してください。",
         "serverUrlPlaceholder": "https://git.company.com",
         "serverUrlLabel": "Gitea サーバー URL",
@@ -2707,7 +2706,8 @@
     "moveWorkspaceToNewWindow": "ワークスペースを新規ウィンドウへ移動",
     "moveTabToNewWindow": "タブを新規ウィンドウへ移動",
     "moveBackToMainWindow": "メインウィンドウに移動",
-    "windowTitleFormat": "{{title}} — Orca"
+    "windowTitleFormat": "{{title}} — Orca",
+    "refreshFromOrca": "Orca から更新"
   },
   "tray": {
     "openOrca": "Orca を開く",
@@ -6282,7 +6282,8 @@
             "pressureDetail": "ホストに高い負荷がかかっています。セッションは保存されています。",
             "deadlineDetail": "ホストがほかのターミナルを復元中だったため、このターミナルの復元は保留されました。セッションは保存されています。",
             "resume": "再開",
-            "resumeAutomaticRestores": "自動復元を再開"
+            "resumeAutomaticRestores": "自動復元を再開",
+            "importedDetail": "Orca からコピーしました。再開するとフォークが開くため、Orca 側の会話には書き込まれません。"
           },
           "WslHostUnavailableBanner": {
             "turnOn": "オンにする"
@@ -8453,8 +8454,8 @@
         "SidebarHeader": {
           "92154beb7e": "新規ワークスペース",
           "addProject": "プロジェクトを追加",
-          "expandAllProjects": "すべてのプロジェクトを展開",
-          "collapseAllProjects": "すべてのプロジェクトを折りたたむ"
+          "collapseAll": "すべて折りたたむ",
+          "expandAll": "すべて展開"
         },
         "SidebarNav": {
           "80611a8b10": "検索",
@@ -8569,7 +8570,8 @@
           "folderPathOnly": "フォルダーパス",
           "optionsActiveFilters_one": "ワークスペースのオプション（{{count}} 件のフィルターが有効）",
           "optionsFilterCount_one": "ワークスペースのオプション（{{count}} 件のフィルター）",
-          "clearProjectFilter": "プロジェクトフィルターをクリア"
+          "clearProjectFilter": "プロジェクトフィルターをクリア",
+          "groupByClient": "クライアントでグループ化…"
         },
         "SshTargetRow": {
           "4677394048": "接続中…",
@@ -8799,7 +8801,29 @@
           "hideChildWorkspaces_one": "{{count}} 件の子ワークスペースを非表示",
           "childCount_one": "子 {{count}} 件",
           "groupProjectsRemained_one": "グループの削除後も、含まれていた {{count}} 件中 {{remaining}} 件のプロジェクトが残りました。",
-          "projectGroupRefreshSuccess_one": "{{group}} に {{count}} 件のプロジェクトを追加しました"
+          "projectGroupRefreshSuccess_one": "{{group}} に {{count}} 件のプロジェクトを追加しました",
+          "newSubgroupTitle": "新しいサブグループ",
+          "newSubgroupDescription": "{{parent}} の中にグループを作成します。",
+          "moveGroupTo": "グループの移動先",
+          "moveGroupTopLevel": "最上位",
+          "newSubgroup": "新しいサブグループ…",
+          "subgroupCreateFailed": "サブグループを作成できませんでした",
+          "groupMoveFailed": "グループを移動できませんでした",
+          "groupMoveFailedDesc": "グループは同じコンピューター上のグループにのみ移動でき、自分自身の中には移動できません。",
+          "groupMoveNeedsUpdate": "グループを入れ子にするには、このマシンの Orca を更新してください",
+          "collapseAllInGroup": "{{value0}} 内をすべて折りたたむ",
+          "expandAllInGroup": "{{value0}} 内をすべて展開",
+          "clickKeyLabel": "クリック",
+          "groupSummaryProjects_other": "{{count}} 件のプロジェクト",
+          "groupSummaryNeedsYou_other": "{{count}} 件が対応待ち",
+          "groupSummaryLabel": "{{projects}}, {{needsYou}}",
+          "createFromReposDescription": "グループを作成し、{{count}} 件のプロジェクトを移動します。",
+          "createFromReposDescription_other": "グループを作成し、{{count}} 件のプロジェクトを移動します。",
+          "groupColorSwatch": "このグループに{{color}}を使用",
+          "groupColorDialogTitle": "カスタムのグループの色",
+          "groupColorHostFailed": "{{host}} の色を更新できませんでした。そこでは以前の色が表示されます",
+          "groupColorDialogDescription": "グループの色はグループと同期されます。背景の強さはこのコンピューターにのみ保存されます。",
+          "groupColorPickerLabel": "グループの色"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "キャンセル",
@@ -9197,7 +9221,23 @@
           "2d3e4f5a6b": "接続を確認",
           "3c4d5e6f7a": "ホストを管理…",
           "6e7f8a9b0c": "ホストを削除…",
-          "repair": "再ペアリング…"
+          "repair": "再ペアリング…",
+          "tintOff": "オフ",
+          "tintSubtle": "控えめ",
+          "tintStrong": "強め",
+          "color": "色",
+          "colorAuto": "自動",
+          "colorSwatch": "このデバイスに {{color}} を使用",
+          "colorRed": "赤",
+          "colorOrange": "オレンジ",
+          "colorYellow": "黄",
+          "colorGreen": "緑",
+          "colorTeal": "ティール",
+          "colorPurple": "紫",
+          "colorPink": "ピンク",
+          "colorNone": "なし",
+          "colorCustom": "カスタム…",
+          "background": "背景"
         },
         "WorkspaceKanbanDrawer": {
           "statusDropRefused": "このステータスは別のホストに属しています。",
@@ -9507,7 +9547,8 @@
         },
         "repoHeaderProjectActions": {
           "hideNonOrcaWorktrees": "Orca 以外のワークツリーを非表示",
-          "showHiddenWorktrees": "非表示のワークツリーを表示"
+          "showHiddenWorktrees": "非表示のワークツリーを表示",
+          "archive": "アーカイブ"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "Issue の詳細を表示できません",
@@ -9610,6 +9651,97 @@
           "environment": "命名用の Agent を起動できませんでした",
           "emptyName": "Agent が使用できる名前を返しませんでした",
           "unknown": "命名用の Agent でエラーが発生しました"
+        },
+        "SidebarMachineLayoutToggle": {
+          "machines": "マシン",
+          "projects": "プロジェクト",
+          "label": "サイドバーのレイアウト"
+        },
+        "moveToGroup": {
+          "otherDevice": "別のデバイス"
+        },
+        "activeOnly": {
+          "label": "アクティブのみ",
+          "tooltipOn": "すべてのワークスペースを表示",
+          "tooltipOff": "実行中のターミナルがあるワークスペースのみ表示",
+          "filterAria": "実行中のターミナルがあるワークスペースのみ表示",
+          "status": "{{total}} 件中 {{shown}} 件のプロジェクトを表示",
+          "statusWorkspaces": "{{total}} 件中 {{shown}} 件のワークスペースを表示",
+          "showAll": "すべて表示",
+          "hiddenNeedsYou_other": "非表示のうち {{count}} 件が対応待ち"
+        },
+        "projectSelection": {
+          "count": "{{count}} 件を選択中",
+          "groupSelected": "選択項目をグループ化…",
+          "clear": "クリア",
+          "newGroup": "新しいグループ…",
+          "groupCount": "選択した {{count}} 件をグループ化…",
+          "selected": "選択済み",
+          "stayPut_other": "別のマシンの {{count}} 件はそのまま"
+        },
+        "quickFilters": {
+          "client": "クライアント",
+          "anyClient": "すべてのクライアント",
+          "findLabel": "ワークスペースを検索",
+          "findPlaceholder": "名前、ブランチ、プロジェクト…",
+          "clearFind": "検索をクリア",
+          "find": "サイドバーで検索",
+          "all": "すべて",
+          "live": "稼働中",
+          "needsYou": "対応待ち",
+          "thisMachine": "このマシン",
+          "label": "クイックフィルター",
+          "emptyClient": "プロジェクトはまだありません"
+        },
+        "hiddenProjects": {
+          "archiveOnMachineTitle": "アーカイブ · {{machine}} · {{count}}",
+          "archiveTitle": "アーカイブ · {{count}}",
+          "archiveNote": "何も削除されません。",
+          "idleAgeLabel": "{{count}} 日間アイドル",
+          "idleAge": "{{count}}日",
+          "restoreAriaLabel": "{{name}} を復元",
+          "restore": "復元",
+          "projectCount": "{{count}} 件のプロジェクト",
+          "idleOne": "1 件のプロジェクトが 30 日以上アイドル",
+          "idleMany": "{{count}} 件のプロジェクトが 30 日以上アイドル",
+          "archiveIdle": "アーカイブする",
+          "dismissIdle": "アイドルプロジェクトの提案を閉じる",
+          "restoreFailed": "{{name}} を復元できませんでした。",
+          "archiveFailed": "{{name}} をアーカイブできませんでした。ホストの Orca の更新が必要かもしれません。",
+          "archived": "{{name}} をアーカイブしました",
+          "archivedDescription": "何も削除されず、ターミナルと Agent は動き続けます。リスト下のアーカイブから復元できます。"
+        },
+        "ClientGroupingSheet": {
+          "title": "クライアントでグループ化",
+          "description": "フォルダーのパスと GitHub のオーナーから、マシンごとに提案します。適用するまで何も移動しません。",
+          "empty": "提案はありません: すべてのプロジェクトはグループ化済みです。",
+          "cancel": "キャンセル",
+          "groupFailed": "{{name}} にすべてのプロジェクトを振り分けられませんでした",
+          "applyFailed": "クライアントグループを適用できませんでした",
+          "existingGroup": "既存のグループ",
+          "newGroup": "新しいグループ",
+          "summary_other": "{{count}} 件のプロジェクトを振り分けます",
+          "apply_other": "{{count}} 個のグループを適用",
+          "filed_other": "{{count}} 件のプロジェクトをクライアント別に振り分けました",
+          "skipped_other": "グループ化、非表示、または削除された {{count}} 件のプロジェクトをスキップしました"
+        },
+        "ClientGroupingHint": {
+          "dismiss": "クライアントでのグループ化の提案を閉じる",
+          "offer_other": "未分類の {{count}} 件をクライアントでグループ化…"
+        },
+        "AgentActivityBadges": {
+          "workspacesWithTerminals_other": "ターミナルが開いている: {{count}}",
+          "agentsNeedYou": "対応待ちの Agent: {{count}}",
+          "agentsWorking": "作業中の Agent: {{count}}"
+        },
+        "HostColorDialog": {
+          "title": "カスタムのデバイスカラー",
+          "description": "色はこのコンピューターにのみ保存されます。",
+          "pickerLabel": "デバイスカラー",
+          "done": "完了"
+        },
+        "SidebarColors": {
+          "editAll": "サイドバーの色をすべて編集…"
         }
       },
       "shared": {
@@ -12113,7 +12245,14 @@
             "mistralVibeUsage": "Mistral Vibe の使用状況",
             "mistralVibeUsageDescription": "Mistral Vibe の月間予算をステータスバーに表示します。",
             "mistral": "mistral",
-            "vibe": "vibe"
+            "vibe": "vibe",
+            "sidebarColors": {
+              "title": "サイドバーの色",
+              "description": "サイドバーのデバイスとプロジェクトグループに色を付けます。グループの色は同期され、背景の強さはこのコンピューターにのみ保存されます。",
+              "color": "色",
+              "group": "グループ",
+              "device": "デバイス"
+            }
           }
         },
         "auto": {
@@ -13652,7 +13791,8 @@
         },
         "agent-status-hooks-copy": {
           "7707c15abb": "Agent 状態フック",
-          "a68a642835": "Agent の作業中、待機中、完了を表示します。オフにすると Orca のフックを削除します。"
+          "a68a642835": "Agent の作業中、待機中、完了を表示します。オフにすると Orca のフックを削除します。",
+          "orcaDevUnavailable": "Orca Dev では利用できません。Agent フックの管理には Orca を使用してください。"
         },
         "agent-workspace-trust-copy": {
           "title": "Agent 用にフォルダーを自動で信頼",
@@ -13744,7 +13884,6 @@
                   "1a9475dace": "詳しく見る",
                   "19fb419c12": "Gitea の認証情報は設定されていますが、認証できませんでした。トークン、API ベース URL、リポジトリの権限を確認し、環境変数を変更した場合は Orca を再起動してください。",
                   "0613928cb3": "このランタイムでは、Gitea の状態をまだ取得できません。",
-                  "05863d2599": "Gitea REST API 経由の PR とコミットステータス。",
                   "52f75876be": "検出されたリポジトリの PR とコミットステータス",
                   "0b5242f8a2": "{{value0}} · PR とコミットステータス",
                   "40f678df73": "Azure DevOps の認証情報は設定されていますが、認証できませんでした。トークン、API ベース URL、リポジトリの権限を確認し、環境変数を変更した場合は Orca を再起動してください。",
@@ -15816,7 +15955,8 @@
           "helpLabel": "Claude プラグインについて",
           "helpTooltip": "新規 Claude CLI ターミナルにローカルプラグインを読み込み、ショートカットを追加します。Claude 2.1.300 以降と「Agent 状態フック」が必要です。削除したショートカットは復元しません。",
           "policyTitle": "自動的にスキップされます。",
-          "policyBody": "組織の Claude ポリシーでプラグインがブロックされているため、Claude CLI はプラグインなしで通常通り起動します。"
+          "policyBody": "組織の Claude ポリシーでプラグインがブロックされているため、Claude CLI はプラグインなしで通常通り起動します。",
+          "orcaDevUnavailable": "Orca Dev では利用できません。Claude サブ Agent のナビゲーションの管理には Orca を使用してください。"
         },
         "PluginUpdateReview": {
           "title": "{{value0}} のアップデートを確認",
@@ -16093,6 +16233,49 @@
           "repoCustomArgs": "リポジトリのカスタム引数",
           "repoCustomPrompt": "リポジトリのカスタムプロンプト",
           "usingGlobalSettings": "グローバル設定を使用中"
+        },
+        "gitea": {
+          "credentials": {
+            "dialog": {
+              "connectFailed": "接続に失敗しました",
+              "title": "Gitea / Forgejo を接続",
+              "environmentManaged": "ORCA_GITEA_* 環境変数で設定されています。ここでトークンを保存するには、これらを解除してください。",
+              "serverUrl": "サーバー URL",
+              "serverUrlPlaceholder": "https://git.example.com",
+              "token": "アクセストークン",
+              "tokenPlaceholder": "Gitea または Forgejo のアクセストークン",
+              "tokenNeeds": "リポジトリの読み取り権限と、プルリクエストを作成するための書き込み権限が必要です。",
+              "close": "閉じる",
+              "cancel": "キャンセル",
+              "verifying": "確認中…",
+              "connect": "接続"
+            }
+          },
+          "integration": {
+            "card": {
+              "disconnectFailed": "保存された Gitea / Forgejo のトークンを削除できませんでした。",
+              "description": "Gitea および Forgejo サーバーのプルリクエストとコミットステータス。",
+              "edit": "トークンを編集",
+              "connect": "接続",
+              "credentialName": "Gitea / Forgejo のトークン",
+              "accountUnknown": "Gitea / Forgejo サーバー",
+              "disconnect": "Gitea / Forgejo の接続を解除",
+              "statusLoadFailed": "保存された Gitea / Forgejo のトークンを確認できませんでした。",
+              "storedAuthFailed": "保存されたトークンで認証できませんでした。トークンを編集するか、まだリポジトリを読み取れるか確認してください。",
+              "envManaged": "環境変数で設定されています。ORCA_GITEA_TOKEN は ORCA_GITEA_API_BASE_URL のサーバーにのみ送信されます。Orca でこのトークンを管理するには、ORCA_GITEA_* 変数の設定を解除してください。",
+              "storedCredential": "このマシンの Orca に保存されています。ORCA_GITEA_* 環境変数が設定されている場合はそちらが優先されます。",
+              "notConfigured": "公開リポジトリはトークンなしで利用できます。非公開リポジトリやプルリクエストの作成には、アクセストークンでサーバーを接続してください。",
+              "notCheckedSinceRestart": "保存済み · 再起動後は未確認",
+              "tokenRefusedPlainHttp": "Orca は Gitea トークンを http でリモートサーバーに送信しません。https を使用してください。",
+              "desktopOnly": "デスクトップアプリから Gitea / Forgejo に接続してください"
+            }
+          }
+        },
+        "SidebarColors": {
+          "groupsHeading": "プロジェクトグループ",
+          "swatch": "{{name}}に{{color}}を使用",
+          "custom": "{{name}}のカスタムの色",
+          "background": "{{name}}の背景"
         }
       },
       "right": {
@@ -17707,7 +17890,6 @@
         "RepoCombobox": {
           "b3e15f4525": "プロジェクトを追加",
           "b4a235e886": "プロジェクトの追加",
-          "3639fd9da2": "SSH",
           "e7ed739236": "検索に一致するプロジェクト/フォルダーはありません。",
           "a0c48f5f29": "プロジェクト/フォルダーを検索…",
           "116812151a": "プロジェクトを追加中…"
@@ -27557,27 +27739,16 @@
       "hostOnlyWhy": "Orca は Windows から WSL フォルダーを開かなくなりました。ホストでは、Git、ファイル、ターミナルが Linux 内で実行されます。"
     },
     "hiddenProjects": {
-      "hidden": "{{name}} を非表示にしました",
-      "hiddenDescription": "ターミナルと Agent は実行を続けます。プロジェクト一覧の末尾から再表示できます。",
       "undo": "元に戻す",
-      "hideFailed": "{{name}} を非表示にできませんでした。ホストの Orca を更新する必要がある可能性があります。",
-      "showFailed": "{{name}} を再表示できませんでした。",
-      "listLabel": "非表示のプロジェクト",
-      "show": "表示",
-      "showAriaLabel": "{{name}} をサイドバーに表示",
       "settingsTitle": "サイドバーから非表示",
       "settingsDescription": "このホスト上のこのプロジェクトを、サイドバー、プロジェクト選択、ワークスペースの切り替えから非表示にします。ターミナル、Agent、オートメーションは実行を続けます。ペアリング済みの Orca サーバーでは、そのサーバーに接続しているすべてのユーザーに対して非表示になります。",
       "settingsToggleLabel": "{{name}} をサイドバーから非表示",
       "keywordHide": "非表示にする",
       "keywordHidden": "非表示",
       "keywordSidebar": "サイドバー",
-      "hideFromSidebar": "サイドバーから非表示",
-      "sectionTitle_one": "{{count}} 件のプロジェクトを非表示中",
-      "sectionTitle_other": "{{count}} 件のプロジェクトを非表示中",
       "allHidden": "すべてのプロジェクトが非表示になっています。下の一覧を展開してプロジェクトを再表示できます。",
       "undoGone": "{{name}} は Orca から削除されました。",
       "settingsGroup": "サイドバー",
-      "showOnHostAriaLabel": "{{host}} の {{name}} をサイドバーに表示",
       "keywordShow": "表示",
       "keywordUnhide": "再表示"
     },
@@ -30302,7 +30473,8 @@
       "pageSearch": "このページを検索",
       "editorNavigateBack": "戻る",
       "editorNavigateForward": "進む",
-      "editorGoToSymbolInWorkspace": "ワークスペース内のシンボルへ移動"
+      "editorGoToSymbolInWorkspace": "ワークスペース内のシンボルへ移動",
+      "sidebarFind": "サイドバーで検索"
     },
     "group": {
       "global": "グローバル",
@@ -31681,6 +31853,14 @@
       "emailAndApiTokenRequired": "メールアドレスと APIトークンの両方を入力してください。",
       "rejected": "Bitbucket が認証情報を拒否しました。メールアドレスとトークンを確認して、もう一度お試しください。",
       "unreachable": "Bitbucket に接続できませんでした。接続状況または API ベース URL を確認して、もう一度お試しください。"
+    },
+    "giteaConnect": {
+      "invalidInput": "Gitea の認証情報が無効です",
+      "invalidBaseUrl": "ユーザー名、クエリ、#フラグメントを含まない https:// のサーバー URL を入力してください。http:// は localhost でのみ使用できます。",
+      "tokenRequired": "アクセストークンを入力してください。",
+      "rejected": "サーバーがこのトークンを拒否しました。リポジトリを読み取れるか確認してから、もう一度お試しください。",
+      "unreachable": "サーバーに接続できませんでした。URL と接続を確認してから、もう一度お試しください。",
+      "notGiteaServer": "この URL は Gitea または Forgejo のサーバーではありません。アドレスを確認してから、もう一度お試しください。"
     }
   },
   "featureWall": {

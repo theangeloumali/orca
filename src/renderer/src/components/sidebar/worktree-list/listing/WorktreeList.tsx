@@ -1,6 +1,5 @@
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { hasMultipleVisibleProjects } from '../../../../../../shared/project/catalog/hidden-projects'
-import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
 import React, { useCallback, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
@@ -12,7 +11,6 @@ import {
   useAllWorktrees,
   useWorktreeMap
 } from '@/store/slices/worktrees/listing/use-worktree-catalog'
-import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { ProjectOrderPreview, useSidebarProjectOrder } from '../drag/sidebar-project-order'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import { openHeaderCreateComposer } from '@/lib/workspace/creation/header-create-workspace-target'
@@ -29,13 +27,19 @@ import { useNoProjectRows } from './use-no-project-rows'
 import { selectWorktreeListReviewCacheInputs } from './review-cache-inputs'
 import type { WorktreeListProps } from './WorktreeListGate'
 import { SidebarWorktreeListDialogs } from '../rows/ProjectGroupDialogs'
+import { usePublishSidebarDrawnHosts } from '../rows/sidebar-drawn-hosts'
+import { useClientGroupingHintRows } from '../client-grouping/use-client-suggestions'
 import { SidebarWorktreeListEmptyState } from './EmptyState'
 import { useWorktreeViewportPending, WorktreeViewport } from '../viewport/WorktreeViewport'
+import { GroupColorDialogHost } from '../rows/GroupColorDialogHost'
 import { selectSidebarCycleOrigin } from '../navigation/sidebar-keyboard-cycle-state'
 import { markSidebarWorktreeActiveImmediately } from '../rows/option-dom'
 import { NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK } from '../drag/drop-commit-context'
 import { useAgentSendTargetWorktreeId } from './use-agent-send-target'
 import { useProjectGroupDialogs } from '../rows/use-project-group-dialogs'
+import { ProjectHeaderSelectionScope } from '../rows/project-header-selection'
+import { useSidebarProjectGrouping } from './use-sidebar-project-grouping'
+import { useProjectGroupNestingActions } from '../rows/use-project-group-nesting-actions'
 import {
   handleOpenRepoSettings,
   handleOpenWorktreeVisibility,
@@ -43,6 +47,7 @@ import {
 } from '../rows/project-header-commands'
 import { useSidebarRevealRequests } from '../navigation/use-reveal-requests'
 import { useSidebarWorktreeFilters } from './use-filters'
+import { useFilterScopedCollapse } from './use-filter-scoped-collapse'
 import { useSidebarWorktreeSelection } from '../navigation/use-selection'
 import { useWindowSidebarListModel } from './use-window-list-model'
 import { useMainSidebarListModel } from './use-main-list-model'
@@ -113,14 +118,11 @@ const WorktreeList = React.memo(function WorktreeList({
   const boardStatuses = useWorkspaceBoardStatuses()
   const sortBy = useAppStoreKey('sortBy')
   const projectOrderBy = useAppStoreKey('projectOrderBy')
-  const {
-    clearPendingRevealWorktreeId,
-    clearPendingRevealSidebarRow,
-    toggleCollapsedGroup: toggleGroup
-  } = appStoreActions
+  const { clearPendingRevealWorktreeId, clearPendingRevealSidebarRow } = appStoreActions
   const pendingRevealWorktree = useAppStoreKey('pendingRevealWorktree')
   const pendingRevealSidebarRow = useAppStoreKey('pendingRevealSidebarRow')
-  const collapsedGroups = useAppStoreKey('collapsedGroups')
+  const { collapsedGroups, toggleGroup, setCollapsedGroups, toggleProjectGroupSubtree } =
+    useFilterScopedCollapse()
   const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
   const settings = useAppStoreKey('settings')
   const cardProps = useAppStoreKey('worktreeCardProperties')
@@ -129,16 +131,7 @@ const WorktreeList = React.memo(function WorktreeList({
   )
   const pinnedDisplayPolicy = getPinnedWorktreeDisplayPolicy(settings)
   const defaultHostId = getSettingsFocusedExecutionHostId(settings)
-  const projectHostSetupProjection = useProjectHostSetupProjection()
-  const groupingSettings = getProjectGroupingSettings(settings)
-  const projectGrouping = useMemo(
-    () => ({
-      projects: projectHostSetupProjection.projects,
-      projectHostSetups: projectHostSetupProjection.setups,
-      groupingSettings
-    }),
-    [projectHostSetupProjection, groupingSettings]
-  )
+  const projectGrouping = useSidebarProjectGrouping(settings)
 
   const agentSendTargetWorktreeId = useAgentSendTargetWorktreeId()
   const projectWindowScope = useCurrentWindowProjectScope()
@@ -171,6 +164,7 @@ const WorktreeList = React.memo(function WorktreeList({
     () => new Map(rowModel.occurrencePlan.sections.map(({ key, group }) => [key, group.repoIds])),
     [rowModel.occurrencePlan]
   )
+  usePublishSidebarDrawnHosts(rowModel.hostOptions, defaultHostId)
   const effectiveCollapsedGroups = rowModel.effectiveCollapsedGroups
   const { markedSectionRows, projectCollapseKeys } = useMarkedSidebarRows(rowModel, {
     visibleWorktrees,
@@ -187,6 +181,7 @@ const WorktreeList = React.memo(function WorktreeList({
     folderWorkspaces: visibleScope.visibleFolderWorkspacesForRows,
     collapsedGroups: effectiveCollapsedGroups,
     hostOptions: rowModel.hostOptions,
+    defaultHostId,
     workspaceHostOrder: rowModel.workspaceHostOrder,
     forceCollapseHosts: rowModel.hostDragActive,
     hidePoppedOut: filterState.hidePoppedOutWorkspaces,
@@ -202,7 +197,10 @@ const WorktreeList = React.memo(function WorktreeList({
     [rowModel.occurrencePlan, visibleScope.visibleProjectGroupsForRows]
   )
   const { allProjectsCollapsed, handleToggleAllProjects, recordSectionToggleScrollAnchorRef } =
-    useToggleAllProjects(projectCollapseKeys, effectiveCollapsedGroups)
+    useToggleAllProjects(projectCollapseKeys, effectiveCollapsedGroups, {
+      collapsedGroups,
+      setCollapsedGroups
+    })
   // Full-page Tasks/Activity views have no selected worktree card; the shortcut starts from the same one.
   const activeCardWorktreeId = useAppStore(selectSidebarCycleOrigin)
   const selection = useSidebarWorktreeSelection({
@@ -212,6 +210,7 @@ const WorktreeList = React.memo(function WorktreeList({
   })
   const statusMutations = useWorktreeStatusMutations({ workspaceStatuses: boardStatuses, sortBy })
   const projectGroupDialogs = useProjectGroupDialogs({ repos, repoMap, projectGroups })
+  const projectGroupNesting = useProjectGroupNestingActions(projectGroupDialogs.setNameDialog)
 
   useSidebarRevealRequests({
     groupBy,
@@ -254,6 +253,7 @@ const WorktreeList = React.memo(function WorktreeList({
     },
     [announceProjectCollapse, toggleGroup]
   )
+  const viewportRows = useClientGroupingHintRows(sectionRows)
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
   const showEmptyState =
     projectWindowScope?.kind === 'pending' || sectionRows.length === 0 || filtersHideAllRows
@@ -270,120 +270,134 @@ const WorktreeList = React.memo(function WorktreeList({
 
   return (
     <ProjectOrderPreview value={preview}>
-      {projectsCollapseTarget && projectCollapseKeys.length > 0
-        ? createPortal(
-            <ProjectsCollapseAllButton
-              allCollapsed={allProjectsCollapsed}
-              onToggle={handleToggleAllProjects}
-            />,
-            projectsCollapseTarget
-          )
-        : null}
-      <SidebarWorktreeListDialogs
-        dialogs={projectGroupDialogs}
-        repos={repos}
-        suppressExternalWorktreeInboxRepoKey={
-          externalWorktreeCards.suppressExternalWorktreeInboxRepoKey
-        }
-        setSuppressExternalWorktreeInboxRepoKey={
-          externalWorktreeCards.setSuppressExternalWorktreeInboxRepoKey
-        }
-        newExternalWorktreeInboxActionState={
-          externalWorktreeCards.newExternalWorktreeInboxActionState
-        }
-        onConfirmSuppressExternalWorktreeInbox={() => {
-          void externalWorktreeCards.handleConfirmSuppressExternalWorktreeInbox()
-        }}
-        onOpenWorktreeVisibility={handleOpenWorktreeVisibility}
-      />
-      <WorktreeViewport
-        viewportContentRef={viewportContentRef}
-        visible={visible}
-        settings={settings}
-        // Wake moves status headers; preserve viewport identity across those changes.
-        key={`group:${groupBy}:host:${filterState.visibleWorkspaceHostIds?.join(',') ?? 'all'}:lineage`}
-        rows={sectionRows}
-        hostOptions={rowModel.hostOptions}
-        occurrencePlan={rowModel.occurrencePlan}
-        visibleProjectRepoIdsBySection={visibleProjectRepoIdsBySection}
-        activeWorktreeId={activeCardWorktreeId}
-        activeWorkspaceExecutionHostId={activeWorkspaceExecutionHostId}
-        currentWorktreeId={currentSidebarWorktreeId}
-        groupBy={groupBy}
-        pinnedDisplayPolicy={pinnedDisplayPolicy}
-        projectOrderBy={projectOrderBy}
-        toggleGroup={handleToggleGroup}
-        onToggleAllProjects={projectCollapseKeys.length > 0 ? handleToggleAllProjects : undefined}
-        recordSectionToggleScrollAnchorRef={recordSectionToggleScrollAnchorRef}
-        collapsedGroups={effectiveCollapsedGroups}
-        handleCreateForRepo={openHeaderCreateComposer}
-        handleOpenRepoSettings={handleOpenRepoSettings}
-        handleOpenWorktreeVisibility={handleOpenWorktreeVisibility}
-        handleShowImportedWorktrees={externalWorktreeCards.handleShowImportedWorktrees}
-        handleKeepImportedWorktreesHidden={externalWorktreeCards.handleKeepImportedWorktreesHidden}
-        importedWorktreeCardActionState={externalWorktreeCards.importedWorktreeCardActionState}
-        handleOpenSuppressExternalWorktreeInbox={
-          externalWorktreeCards.handleOpenSuppressExternalWorktreeInbox
-        }
-        newExternalWorktreeInboxActionState={
-          externalWorktreeCards.newExternalWorktreeInboxActionState
-        }
-        handleRemoveProject={handleRemoveProject}
-        handleCreateGroupFromRepo={projectGroupDialogs.handleCreateGroupFromRepo}
-        handleMoveProjectToGroup={projectGroupDialogs.handleMoveProjectToGroup}
-        handleRemoveProjectFromGroup={projectGroupDialogs.handleRemoveProjectFromGroup}
-        handleRenameProjectGroup={projectGroupDialogs.handleRenameProjectGroup}
-        handleDeleteProjectGroup={projectGroupDialogs.handleDeleteProjectGroup}
-        handleRefreshProjectGroup={projectGroupDialogs.handleRefreshProjectGroup}
-        handleCreateFolderWorkspace={handleCreateFolderWorkspace}
-        pendingRevealWorktree={pendingRevealWorktree}
-        pendingRevealSidebarRow={pendingRevealSidebarRow}
-        clearPendingRevealWorktreeId={clearPendingRevealWorktreeId}
-        clearPendingRevealSidebarRow={clearPendingRevealSidebarRow}
-        agentSendTargetWorktreeId={agentSendTargetWorktreeId}
-        worktrees={visibleWorktrees}
-        folderWorkspaces={folderWorkspaces}
-        selectedWorktreeIds={selection.selectedWorktreeIds}
-        selectedWorktrees={selection.selectedWorktrees}
-        focusedWorktree={selection.focusedWorktree}
-        focusedWorkspaceExecutionHostId={selection.focusedWorkspaceExecutionHostId}
-        onKeyboardSelect={selection.selectWorktree}
-        onSelectionGesture={selection.updateSelectionForGesture}
-        onImmediateWorktreeActivate={markSidebarWorktreeActiveImmediately}
-        onContextMenuSelect={selection.selectForContextMenu}
-        repoMap={repoMap}
-        multipleProjects={hasMultipleVisibleProjects(repos)}
-        defaultHostId={defaultHostId}
-        worktreeMap={worktreeMap}
-        worktreeLineageById={worktreeLineageById}
-        childrenByParentIdentity={childrenByParentIdentity}
-        allRepoIds={rowModel.allRepoIds}
-        onReorderHostSections={rowModel.handleReorderHostSections}
-        onHostDragActiveChange={rowModel.setHostDragActive}
-        prCache={prCache}
-        hostedReviewCache={hostedReviewCache}
-        workspaceStatuses={boardStatuses}
-        projectGrouping={projectGrouping}
-        projectGroups={projectGroups}
-        visibleProjectGroups={visibleScope.visibleProjectGroupsForRows}
-        onMoveWorktreeToStatus={statusMutations.moveWorktreeToStatus}
-        onMoveWorktreesToStatus={statusMutations.moveWorktreesToStatus}
-        onMoveWorktreesToStatusAtIndex={statusMutations.moveWorktreesToStatusAtIndex}
-        onPinWorktree={statusMutations.pinWorktree}
-        onPinWorktrees={statusMutations.pinWorktrees}
-        onDropWorktreesOnWorkspaceBoard={statusMutations.dropWorktreesOnWorkspaceBoard}
-        workspaceBoardOpen={workspaceBoardOpen}
-        onWorktreeCardClick={onWorktreeCardClick}
-        onWorkspaceBoardDragPreviewStart={onWorkspaceBoardDragPreviewStart}
-        onWorkspaceBoardDragPreviewCommit={onWorkspaceBoardDragPreviewCommit}
-        onWorkspaceBoardDragPreviewCancel={onWorkspaceBoardDragPreviewCancel}
-        shouldShowWorkspaceBoardDropIndicator={
-          statusMutations.shouldShowWorkspaceBoardDropIndicator
-        }
-        onReorderWorktrees={statusMutations.reorderWorktrees}
-        scrollOffsetRef={scrollOffsetRef}
-        scrollAnchorRef={scrollAnchorRef}
-      />
+      <GroupColorDialogHost>
+        {projectsCollapseTarget && projectCollapseKeys.length > 0
+          ? createPortal(
+              <ProjectsCollapseAllButton
+                allCollapsed={allProjectsCollapsed}
+                onToggle={handleToggleAllProjects}
+              />,
+              projectsCollapseTarget
+            )
+          : null}
+        <SidebarWorktreeListDialogs
+          dialogs={projectGroupDialogs}
+          repos={repos}
+          suppressExternalWorktreeInboxRepoKey={
+            externalWorktreeCards.suppressExternalWorktreeInboxRepoKey
+          }
+          setSuppressExternalWorktreeInboxRepoKey={
+            externalWorktreeCards.setSuppressExternalWorktreeInboxRepoKey
+          }
+          newExternalWorktreeInboxActionState={
+            externalWorktreeCards.newExternalWorktreeInboxActionState
+          }
+          onConfirmSuppressExternalWorktreeInbox={() => {
+            void externalWorktreeCards.handleConfirmSuppressExternalWorktreeInbox()
+          }}
+          onOpenWorktreeVisibility={handleOpenWorktreeVisibility}
+        />
+        <ProjectHeaderSelectionScope
+          sectionRows={rowModel.sectionRows}
+          groupBy={groupBy}
+          setNameDialog={projectGroupDialogs.setNameDialog}
+        >
+          <WorktreeViewport
+            viewportContentRef={viewportContentRef}
+            visible={visible}
+            settings={settings}
+            // Wake moves status headers; preserve viewport identity across those changes.
+            key={`group:${groupBy}:host:${filterState.visibleWorkspaceHostIds?.join(',') ?? 'all'}:lineage`}
+            rows={viewportRows}
+            hostOptions={rowModel.hostOptions}
+            occurrencePlan={rowModel.occurrencePlan}
+            visibleProjectRepoIdsBySection={visibleProjectRepoIdsBySection}
+            activeWorktreeId={activeCardWorktreeId}
+            activeWorkspaceExecutionHostId={activeWorkspaceExecutionHostId}
+            currentWorktreeId={currentSidebarWorktreeId}
+            groupBy={groupBy}
+            pinnedDisplayPolicy={pinnedDisplayPolicy}
+            projectOrderBy={projectOrderBy}
+            toggleGroup={handleToggleGroup}
+            onToggleAllProjects={
+              projectCollapseKeys.length > 0 ? handleToggleAllProjects : undefined
+            }
+            recordSectionToggleScrollAnchorRef={recordSectionToggleScrollAnchorRef}
+            onToggleProjectGroupSubtree={toggleProjectGroupSubtree}
+            collapsedGroups={effectiveCollapsedGroups}
+            handleCreateForRepo={openHeaderCreateComposer}
+            handleOpenRepoSettings={handleOpenRepoSettings}
+            handleOpenWorktreeVisibility={handleOpenWorktreeVisibility}
+            handleShowImportedWorktrees={externalWorktreeCards.handleShowImportedWorktrees}
+            handleKeepImportedWorktreesHidden={
+              externalWorktreeCards.handleKeepImportedWorktreesHidden
+            }
+            importedWorktreeCardActionState={externalWorktreeCards.importedWorktreeCardActionState}
+            handleOpenSuppressExternalWorktreeInbox={
+              externalWorktreeCards.handleOpenSuppressExternalWorktreeInbox
+            }
+            newExternalWorktreeInboxActionState={
+              externalWorktreeCards.newExternalWorktreeInboxActionState
+            }
+            handleRemoveProject={handleRemoveProject}
+            handleCreateGroupFromRepo={projectGroupDialogs.handleCreateGroupFromRepo}
+            handleMoveProjectToGroup={projectGroupDialogs.handleMoveProjectToGroup}
+            handleRemoveProjectFromGroup={projectGroupDialogs.handleRemoveProjectFromGroup}
+            handleRenameProjectGroup={projectGroupDialogs.handleRenameProjectGroup}
+            handleDeleteProjectGroup={projectGroupDialogs.handleDeleteProjectGroup}
+            {...projectGroupNesting}
+            handleRefreshProjectGroup={projectGroupDialogs.handleRefreshProjectGroup}
+            handleCreateFolderWorkspace={handleCreateFolderWorkspace}
+            pendingRevealWorktree={pendingRevealWorktree}
+            pendingRevealSidebarRow={pendingRevealSidebarRow}
+            clearPendingRevealWorktreeId={clearPendingRevealWorktreeId}
+            clearPendingRevealSidebarRow={clearPendingRevealSidebarRow}
+            agentSendTargetWorktreeId={agentSendTargetWorktreeId}
+            worktrees={visibleWorktrees}
+            folderWorkspaces={folderWorkspaces}
+            selectedWorktreeIds={selection.selectedWorktreeIds}
+            selectedWorktrees={selection.selectedWorktrees}
+            focusedWorktree={selection.focusedWorktree}
+            focusedWorkspaceExecutionHostId={selection.focusedWorkspaceExecutionHostId}
+            onKeyboardSelect={selection.selectWorktree}
+            onSelectionGesture={selection.updateSelectionForGesture}
+            onImmediateWorktreeActivate={markSidebarWorktreeActiveImmediately}
+            onContextMenuSelect={selection.selectForContextMenu}
+            repoMap={repoMap}
+            multipleProjects={hasMultipleVisibleProjects(repos)}
+            defaultHostId={defaultHostId}
+            worktreeMap={worktreeMap}
+            worktreeLineageById={worktreeLineageById}
+            childrenByParentIdentity={childrenByParentIdentity}
+            allRepoIds={rowModel.allRepoIds}
+            onReorderHostSections={rowModel.handleReorderHostSections}
+            onHostDragActiveChange={rowModel.setHostDragActive}
+            prCache={prCache}
+            hostedReviewCache={hostedReviewCache}
+            workspaceStatuses={boardStatuses}
+            projectGrouping={projectGrouping}
+            projectGroups={projectGroups}
+            visibleProjectGroups={visibleScope.visibleProjectGroupsForRows}
+            onMoveWorktreeToStatus={statusMutations.moveWorktreeToStatus}
+            onMoveWorktreesToStatus={statusMutations.moveWorktreesToStatus}
+            onMoveWorktreesToStatusAtIndex={statusMutations.moveWorktreesToStatusAtIndex}
+            onPinWorktree={statusMutations.pinWorktree}
+            onPinWorktrees={statusMutations.pinWorktrees}
+            onDropWorktreesOnWorkspaceBoard={statusMutations.dropWorktreesOnWorkspaceBoard}
+            workspaceBoardOpen={workspaceBoardOpen}
+            onWorktreeCardClick={onWorktreeCardClick}
+            onWorkspaceBoardDragPreviewStart={onWorkspaceBoardDragPreviewStart}
+            onWorkspaceBoardDragPreviewCommit={onWorkspaceBoardDragPreviewCommit}
+            onWorkspaceBoardDragPreviewCancel={onWorkspaceBoardDragPreviewCancel}
+            shouldShowWorkspaceBoardDropIndicator={
+              statusMutations.shouldShowWorkspaceBoardDropIndicator
+            }
+            onReorderWorktrees={statusMutations.reorderWorktrees}
+            scrollOffsetRef={scrollOffsetRef}
+            scrollAnchorRef={scrollAnchorRef}
+          />
+        </ProjectHeaderSelectionScope>
+      </GroupColorDialogHost>
     </ProjectOrderPreview>
   )
 })

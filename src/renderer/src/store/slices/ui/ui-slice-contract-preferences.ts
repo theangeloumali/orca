@@ -96,6 +96,16 @@ export type UISlicePreferences = {
   setHidePoppedOutWorkspaces: (v: boolean) => void
   alwaysShowDefaultBranchWorkspace: boolean
   setAlwaysShowDefaultBranchWorkspace: (v: boolean) => void
+  showOnlyRunningTerminals: boolean
+  setShowOnlyRunningTerminals: (v: boolean) => void
+  showOnlyNeedsYou: boolean
+  setShowOnlyNeedsYou: (v: boolean) => void
+  /** Sidebar find text; transient, never persisted. */
+  sidebarFindQuery: string
+  setSidebarFindQuery: (query: string) => void
+  /** Host list the "This machine" chip replaced, restored when it turns off; transient. */
+  hostIdsBeforeThisMachineChip: VisibleWorkspaceHostIds
+  setHostIdsBeforeThisMachineChip: (ids: VisibleWorkspaceHostIds) => void
   explorerDisplayRootByWorktree: Record<string, string>
   showDotfilesByWorktree: Record<string, boolean>
   setExplorerDisplayRootForWorktree: (worktreeId: string, value: string) => void
@@ -142,6 +152,8 @@ export type UISlicePreferences = {
   setWorktreeCardProperties: (properties: readonly WorktreeCardProperty[]) => void
   showAgentModels: boolean
   setShowAgentModels: (show: boolean) => void
+  showWorkspaceHostSections: boolean
+  setShowWorkspaceHostSections: (show: boolean) => void
   agentActivityDisplayMode: AgentActivityDisplayMode
   setAgentActivityDisplayMode: (mode: AgentActivityDisplayMode) => void
   workspaceStatuses: WorkspaceStatusDefinition[]

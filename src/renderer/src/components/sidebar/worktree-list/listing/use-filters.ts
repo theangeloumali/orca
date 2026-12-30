@@ -35,7 +35,10 @@ import {
   isWorkspaceOwnedBySomeoneElse
 } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import { createSleepingSweepHiddenCheck } from '@/lib/workspace/sidebar-visibility/sleeping-sweep-visibility'
+import { createWorktreeNeedsYouReader } from '@/lib/workspace/sidebar-visibility/desktop-workspace-row-facts'
+import { hasLiveTerminalOnHost } from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
+import { clearSidebarFindHidingWorkspace } from './sidebar-find-reveal'
 import { readBotHiddenWorktreeIdentities } from '@/components/bots/workspaces/use-bot-listed-worktree-identities'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 
@@ -92,7 +95,27 @@ const REVEAL_WORKSPACE: Record<keyof WorkspaceRowFilters, (context: RevealContex
     }
   },
   // Turning the exemption off only narrows; "Hide sleeping" above is what reveals.
-  alwaysShowDefaultBranchWorkspace: () => {}
+  alwaysShowDefaultBranchWorkspace: () => {},
+  // Active only has no per-row switch, so only an idle target turns the whole filter off.
+  showOnlyRunningTerminals: ({ state, worktree, targetHostId }) => {
+    if (
+      !hasLiveTerminalOnHost(
+        state,
+        state.tabsByWorktree,
+        state.ptyIdsByTabId,
+        worktree.id,
+        targetHostId
+      )
+    ) {
+      state.setShowOnlyRunningTerminals(false)
+    }
+  },
+  showOnlyNeedsYou: ({ state, worktree }) => {
+    const needsYou = createWorktreeNeedsYouReader(state.agentStatusByPaneKey.projection, Date.now())
+    if (!needsYou(worktree)) {
+      state.setShowOnlyNeedsYou(false)
+    }
+  }
 }
 
 function getRevealTargetHostId(state: AppState, worktree: Worktree, repo: Repo | undefined) {
@@ -135,6 +158,7 @@ export function useSidebarWorktreeFilters() {
       )) {
         REVEAL_WORKSPACE[key](context)
       }
+      clearSidebarFindHidingWorkspace(worktree)
       if (
         !ignorePoppedOut &&
         state.hidePoppedOutWorkspaces &&

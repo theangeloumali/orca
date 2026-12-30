@@ -7,13 +7,15 @@ import {
   pruneRepoVisitTimestamps
 } from '@/lib/workspace/activation/worktree-visit-recency'
 import { omitSparsePresetsForRepos } from '../slices/worktrees/create/sparse-presets'
-import { repoMatchesHostIdentity, worktreeBelongsToHost } from './repo-host-identity'
+import { repoMatchesHostIdentity } from './repo-host-identity'
+import { getOwnedRepoWorktreeIds } from './repo-worktree-ids'
+import { createRepoWorktreeHostMatcher } from './repo-worktree-ownership'
 import { removeRepoOnOwner } from './repo-owner-removal'
 import { hasRuntimeRpcErrorCode } from '../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 import { ipcOrRuntimeTargetForHostId } from '../../runtime/rpc/targets/runtime-client-target'
 import { evictCachedPairedHostOrcaHookTrust } from '../../runtime/repo-hooks/remote-orca-hook-trust'
 // oxfmt-ignore
-import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID, normalizeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { destroyRecipeVmBeforeProjectRemoval } from './recipe-vm-project-removal'
 import { stopRuntimeProjectTerminalsBeforeRemoval } from './runtime-project-terminal-stop'
 import type { RepoSlice } from './repo-state'
@@ -38,7 +40,6 @@ import { toastProjectRemovalFailure } from './repo-removal-failure-toast'
 import { replayPendingRuntimeRepoRemovalsIfReady } from './pending-runtime-repo-removal-replay'
 import { isRuntimeEnvironmentRegistered } from './runtime-environment-registration'
 import { replaceKeptWorktreeIdsOfHost } from '../slices/worktrees/listing/kept-worktree-ids-by-host'
-import { getKnownRepoWorktreeIds } from './repo-worktree-ids'
 
 /** removeProject body; createRepoSlice keeps the enclosing-removal scope eager and loads this on first use. */
 export function createRemoveProjectBody(
@@ -59,22 +60,21 @@ export function createRemoveProjectBody(
           return
         }
         const ownerHostId = getRepoExecutionHostId(ownerRepo)
+        // Why snapshot: a repos:changed refetch during the awaits below can drop this row first.
+        const ownsWorktree = createRepoWorktreeHostMatcher(get().repos, projectId, ownerHostId)
+        const ownedWorktreeIds = (): string[] =>
+          getOwnedRepoWorktreeIds(get(), projectId, ownsWorktree, ownerHostId)
         // Why only awaited for a VM: concurrent removals of one row must reach the host together.
         const vmDestroy = removedSshProjects
           ? false
-          : destroyRecipeVmBeforeProjectRemoval(
-              get(),
-              ownerRepo,
-              ownerHostId,
-              getKnownRepoWorktreeIds(get(), projectId, ownerHostId)
-            )
+          : destroyRecipeVmBeforeProjectRemoval(get(), ownerRepo, ownerHostId, ownedWorktreeIds())
         const vmServerDestroyed = vmDestroy !== false && (await vmDestroy)
         // Why: derive the target from the owner row's host so an SSH host removal never routes repo.rm to the focused runtime.
         const target = ipcOrRuntimeTargetForHostId(ownerHostId)
         if (!target) {
           throw new Error('The project host is unresolved. Refresh and retry.')
         }
-        const knownWorktreeIds = getKnownRepoWorktreeIds(get(), projectId, ownerHostId)
+        const knownWorktreeIds = ownedWorktreeIds()
         // Why before the host call: its announcement can start a listing refresh that drops these tabs.
         const preCallTwins = collectRemovedHostTwins(get(), knownWorktreeIds, ownerHostId)
         const removedTwinEntityIds = new Set(
@@ -105,7 +105,7 @@ export function createRemoveProjectBody(
             target.environmentId,
             projectId,
             // Why re-read: the registration await can let a listing refresh add worktrees.
-            getKnownRepoWorktreeIds(get(), projectId, ownerHostId)
+            ownedWorktreeIds()
           )
         }
         try {
@@ -164,10 +164,16 @@ export function createRemoveProjectBody(
           await evictCaches()
         }
 
+        // Live, no await until the set: with no other row left, unstamped leftovers have no owner.
+        const isLastRow = !get().repos.some(
+          (repo) => repo.id === projectId && !repoMatchesHostIdentity(repo, projectId, ownerHostId)
+        )
+        const removesWorktree = (worktree: { hostId?: string }): boolean =>
+          ownsWorktree(worktree) || (isLastRow && !normalizeExecutionHostId(worktree.hostId))
         const worktreeIds = [
           ...new Set([
             ...knownWorktreeIds,
-            ...getKnownRepoWorktreeIds(get(), projectId, ownerHostId)
+            ...getOwnedRepoWorktreeIds(get(), projectId, removesWorktree, ownerHostId)
           ])
         ]
         // Why rechecked: a concurrent removal of the other copy leaves no survivor to share with.
@@ -178,7 +184,7 @@ export function createRemoveProjectBody(
             ? [
                 projectId,
                 ...(get().worktreesByRepo[projectId] ?? [])
-                  .filter((worktree) => worktreeBelongsToHost(worktree, ownerHostId))
+                  .filter(removesWorktree)
                   .flatMap((worktree) => (worktree.projectId ? [worktree.projectId] : []))
               ]
             : []
@@ -213,7 +219,7 @@ export function createRemoveProjectBody(
         set((s) => {
           const nextWorktrees = { ...s.worktreesByRepo }
           const remainingWorktrees = (nextWorktrees[projectId] ?? []).filter(
-            (worktree) => !worktreeBelongsToHost(worktree, ownerHostId)
+            (worktree) => !removesWorktree(worktree)
           )
           if (remainingWorktrees.length > 0) {
             nextWorktrees[projectId] = remainingWorktrees
@@ -224,7 +230,7 @@ export function createRemoveProjectBody(
           const detected = nextDetectedWorktrees[projectId]
           if (detected) {
             const remainingDetected = detected.worktrees.filter(
-              (worktree) => !worktreeBelongsToHost(worktree, ownerHostId)
+              (worktree) => !removesWorktree(worktree)
             )
             if (remainingDetected.length > 0) {
               nextDetectedWorktrees[projectId] = {

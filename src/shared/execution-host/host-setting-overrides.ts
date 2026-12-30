@@ -7,12 +7,18 @@ import { parsePredictiveEchoMode } from '../terminal/predictive-echo/settings'
  * A setting the host reads for its own work (like workspaceDir) belongs in HostOwnedSettings instead. */
 export type HostSettingOverrides = {
   displayLabel?: string
+  /** Normalized hex, or 'none' to opt the host out of coloring. */
+  color?: string
+  sectionTint?: HostSectionTint
   terminalRemotePredictiveEcho?: PredictiveEchoMode
 }
+
+export type HostSectionTint = 'off' | 'subtle' | 'strong'
 
 // Share host override ?? client default across UI/registry/tests.
 
 type HostSettingOverrideKey = keyof HostSettingOverrides
+type HostStringOverrideKey = Exclude<HostSettingOverrideKey, 'terminalRemotePredictiveEcho'>
 
 type HostSettingsSlice = Pick<GlobalSettings, 'hostSettingOverrides'>
 
@@ -30,7 +36,7 @@ export function getHostSettingOverride(
 export function getHostSettingOverride(
   settings: HostSettingsSlice | null | undefined,
   hostId: ExecutionHostId,
-  key: 'displayLabel'
+  key: HostStringOverrideKey
 ): string | undefined
 export function getHostSettingOverride(
   settings: HostSettingsSlice | null | undefined,

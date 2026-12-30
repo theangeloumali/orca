@@ -1,7 +1,11 @@
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import type { CliInstallStatus } from '../../shared/cli/cli-install-types'
+import type {
+  CliInstallStatus,
+  CliInstallUnsupportedReason
+} from '../../shared/cli/cli-install-types'
 import { errorMessage } from '../../shared/errors/error-message'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import { CliAppImage } from './appimage/cli-appimage'
 import { CliPathRegistration } from './command-paths/cli-path-registration'
 import { CliCommandInspection } from './installation/cli-command-inspection'
@@ -28,6 +32,7 @@ export class CliInstaller {
   private readonly symlinkCommand: CliSymlinkRegistration
   private readonly legacyLinuxCommand: LegacyLinuxCommand
   private readonly pathRegistration: CliPathRegistration
+  private readonly isOrcaDevApp: boolean
 
   constructor(options: CliInstallerOptions = {}) {
     const environment = resolveCliInstallEnvironment(options)
@@ -43,6 +48,7 @@ export class CliInstaller {
     })
     this.legacyLinuxCommand = new LegacyLinuxCommand(environment, this.appImage, this.inspection)
     this.pathRegistration = new CliPathRegistration(environment, options)
+    this.isOrcaDevApp = options.isOrcaDevApp ?? IS_ORCA_DEV_APP
   }
 
   isAppImageRegistrationOwnedBySibling(status: CliInstallStatus): boolean {
@@ -53,22 +59,18 @@ export class CliInstaller {
   }
 
   async getStatus(): Promise<CliInstallStatus> {
+    if (this.isOrcaDevApp) {
+      return this.unsupportedStatus(
+        'side_by_side_app',
+        'Orca Dev runs beside Orca, so the orca command stays registered to Orca.'
+      )
+    }
     const defaultSpec = this.location.resolveInstallSpec()
     if (!defaultSpec) {
-      return {
-        platform: this.environment.platform,
-        commandName: this.environment.commandName,
-        commandPath: null,
-        pathDirectory: null,
-        pathConfigured: false,
-        launcherPath: null,
-        installMethod: null,
-        supported: false,
-        state: 'unsupported',
-        currentTarget: null,
-        unsupportedReason: 'platform_not_supported',
-        detail: 'CLI registration is not implemented on this platform.'
-      }
+      return this.unsupportedStatus(
+        'platform_not_supported',
+        'CLI registration is not implemented on this platform.'
+      )
     }
 
     const launcherPath = await this.resolveLauncherPath()
@@ -99,6 +101,26 @@ export class CliInstaller {
     }
 
     return this.getStatusForLauncher(launcherPath)
+  }
+
+  private unsupportedStatus(
+    unsupportedReason: CliInstallUnsupportedReason,
+    detail: string
+  ): CliInstallStatus {
+    return {
+      platform: this.environment.platform,
+      commandName: this.environment.commandName,
+      commandPath: null,
+      pathDirectory: null,
+      pathConfigured: false,
+      launcherPath: null,
+      installMethod: null,
+      supported: false,
+      state: 'unsupported',
+      currentTarget: null,
+      unsupportedReason,
+      detail
+    }
   }
 
   private async getStatusForLauncher(launcherPath: string): Promise<CliInstallStatus> {
@@ -185,6 +207,9 @@ export class CliInstaller {
   }
 
   private async removeUnlocked(): Promise<CliInstallStatus> {
+    if (this.isOrcaDevApp) {
+      return this.getStatus()
+    }
     await this.removeLinuxBareOrcaDispatcher()
     const status = await this.getStatus()
     if (!status.supported || !status.commandPath || !status.launcherPath || !status.installMethod) {

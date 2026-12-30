@@ -1,4 +1,4 @@
-import type { Project, ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { Project } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 
@@ -49,30 +49,3 @@ export const project: Project = {
   createdAt: 1,
   updatedAt: 1
 }
-
-export const projectHostSetups: ProjectHostSetup[] = [
-  {
-    id: repo.id,
-    projectId: project.id,
-    hostId: 'local',
-    repoId: repo.id,
-    path: repo.path,
-    displayName: repo.displayName,
-    setupState: 'ready',
-    setupMethod: 'legacy-repo',
-    createdAt: 1,
-    updatedAt: 1
-  },
-  {
-    id: remoteRepo.id,
-    projectId: project.id,
-    hostId: 'ssh:gpu-vm',
-    repoId: remoteRepo.id,
-    path: remoteRepo.path,
-    displayName: remoteRepo.displayName,
-    setupState: 'ready',
-    setupMethod: 'legacy-repo',
-    createdAt: 1,
-    updatedAt: 1
-  }
-]

@@ -208,7 +208,7 @@ describe('a phone opened by sign-in, once connected', () => {
     for (let left = ms; left > 0; left -= MINUTE_MS / 2) {
       await vi.advanceTimersByTimeAsync(Math.min(left, MINUTE_MS / 2))
       // Heartbeats are answered in between, so nothing else closes a connection.
-      await realDelay(2)
+      await realDelay(15)
     }
   }
   const register = async () => {

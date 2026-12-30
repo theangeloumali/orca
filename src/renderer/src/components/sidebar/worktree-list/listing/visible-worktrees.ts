@@ -227,7 +227,8 @@ function computeUnmountedWorkspaceRows(
     statuses,
     rows,
     homes,
-    collapsedGroups ?? state.collapsedGroups
+    collapsedGroups ?? state.collapsedGroups,
+    options.defaultHostId
   )
 }
 

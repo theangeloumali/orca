@@ -1,5 +1,6 @@
 import type { SleepingAgentLaunchConfig } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { PtySpawnResult } from '../../../providers/pty/spawn-result'
+import { PANE_NOT_LIVE_ERROR } from '../../../../shared/terminal/pty/lifecycle/pane-attach-only-view'
 import { isWorktreeTerminalsSleepingError } from '../../../../shared/workspace/lifecycle/workspace-sleep'
 import type { PtySpawnOutcome } from '../spawn/spawn-outcome'
 import type { PaneSpawnOperation } from './pane-spawn-operation'
@@ -46,6 +47,13 @@ export function reservePaneSpawn(paneKey: string): PaneSpawnReservation {
   return reservation
 }
 
+function startedNothing(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.message === 'terminal_pane_unbound' || error.message === PANE_NOT_LIVE_ERROR)
+  )
+}
+
 /** Join a concurrent spawn; automatic slept-worktree refusal leaves a user wake free to start its own process. */
 export async function joinPaneSpawn(
   reservation: PaneSpawnReservation
@@ -53,10 +61,7 @@ export async function joinPaneSpawn(
   try {
     return await reservation.promise
   } catch (error) {
-    if (
-      isWorktreeTerminalsSleepingError(error) ||
-      (error instanceof Error && error.message === 'terminal_pane_unbound')
-    ) {
+    if (isWorktreeTerminalsSleepingError(error) || startedNothing(error)) {
       return null
     }
     throw error

@@ -127,11 +127,11 @@ function HostRemoveDialogBody({
     return [
       ...sshResolution.workspaceWorktreeIds.map((id) => ({ id, hostId })),
       ...projectRemovalTargets(
-        { worktreesByRepo, detectedWorktreesByRepo },
+        { repos, worktreesByRepo, detectedWorktreesByRepo },
         sshResolution.hostRepoIds.map((repoId) => ({ repoId, hostId }))
       )
     ]
-  }, [deleteWorkspaces, detectedWorktreesByRepo, sshResolution, worktreesByRepo])
+  }, [deleteWorkspaces, detectedWorktreesByRepo, repos, sshResolution, worktreesByRepo])
 
   const workspaceCount = sshResolution?.workspaceCount ?? 0
   const hasWorkspaces = workspaceCount > 0
@@ -147,7 +147,11 @@ function HostRemoveDialogBody({
   // Reuse server Settings’ active-host switching and error handling through a preselected deep link.
   const handleRemoveRuntime = (environmentId: string): void => {
     const state = useAppStore.getState()
-    state.openSettingsTarget({ pane: 'servers', repoId: null, sectionId: environmentId })
+    state.openSettingsTarget({
+      pane: 'servers',
+      repoId: null,
+      sectionId: environmentId
+    })
     state.openSettingsPage()
     onOpenChange(false)
   }
@@ -245,7 +249,10 @@ function HostRemoveDialogBody({
   const deleteOptionLabel = t(
     'auto.components.sidebar.HostRemoveDialog.alsoRemoveWorkspaces',
     'Also remove these {{count}} workspaces from Orca',
-    { count: workspaceCount, defaultValue_one: 'Also remove this workspace from Orca' }
+    {
+      count: workspaceCount,
+      defaultValue_one: 'Also remove this workspace from Orca'
+    }
   )
 
   return (

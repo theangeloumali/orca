@@ -348,27 +348,16 @@
       "hostOnlyWhy": "Orca no longer opens WSL folders from Windows. On a host, Git, files and terminals run in Linux."
     },
     "hiddenProjects": {
-      "hidden": "{{name}} hidden",
-      "hiddenDescription": "Its terminals and agents keep running. Show it again at the bottom of the project list.",
       "undo": "Undo",
-      "hideFailed": "Couldn't hide {{name}}. Its host may need an Orca update.",
-      "showFailed": "Couldn't show {{name}} again.",
-      "listLabel": "Hidden projects",
-      "show": "Show",
-      "showAriaLabel": "Show {{name}} in the sidebar",
       "settingsTitle": "Hide from sidebar",
       "settingsDescription": "Hides this host's copy of the project from the sidebar, project pickers and the workspace switcher. Its terminals, agents and automations keep running. On a paired Orca server, this hides it for everyone connected to that server.",
       "settingsToggleLabel": "Hide {{name}} from the sidebar",
       "keywordHide": "hide",
       "keywordHidden": "hidden",
       "keywordSidebar": "sidebar",
-      "hideFromSidebar": "Hide from Sidebar",
-      "sectionTitle_one": "Hiding {{count}} project",
-      "sectionTitle_other": "Hiding {{count}} projects",
       "allHidden": "Every project is hidden. Expand the list below to show a project.",
       "undoGone": "{{name}} was removed from Orca.",
       "settingsGroup": "Sidebar",
-      "showOnHostAriaLabel": "Show {{name}} on {{host}} in the sidebar",
       "keywordShow": "show",
       "keywordUnhide": "unhide"
     },
@@ -3546,7 +3535,6 @@
         "serverUrlLabel": "Gitea server URL",
         "saveServerUrl": "Save",
         "tokenNeedsServerUrlMessage": "<tokenEnv>{{tokenEnv}}</tokenEnv> is set. Enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) so Orca only sends your token to your Gitea host.",
-        "configureServerUrlMessage": "Public repositories are detected from their git remote. Set <tokenEnv>{{tokenEnv}}</tokenEnv> and enter your Gitea server URL below (or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv>) for private repositories.",
         "saveFailed": "Failed to save Gitea server URL.",
         "envOverrideNotice": "<baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> is set in this environment and overrides the URL saved in Settings.",
         "remoteHostUnsupported": "Update Orca on this host or set <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> to configure the Gitea server URL.",
@@ -4023,7 +4011,8 @@
     "moveWorkspaceToNewWindow": "Move Workspace to New Window",
     "moveTabToNewWindow": "Move Tab to New Window",
     "moveBackToMainWindow": "Move to Main Window",
-    "windowTitleFormat": "{{title}} — Orca"
+    "windowTitleFormat": "{{title}} — Orca",
+    "refreshFromOrca": "Refresh from Orca"
   },
   "tray": {
     "openOrca": "Open Orca",
@@ -7613,7 +7602,8 @@
             "pressureDetail": "The host is under heavy load. Your session is saved.",
             "deadlineDetail": "The host was busy restoring other terminals. Your session is saved.",
             "resume": "Resume",
-            "resumeAutomaticRestores": "Resume automatic restores"
+            "resumeAutomaticRestores": "Resume automatic restores",
+            "importedDetail": "Copied from Orca. Resuming opens a fork, so Orca's own conversation is never written to."
           },
           "WslHostUnavailableBanner": {
             "turnOn": "Turn on"
@@ -9820,8 +9810,8 @@
         "SidebarHeader": {
           "92154beb7e": "New workspace",
           "addProject": "Add project",
-          "expandAllProjects": "Expand all projects",
-          "collapseAllProjects": "Collapse all projects"
+          "collapseAll": "Collapse all",
+          "expandAll": "Expand all"
         },
         "SidebarNav": {
           "80611a8b10": "Search",
@@ -9942,7 +9932,8 @@
           "optionsActiveFilters_other": "Workspace options ({{count}} filters active)",
           "optionsFilterCount_one": "Workspace options ({{count}} filter)",
           "optionsFilterCount_other": "Workspace options ({{count}} filters)",
-          "clearProjectFilter": "Clear project filter"
+          "clearProjectFilter": "Clear project filter",
+          "groupByClient": "Group by client…"
         },
         "SshTargetRow": {
           "4677394048": "Connecting…",
@@ -10172,7 +10163,32 @@
           "hostVmSetupFailed": "Setup failed",
           "hostVmSuspended": "Suspended",
           "hostVmWaking": "Waking…",
-          "hostVmProvisioning": "Provisioning…"
+          "hostVmProvisioning": "Provisioning…",
+          "newSubgroupTitle": "New Subgroup",
+          "newSubgroupDescription": "Create a group inside {{parent}}.",
+          "moveGroupTo": "Move group to",
+          "moveGroupTopLevel": "Top level",
+          "newSubgroup": "New subgroup…",
+          "subgroupCreateFailed": "Could not create subgroup",
+          "groupMoveFailed": "Could not move group",
+          "groupMoveFailedDesc": "A group can only move into a group on the same computer, and never into itself.",
+          "groupMoveNeedsUpdate": "Update this machine's Orca to nest groups",
+          "collapseAllInGroup": "Collapse all in {{value0}}",
+          "expandAllInGroup": "Expand all in {{value0}}",
+          "clickKeyLabel": "Click",
+          "createFromReposDescription": "Create a group and move {{count}} projects into it.",
+          "groupSummaryProjects_one": "{{count}} project",
+          "groupSummaryProjects_other": "{{count}} projects",
+          "groupSummaryNeedsYou_one": "{{count}} needs you",
+          "groupSummaryNeedsYou_other": "{{count}} need you",
+          "groupSummaryLabel": "{{projects}}, {{needsYou}}",
+          "createFromReposDescription_one": "Create a group and move {{count}} project into it.",
+          "createFromReposDescription_other": "Create a group and move {{count}} projects into it.",
+          "groupColorSwatch": "Use {{color}} for this group",
+          "groupColorDialogTitle": "Custom group color",
+          "groupColorDialogDescription": "Group colors sync with the group; background strength stays on this computer.",
+          "groupColorPickerLabel": "Group color",
+          "groupColorHostFailed": "Couldn't update the color on {{host}}; it will show the old color there"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "Cancel",
@@ -10477,7 +10493,23 @@
           "2d3e4f5a6b": "Check connection",
           "3c4d5e6f7a": "Manage host…",
           "6e7f8a9b0c": "Remove host…",
-          "repair": "Re-pair…"
+          "repair": "Re-pair…",
+          "tintOff": "Off",
+          "tintSubtle": "Subtle",
+          "tintStrong": "Strong",
+          "color": "Color",
+          "colorAuto": "Automatic",
+          "colorSwatch": "Use {{color}} for this device",
+          "colorRed": "Red",
+          "colorOrange": "Orange",
+          "colorYellow": "Yellow",
+          "colorGreen": "Green",
+          "colorTeal": "Teal",
+          "colorPurple": "Purple",
+          "colorPink": "Pink",
+          "colorNone": "None",
+          "colorCustom": "Custom…",
+          "background": "Background"
         },
         "LinearAgentSkillSetupPrompt": {
           "modalTitle": "Enable Linear ticket access",
@@ -10839,7 +10871,8 @@
         },
         "repoHeaderProjectActions": {
           "hideNonOrcaWorktrees": "Hide non-Orca worktrees",
-          "showHiddenWorktrees": "Show hidden worktrees"
+          "showHiddenWorktrees": "Show hidden worktrees",
+          "archive": "Archive"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "Issue details unavailable",
@@ -10942,6 +10975,105 @@
           "environment": "Couldn’t start the naming agent",
           "emptyName": "The agent returned no usable name",
           "unknown": "The naming agent hit an error"
+        },
+        "SidebarMachineLayoutToggle": {
+          "machines": "Machines",
+          "projects": "Projects",
+          "label": "Sidebar layout"
+        },
+        "moveToGroup": {
+          "otherDevice": "On another device"
+        },
+        "activeOnly": {
+          "status": "Showing {{shown}} of {{total}} projects",
+          "statusWorkspaces": "Showing {{shown}} of {{total}} workspaces",
+          "showAll": "Show all",
+          "tooltipOn": "Show all workspaces",
+          "tooltipOff": "Show only workspaces with a running terminal",
+          "label": "Active only",
+          "filterAria": "Show only workspaces with a running terminal",
+          "hiddenNeedsYou_one": "{{count}} hidden needs you",
+          "hiddenNeedsYou_other": "{{count}} hidden need you"
+        },
+        "projectSelection": {
+          "count": "{{count}} selected",
+          "stayPut_one": "{{count}} on another machine stays put",
+          "stayPut_other": "{{count}} on another machine stay put",
+          "groupSelected": "Group selected…",
+          "clear": "Clear",
+          "newGroup": "New group…",
+          "groupCount": "Group {{count}} selected…",
+          "selected": "Selected"
+        },
+        "hiddenProjects": {
+          "archiveOnMachineTitle": "Archive · {{machine}} · {{count}}",
+          "archiveTitle": "Archive · {{count}}",
+          "archiveNote": "Nothing is deleted.",
+          "idleAgeLabel": "Idle {{count}} days",
+          "idleAge": "{{count}}d",
+          "restoreAriaLabel": "Restore {{name}}",
+          "restore": "Restore",
+          "projectCount": "{{count}} projects",
+          "idleOne": "1 project idle 30+ days",
+          "idleMany": "{{count}} projects idle 30+ days",
+          "archiveIdle": "Archive them",
+          "dismissIdle": "Dismiss idle projects suggestion",
+          "restoreFailed": "Couldn't restore {{name}}.",
+          "archiveFailed": "Couldn't archive {{name}}. Its host may need an Orca update.",
+          "archived": "Archived {{name}}",
+          "archivedDescription": "Nothing is deleted, and its terminals and agents keep running. Restore it from Archive below the list."
+        },
+        "quickFilters": {
+          "client": "Client",
+          "anyClient": "Every client",
+          "findLabel": "Find workspaces",
+          "findPlaceholder": "Name, branch or project…",
+          "clearFind": "Clear find",
+          "find": "Find in sidebar",
+          "all": "All",
+          "live": "Live",
+          "needsYou": "Needs you",
+          "thisMachine": "This machine",
+          "label": "Quick filters",
+          "emptyClient": "No projects yet"
+        },
+        "ClientGroupingHint": {
+          "offer_one": "Group {{count}} ungrouped by client…",
+          "offer_other": "Group {{count}} ungrouped by client…",
+          "dismiss": "Dismiss client grouping suggestion"
+        },
+        "ClientGroupingSheet": {
+          "filed_one": "Filed {{count}} project by client",
+          "filed_other": "Filed {{count}} projects by client",
+          "skipped_one": "Skipped {{count}} project that was grouped, hidden or removed",
+          "skipped_other": "Skipped {{count}} projects that were grouped, hidden or removed",
+          "groupFailed": "Could not file every project into {{name}}",
+          "applyFailed": "Could not apply client groups",
+          "title": "Group by client",
+          "description": "Suggested from folder paths and GitHub owners, per machine. Nothing moves until you apply.",
+          "empty": "Nothing to suggest: every project is already grouped.",
+          "summary_one": "{{count}} project will be filed",
+          "summary_other": "{{count}} projects will be filed",
+          "cancel": "Cancel",
+          "apply_one": "Apply {{count}} group",
+          "apply_other": "Apply {{count}} groups",
+          "existingGroup": "Existing group",
+          "newGroup": "New group"
+        },
+        "AgentActivityBadges": {
+          "workspacesWithTerminals_one": "{{count}} with an open terminal",
+          "workspacesWithTerminals_other": "{{count}} with open terminals",
+          "agentsNeedYou": "{{count}} need you",
+          "agentsWorking": "{{count}} working"
+        },
+        "HostColorDialog": {
+          "title": "Custom device color",
+          "description": "Colors are saved only on this computer.",
+          "pickerLabel": "Device color",
+          "done": "Done"
+        },
+        "SidebarColors": {
+          "editAll": "Edit all sidebar colors…"
         }
       },
       "shared": {
@@ -13470,7 +13602,14 @@
             "mistralVibeUsage": "Mistral Vibe usage",
             "mistralVibeUsageDescription": "Show the Mistral Vibe monthly budget in the status bar.",
             "mistral": "mistral",
-            "vibe": "vibe"
+            "vibe": "vibe",
+            "sidebarColors": {
+              "title": "Sidebar colors",
+              "description": "Color devices and project groups in the sidebar. Group colors sync; background strength stays on this computer.",
+              "color": "color",
+              "group": "group",
+              "device": "device"
+            }
           }
         },
         "auto": {
@@ -14985,7 +15124,8 @@
         },
         "agent-status-hooks-copy": {
           "7707c15abb": "Agent status hooks",
-          "a68a642835": "Show when agents are working, waiting or done. Turning this off removes Orca’s hooks."
+          "a68a642835": "Show when agents are working, waiting or done. Turning this off removes Orca’s hooks.",
+          "orcaDevUnavailable": "Unavailable in Orca Dev. Use Orca to manage agent hooks."
         },
         "agent-workspace-trust-copy": {
           "title": "Automatically trust folders for agents",
@@ -15062,7 +15202,6 @@
                   "1a9475dace": "Learn more",
                   "19fb419c12": "Gitea credentials are configured but could not authenticate. Check the token, API base URL, and repository permissions, then restart Orca if environment variables changed.",
                   "0613928cb3": "Gitea status is not available in this runtime yet.",
-                  "05863d2599": "Pull requests and commit statuses via the Gitea REST API.",
                   "52f75876be": "Pull requests and commit statuses for detected repositories",
                   "0b5242f8a2": "{{value0}} · Pull requests and commit statuses",
                   "40f678df73": "Azure DevOps credentials are configured but could not authenticate. Check the token, API base URL, and repository permissions, then restart Orca if environment variables changed.",
@@ -16779,7 +16918,8 @@
             "plugin": "plugin",
             "mod": "mod",
             "shortcut": "shortcut"
-          }
+          },
+          "orcaDevUnavailable": "Unavailable in Orca Dev. Use Orca to manage Claude subagent navigation."
         },
         "AppearanceThemeControl": {
           "useTerminalTheme": "Use theme colors",
@@ -17425,6 +17565,49 @@
           "noArgs": "No args",
           "repoCustomArgs": "Repository custom args",
           "globalCustomArgs": "Global custom args"
+        },
+        "gitea": {
+          "credentials": {
+            "dialog": {
+              "connectFailed": "Connection failed",
+              "title": "Connect Gitea / Forgejo",
+              "environmentManaged": "Set by ORCA_GITEA_* environment variables. Unset them to save a token here.",
+              "serverUrl": "Server URL",
+              "serverUrlPlaceholder": "https://git.example.com",
+              "token": "Access token",
+              "tokenPlaceholder": "Gitea or Forgejo access token",
+              "tokenNeeds": "Needs repository read access, plus write access to create pull requests.",
+              "close": "Close",
+              "cancel": "Cancel",
+              "verifying": "Verifying…",
+              "connect": "Connect"
+            }
+          },
+          "integration": {
+            "card": {
+              "disconnectFailed": "Could not remove the saved Gitea / Forgejo token.",
+              "description": "Pull requests and commit statuses for Gitea and Forgejo servers.",
+              "edit": "Edit token",
+              "connect": "Connect",
+              "credentialName": "Your Gitea / Forgejo token",
+              "accountUnknown": "Gitea / Forgejo server",
+              "disconnect": "Disconnect Gitea / Forgejo",
+              "statusLoadFailed": "Could not check for a saved Gitea / Forgejo token.",
+              "storedAuthFailed": "The saved token could not authenticate. Edit it, or check that it can still read repositories.",
+              "envManaged": "Configured via environment variables. ORCA_GITEA_TOKEN is sent only to ORCA_GITEA_API_BASE_URL or the server URL saved here. Unset the ORCA_GITEA_* variables to manage this token in Orca.",
+              "storedCredential": "Saved in Orca on this machine. ORCA_GITEA_* environment variables take precedence when set.",
+              "notConfigured": "Public repositories work without a token. Connect your server with an access token for private repositories and creating pull requests.",
+              "notCheckedSinceRestart": "Saved · not checked since restart",
+              "tokenRefusedPlainHttp": "Orca won’t send your Gitea token over http to a remote server. Use https.",
+              "desktopOnly": "Connect Gitea / Forgejo from the desktop app"
+            }
+          }
+        },
+        "SidebarColors": {
+          "groupsHeading": "Project groups",
+          "swatch": "Use {{color}} for {{name}}",
+          "custom": "Custom color for {{name}}",
+          "background": "Background for {{name}}"
         }
       },
       "right": {
@@ -19039,7 +19222,6 @@
         "RepoCombobox": {
           "b3e15f4525": "Add project",
           "b4a235e886": "Adding project",
-          "3639fd9da2": "SSH",
           "e7ed739236": "No projects/folders match your search.",
           "a0c48f5f29": "Search projects/folders...",
           "116812151a": "Adding project…"
@@ -28116,11 +28298,11 @@
     "createReviewFailure": {
       "authRequiredCommand": "{{providerName}} is not authenticated. Next step: run {{command}} in this environment.",
       "authRequiredVariable": "{{providerName}} is not authenticated. Next step: set {{variable}} in this environment.",
-      "authRequiredGitea": "Gitea is not authenticated. Next step: set ORCA_GITEA_TOKEN in this environment (on macOS and Linux, in your shell profile) and restart Orca. In Settings > Integrations, enter only your Gitea server URL (or set ORCA_GITEA_API_BASE_URL).",
+      "authRequiredGitea": "Gitea is not authenticated. Next step: connect Gitea / Forgejo in Settings > Integrations, or set ORCA_GITEA_API_BASE_URL and ORCA_GITEA_TOKEN in this environment.",
       "authRequiredBitbucket": "Bitbucket is not authenticated. Next step: connect Bitbucket in Settings > Integrations, or set ORCA_BITBUCKET_* in this environment.",
       "signInHintCommand": "Run {{command}} in this environment",
       "signInHintVariable": "Set {{variable}} in this environment",
-      "signInHintGitea": "Set ORCA_GITEA_TOKEN in this environment and your Gitea server URL in Settings > Integrations",
+      "signInHintGitea": "Connect Gitea / Forgejo in Settings > Integrations",
       "signInHintBitbucket": "Connect Bitbucket in Settings > Integrations",
       "dirty": "commit or discard local changes before creating a {{reviewLabel}}.",
       "detachedHead": "switch to a branch before creating a {{reviewLabel}}.",
@@ -30884,7 +31066,8 @@
       "pageSearch": "Search this page",
       "editorNavigateBack": "Navigate back",
       "editorNavigateForward": "Navigate forward",
-      "editorGoToSymbolInWorkspace": "Go to symbol in workspace"
+      "editorGoToSymbolInWorkspace": "Go to symbol in workspace",
+      "sidebarFind": "Find in sidebar"
     },
     "group": {
       "global": "Global",
@@ -31752,6 +31935,14 @@
       "emailAndApiTokenRequired": "Enter both an email and an API token.",
       "rejected": "Bitbucket rejected these credentials. Check the email and token, then try again.",
       "unreachable": "Could not reach Bitbucket. Check your connection or the API base URL, then try again."
+    },
+    "giteaConnect": {
+      "invalidInput": "Invalid Gitea credentials",
+      "invalidBaseUrl": "Enter an https:// server URL without a username, query, or #fragment. Plain http:// works only for localhost.",
+      "tokenRequired": "Enter an access token.",
+      "rejected": "The server rejected this token. Check it can read repositories, then try again.",
+      "unreachable": "Could not reach the server. Check the URL and your connection, then try again.",
+      "notGiteaServer": "This URL isn't a Gitea or Forgejo server. Check the address, then try again."
     }
   },
   "featureWall": {

@@ -193,7 +193,7 @@ export const REPO_METHODS = [
   defineMethod({
     name: 'repo.setHidden',
     ...notShared('workspace'),
-    callers: { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: RepoSetHidden,
     handler: async (params, context) => {
       const repo = await context.runtime.setRepoHidden(

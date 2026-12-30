@@ -3786,7 +3786,9 @@
       "computers": "Computadores",
       "saving": "Salvando…",
       "stillSaving": "Ainda salvando…",
-      "clearProjectFilter": "Limpar filtro de projeto"
+      "clearProjectFilter": "Limpar filtro de projeto",
+      "machines": "Máquinas",
+      "machinesDetail": "Agrupar os espaços de trabalho por computador neste telefone"
     },
     "workspaceRenameSheet": {
       "title": "Renomear espaço de trabalho",
@@ -3822,6 +3824,40 @@
       "trustArchiveScriptFailed": "Falha ao confiar no script de arquivamento.",
       "keptUnconfirmed": "Não foi possível verificar com o Git, então o Orca manteve o espaço de trabalho.",
       "keptListed": "O Git lista um checkout neste caminho, então o Orca manteve o espaço de trabalho."
+    },
+    "organize": {
+      "notNow": "Agora não",
+      "idleTitle_one": "1 projeto inativo há {{days}}+ dias",
+      "idleTitle_other": "{{count}} projetos inativos há {{days}}+ dias",
+      "idleTitle_many": "{{count}} projetos inativos há {{days}}+ dias",
+      "archive": "Arquivar",
+      "clientsTitle": "Agrupar {{count}} projetos por cliente",
+      "group": "Agrupar"
+    },
+    "machineHeader": {
+      "online": "Online",
+      "offline": "Offline",
+      "expandAll": "Expandir tudo",
+      "collapseAll": "Recolher tudo"
+    },
+    "projectActivity": {
+      "label": "{{working}} trabalhando, {{needsYou}} esperando você"
+    },
+    "quickFilters": {
+      "all": "Todos",
+      "live": "Ativos",
+      "needsYou": "Precisa de você",
+      "thisMachine": "Esta máquina",
+      "label": "Filtros rápidos"
+    },
+    "groupFold": {
+      "projects_one": "{{count}} projeto",
+      "projects_other": "{{count}} projetos",
+      "projects_many": "{{count}} projetos",
+      "needsYou_one": "{{count}} precisa de você",
+      "needsYou_other": "{{count}} precisam de você",
+      "needsYou_many": "{{count}} precisam de você",
+      "hint": "Toque e segure para recolher ou expandir tudo dentro do grupo."
     }
   },
   "navigation": {

@@ -1,6 +1,7 @@
 /** Installs an SSH host's active server again when that server refuses to start because its own files changed. */
 import type { NodeRuntimeTarget } from '#shared/node-runtime/node-runtime-pin'
 import { errorMessage } from '#shared/errors/error-message'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import {
   ORCAD_ARTIFACT_IDENTITY_MESSAGE,
   ORCAD_ARTIFACTS_ALTERED_MESSAGE,
@@ -45,6 +46,7 @@ export async function repairAlteredOrcadSlot(
   const { conn, host } = options
   // Windows installs write over the slot in place, which a live terminal daemon may still run from.
   if (
+    IS_ORCA_DEV_APP ||
     !isOrcadLaunchFailure(failure) ||
     !REFUSALS.some((text) => failure.message.includes(text)) ||
     host.os === 'win32' ||

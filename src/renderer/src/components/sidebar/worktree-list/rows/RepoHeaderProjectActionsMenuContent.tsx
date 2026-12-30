@@ -1,8 +1,8 @@
 import React from 'react'
 import {
+  Archive,
   CircleX,
   Eye,
-  EyeOff,
   FolderInput,
   FolderTree,
   Shapes,
@@ -22,7 +22,6 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { getRepositoryIconSectionId } from '@/components/settings/repository/repository-settings-targets'
 import { WslMoveProjectMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import { getProjectGroupMoveTargets } from '../../../../../../shared/project/groups/project-group-move-targets'
 import type {
   Repo,
   WorktreeVisibilityDefaults
@@ -32,9 +31,9 @@ import {
   effectiveExternalWorktreeVisibility,
   isLegacyRepoForExternalWorktreeVisibility
 } from '../../../../../../shared/worktree/visibility/external-worktree-visibility'
-import { getProjectGroupMoveTargetHosts } from '@/store/project-groups/project-group-owner-routing'
+import { GroupSelectedMenuItems } from './GroupSelectedMenuItems'
+import { ProjectGroupTargetsByDevice } from './ProjectGroupTargetsByDevice'
 import { setProjectHidden } from '../../hidden-projects/set-project-hidden'
-import { ProjectGroupMoveTargetName } from './ProjectGroupMoveTargetName'
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
 import type { RepoHeaderProjectActions } from './repo-header-project-actions'
 import {
@@ -69,6 +68,7 @@ export function RepoHeaderProjectActionsMenuContent({
   hostRepos,
   label,
   projectGroups,
+  menuSelection,
   actions,
   resolvedWindowEntries,
   align = 'end',
@@ -79,14 +79,13 @@ export function RepoHeaderProjectActionsMenuContent({
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
   projectGroups: readonly ProjectGroup[]
+  menuSelection?: readonly Repo[] | null
   actions: RepoHeaderProjectActions
   resolvedWindowEntries: readonly ResolvedProjectWindowEntry[] | null
   align?: 'start' | 'end'
   sideOffset?: number
 }): React.JSX.Element {
   const t = useTranslate()
-  const moveChoices = getProjectGroupMoveTargets(projectGroups, repo)
-  const moveChoiceHosts = getProjectGroupMoveTargetHosts(projectGroups, moveChoices, repo)
   return (
     <DropdownMenuContent
       align={align}
@@ -123,25 +122,31 @@ export function RepoHeaderProjectActionsMenuContent({
         <FolderTree className="size-3.5" />
         {t('auto.components.sidebar.WorktreeList.cbfd565f83', 'New group from project')}
       </DropdownMenuItem>
-      {moveChoices.length > 0 ? (
+      {menuSelection ? (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <FolderTree className="size-3.5" />
+            {t('auto.components.sidebar.projectSelection.groupCount', 'Group {{count}} selected…', {
+              count: menuSelection.length
+            })}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <GroupSelectedMenuItems repos={menuSelection} projectGroups={projectGroups} />
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      ) : null}
+      {projectGroups.length > 0 ? (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <FolderInput className="size-3.5" />
             {t('auto.components.sidebar.WorktreeList.4a08fb55f2', 'Move to group')}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent scrollable>
-            {moveChoices.map((group) => (
-              <DropdownMenuItem
-                key={group.id}
-                disabled={repo.projectGroupId === group.id}
-                onSelect={() => actions.onMoveProjectToGroup(repo, group.id)}
-              >
-                <ProjectGroupMoveTargetName
-                  name={group.name}
-                  hostId={moveChoiceHosts.get(group.id)}
-                />
-              </DropdownMenuItem>
-            ))}
+            <ProjectGroupTargetsByDevice
+              repo={repo}
+              projectGroups={projectGroups}
+              onSelect={(groupId) => actions.onMoveProjectToGroup(repo, groupId)}
+            />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
       ) : null}
@@ -159,8 +164,8 @@ export function RepoHeaderProjectActionsMenuContent({
           void setProjectHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
         }
       >
-        <EyeOff className="size-3.5" />
-        {t('sidebar.hiddenProjects.hideFromSidebar', 'Hide from Sidebar')}
+        <Archive className="size-3.5" />
+        {t('auto.components.sidebar.repoHeaderProjectActions.archive', 'Archive')}
       </DropdownMenuItem>
       <DropdownMenuItem variant="destructive" onSelect={() => actions.onRemoveProject(repo)}>
         <Trash2 className="size-3.5" />

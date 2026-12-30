@@ -2,6 +2,7 @@
 @source not '../**/*.test.{ts,tsx}';
 @source not '../**/*.spec.{ts,tsx}';
 @import 'tw-animate-css';
+@import './agent-state-icons.css';
 @import './terminal.css';
 @import './text-shimmer.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
@@ -3116,6 +3117,17 @@ html.native-shell .app-layout[data-landing] > .app-shell-frame > [data-floating-
    inherit that panel's contrast instead of the generic titlebar text color. */
 .titlebar-left:not(.titlebar-left-floating) .titlebar-app-name {
   color: var(--worktree-sidebar-foreground);
+}
+
+/* Text from the surface's own tokens over a light host tint, so custom themes stay readable. */
+.titlebar-device-pill {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--host-color) 14%, transparent);
+}
+
+.titlebar-left:not(.titlebar-left-floating) .titlebar-device-pill {
+  color: var(--worktree-sidebar-foreground);
+  background: color-mix(in srgb, var(--host-color) 14%, transparent);
 }
 
 .titlebar-app-name-main {

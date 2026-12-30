@@ -16,6 +16,7 @@ import {
 } from '../../linear/accounts/linear-credential-paths'
 import { getTokenDir as getJiraTokenDir } from '../../jira/site-credential-store'
 import { getSecretPath as getBitbucketSecretPath } from '../../bitbucket/credential-store'
+import { getSecretPath as getGiteaSecretPath } from '../../gitea/credential-store'
 import { getOpenAiKeyPath } from '../../speech/openai-api-key-store'
 import {
   API_KEY_ENVELOPE_PREFIX,
@@ -27,7 +28,7 @@ import { deepSeekApiKeyEnvelopeFile } from '../../deepseek/deepseek-api-key-stor
 import { openCodeGoApiKeyEnvelopeFile } from '../../opencode/accounts/opencode-go-api-key-store'
 import { composioKeyEnvelopeFile } from '../../composio/composio-key-store'
 import { openAiCompatibleSpeechProviderEnvelopeFile } from '../../speech/openai-compatible-speech-provider-store'
-import { orcaUserDir } from '../../credentials/orca-user-directory'
+import { orcaStateDir } from '../../credentials/orca-home-state-dir'
 
 type PlaintextCredentialTarget = {
   path: string
@@ -50,7 +51,7 @@ function encFilesIn(dir: string): string[] {
 
 /** Keep credentials outside disposable ORCA_USER_DATA roots. */
 export function orcadCredentialRoot(): string {
-  return orcaUserDir()
+  return orcaStateDir()
 }
 
 function listPlaintextCredentialTargets(): PlaintextCredentialTarget[] {
@@ -59,6 +60,7 @@ function listPlaintextCredentialTargets(): PlaintextCredentialTarget[] {
     ...encFilesIn(getWorkspaceTokenDir()).map((path) => ({ path, raw: true })),
     ...encFilesIn(getJiraTokenDir()).map((path) => ({ path, raw: true })),
     { path: getBitbucketSecretPath(), raw: true },
+    { path: getGiteaSecretPath(), raw: true },
     { path: getOpenAiKeyPath(), raw: true },
     { path: getMiniMaxCookiePath(), envelopePrefix: COOKIE_ENVELOPE_PREFIX, raw: true },
     { path: getZcodePlanApiKeyPath(), envelopePrefix: API_KEY_ENVELOPE_PREFIX },

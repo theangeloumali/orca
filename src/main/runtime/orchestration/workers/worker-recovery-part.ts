@@ -7,6 +7,7 @@ import type { AutomaticSwitchTerminalPane } from '../../../providers/accounts/au
 import * as LazyTerminalIo from '../../construction/lazy-runtime-terminal-io'
 import { getPublicSshState } from '../../hosts/platform-probe/public-ssh-state'
 import type { PaneRestartWorker } from '../../terminal/lifecycle/pane-restart-worker'
+import { RebootResume } from '../../session-lifecycle/projection/reboot-resume-runtime'
 import { terminalLastOutput } from '../../terminal/output/tail/terminal-tail-read'
 import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
 import type { LegacyWorkerTerminalRecoveryResult } from '../terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
@@ -23,6 +24,7 @@ export class WorkerRecoveryPart implements WorkerRecovery {
   readonly terminalWorkerRestartResume: WorkerRecovery['terminalWorkerRestartResume']
   /** Offered terminal workers, shown and acted on beside the cut chats' restart offers. */
   readonly terminalWorkerRestartOffers: TerminalWorkerRestartOffers
+  readonly rebootResume: RebootResume
 
   private readonly controls: ReturnType<typeof createWorkerRecoveryControls>
 
@@ -44,6 +46,7 @@ export class WorkerRecoveryPart implements WorkerRecovery {
     this.legacyWorkerRecovery = this.controls.sweep
     this.terminalWorkerRestartResume = this.controls.restartResume
     this.terminalWorkerRestartOffers = this.controls.offers
+    this.rebootResume = new RebootResume(deps, this.terminalWorkerRestartResume)
   }
 
   // After a restart
@@ -55,7 +58,9 @@ export class WorkerRecoveryPart implements WorkerRecovery {
   /** Once per start, after restored terminal authority: tell coordinators about workers that
    *  stopped while Orca was down, or that this start did not continue. */
   reportWorkerStopsAcrossRestartOnce(): Promise<void> {
-    return this.controls.stopReports.reportOnce()
+    const report = this.controls.stopReports.reportOnce()
+    this.rebootResume.start()
+    return report
   }
 
   async reconcileLegacyWorkerTerminals(

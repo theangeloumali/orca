@@ -1,4 +1,7 @@
-import type { SleepingAgentWakeRequest } from '../../../shared/workspace/lifecycle/workspace-sleep'
+import type {
+  SleepingAgentWakeOptions,
+  SleepingAgentWakeRequest
+} from '../../../shared/workspace/lifecycle/workspace-sleep'
 import type { AgentResume } from '../../runtime/agent-session/lifecycle/agent-resume-contract'
 import { addFanoutListener } from '../../runtime/events/event-listener-fanout'
 import { requestRendererReply } from './renderer-reply-request'
@@ -31,13 +34,18 @@ export function resumeSleepingAgentsInWindow(
   replySource: RendererReplySource,
   worktreeId: string,
   paneKey?: string,
-  prepareOnly?: boolean,
-  launchToken?: string
+  options?: SleepingAgentWakeOptions
 ): Promise<boolean> | void {
   return paneKey
     ? requestSleepingPaneWake(
         window,
-        { worktreeId, paneKey, prepareOnly, launchToken },
+        {
+          worktreeId,
+          paneKey,
+          prepareOnly: options?.prepareOnly,
+          launchToken: options?.launchToken,
+          reason: options?.reason
+        },
         replySource
       )
     : send('ui:resumeSleepingAgents', { worktreeId })

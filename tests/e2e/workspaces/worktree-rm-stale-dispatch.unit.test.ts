@@ -442,6 +442,7 @@ it('guards folder workspaces, SSH twins, Windows casing, recreated parents, and 
     const ancestorGroup = store.createProjectGroup({
       name: 'Ancestor Group',
       parentPath: testState.dir,
+      connectionId: 'ssh-folder-box',
       createdFrom: 'manual'
     })
     const group = store.createProjectGroup({

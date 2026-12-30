@@ -97,6 +97,8 @@ export abstract class RestartResumeHolds {
   private readonly reopening = new Set<string>()
   /** Dispatches this start resumed: the restart's own stop report leaves them to their new terminal. */
   protected readonly resumed = new Set<string>()
+  /** Each bound Dispatch's pane: its continuation stays this resume's until the Dispatch closes. */
+  private readonly boundPanes = new Map<string, string>()
 
   holdsPane(paneKey: string): boolean {
     return !!this.heldForPane(paneKey)
@@ -119,6 +121,23 @@ export abstract class RestartResumeHolds {
         worker.skipContinue = true
       }
     }
+  }
+
+  /** A worker's resume holds this pane, or bound it and its Dispatch is still open: it continues the agent itself. */
+  continuesPane(paneKey: string): boolean {
+    if (this.holdsPane(paneKey)) {
+      return true
+    }
+    const identity = paneIdentityKey(paneKey)
+    const db = this.deps.getDb()
+    for (const [dispatchId, boundPaneKey] of this.boundPanes) {
+      if (db && !isWorkerRestartResumeOpen(db, dispatchId)) {
+        this.boundPanes.delete(dispatchId)
+      } else if (paneIdentityKey(boundPaneKey) === identity) {
+        return true
+      }
+    }
+    return false
   }
 
   reportRestingPane(paneKey: string): void {
@@ -290,6 +309,7 @@ export abstract class RestartResumeHolds {
       return false
     }
     this.removeHeld(dispatchId)
+    this.boundPanes.set(dispatchId, worker.inPlace?.paneKey ?? authority.paneKey)
     // Still offered: the person's Resume decides whether it goes on.
     if (worker.offered) {
       return true

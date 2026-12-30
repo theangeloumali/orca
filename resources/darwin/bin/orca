@@ -109,6 +109,7 @@ function read_packaged_version() {
 	return 1
 }
 
+ORCA_DISABLE_BUN_AOT_RUNTIME=1
 if [ "${ORCA_DISABLE_BUN_AOT_RUNTIME:-}" != "1" ]; then
 	AOT_CANDIDATES=("${ORCA_USER_DATA_PATH:-}")
 	if [ -n "${HOME:-}" ]; then

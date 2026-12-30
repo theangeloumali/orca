@@ -3,6 +3,9 @@ import { agentTurnEndedUncleanly } from '../../agent-status/lifecycle/agent-main
 import type { AgentSessionMovePauseRefusal } from '../../agent-session/lifecycle/stopping/agent-session-workspace-sleep'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
 
+/** Why main asks: after a reboot or a terminal-service heal, saved live/quit agents resume in place unshown. */
+export type SleepingAgentWakeReason = 'reboot' | 'heal'
+
 /** In a refused Sleep's error: the disk did not take the terminal's last output. */
 export const TERMINAL_HISTORY_NOT_WRITTEN = 'terminal_history_not_written'
 
@@ -10,10 +13,17 @@ export type SleepingAgentWakeRequest = {
   worktreeId: string
   paneKey?: string
   prepareOnly?: boolean
+  reason?: SleepingAgentWakeReason
   requestId?: string
   /** Main's wake attempt id; the resumed agent launches under it so main knows its process. */
   launchToken?: string
 }
+
+/** What a pane wake carries besides which pane. */
+export type SleepingAgentWakeOptions = Pick<
+  SleepingAgentWakeRequest,
+  'prepareOnly' | 'launchToken' | 'reason'
+>
 
 /** A host that runs part of a workspace: this desktop's main, or a paired server. */
 export type WorkspaceSleepHost = { kind: 'self' } | { kind: 'environment'; environmentId: string }

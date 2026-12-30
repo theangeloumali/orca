@@ -3623,7 +3623,9 @@
       "stillSaving": "仍在儲存…",
       "thisComputer": "本機",
       "workspaceOptions": "工作區選項",
-      "clearProjectFilter": "清除專案篩選"
+      "clearProjectFilter": "清除專案篩選",
+      "machines": "機器",
+      "machinesDetail": "在這支手機上依電腦將工作區分組"
     },
     "hostBottomBar": {
       "workspaceOptions": "工作區選項",
@@ -3658,6 +3660,37 @@
       "trustArchiveScriptFailed": "無法將封存指令碼設為信任。",
       "keptUnconfirmed": "無法透過 Git 確認，因此 Orca 保留了此工作區。",
       "keptListed": "Git 顯示此路徑仍有簽出目錄，因此 Orca 保留了此工作區。"
+    },
+    "organize": {
+      "notNow": "暫時不要",
+      "idleTitle_one": "1 個專案已閒置 {{days}} 天以上",
+      "idleTitle_other": "{{count}} 個專案已閒置 {{days}} 天以上",
+      "archive": "封存",
+      "clientsTitle": "將 {{count}} 個專案依客戶分組",
+      "group": "分組"
+    },
+    "machineHeader": {
+      "online": "線上",
+      "offline": "離線",
+      "expandAll": "全部展開",
+      "collapseAll": "全部收合"
+    },
+    "projectActivity": {
+      "label": "{{working}} 個執行中，{{needsYou}} 個需要你"
+    },
+    "quickFilters": {
+      "all": "全部",
+      "live": "執行中",
+      "needsYou": "需要你",
+      "thisMachine": "本機",
+      "label": "快速篩選"
+    },
+    "groupFold": {
+      "projects_one": "{{count}} 個專案",
+      "projects_other": "{{count}} 個專案",
+      "needsYou_one": "{{count}} 個需要你",
+      "needsYou_other": "{{count}} 個需要你",
+      "hint": "長按即可收合或展開其中所有項目。"
     }
   },
   "navigation": {

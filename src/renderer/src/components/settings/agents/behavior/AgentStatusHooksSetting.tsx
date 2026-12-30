@@ -17,6 +17,7 @@ import {
 import { isAgentStatusHooksEnabledForAgent } from '../../../../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { isTuiAgentEnabled } from '../../../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 import { SettingsSwitchRow } from '../../form-controls/SettingsFormControls'
 import { SettingsGroupNestedRows } from '../../section-layout/SettingsGroup'
 import { getAgentStatusHooksDescription, getAgentStatusHooksTitle } from './agent-status-hooks-copy'
@@ -29,7 +30,7 @@ export function AgentStatusHooksSetting({
   updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<void>
 }): React.JSX.Element {
   const t = useTranslate()
-  const enabled = settings.agentStatusHooksEnabled !== false
+  const enabled = settings.agentStatusHooksEnabled !== false && !IS_ORCA_DEV_APP
   // Only a profile born on this desktop edits hooks per agent; every other profile keeps main's one switch.
   const perAgent = readAgentHookAdmission(settings) !== undefined && !isPairedWebClientWindow()
   const listed = enabled && perAgent
@@ -62,6 +63,7 @@ export function AgentStatusHooksSetting({
         }
         description={getAgentStatusHooksDescription(t)}
         checked={enabled}
+        disabled={IS_ORCA_DEV_APP}
         onChange={() => {
           // Turning the switch back on starts with the list closed.
           setOpen(false)

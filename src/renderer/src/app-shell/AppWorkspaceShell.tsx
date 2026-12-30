@@ -36,6 +36,7 @@ import {
   SharedBotPendingPageHost
 } from './AppWorkspaceShellLazyHosts'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
+import { TitlebarDevicePill } from '../components/titlebar-device/TitlebarDevicePill'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useHiddenPanelFocusReturn } from '@/components/tab-group/use-hidden-panel-focus-return'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
@@ -228,7 +229,9 @@ export function AppWorkspaceShell(props: {
     'settings',
     (settings) => settings?.experimentalUnifiedSidebar === true
   )
-  const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
+  const titlebarLeftControls = (
+    <TitlebarLeftControls layout={layout} devicePill={<TitlebarDevicePill />} />
+  )
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
   useHiddenPanelFocusReturn()

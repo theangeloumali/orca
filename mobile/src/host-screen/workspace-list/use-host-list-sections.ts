@@ -34,6 +34,7 @@ import { drawnHostBotSections } from '../../bots/host-bots-cap'
 import type { LastVisitedWorktreeOnHost } from '../../worktree/row-presentation/host-list-highlight'
 import { indexHiddenProjects } from '../../../../src/shared/project/catalog/hidden-projects'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
+import { withMachineSections } from './use-machine-sections'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 
 export type HostListSectionsInputs = {
@@ -264,9 +265,9 @@ function useFeedHostListSections({
   )
 }
 
-const useBaseHostListSections = ORCA_SIDEBAR_INPUTS_IS_MAIN
-  ? useFeedHostListSections
-  : useLegacyHostListSections
+const useBaseHostListSections = withMachineSections(
+  ORCA_SIDEBAR_INPUTS_IS_MAIN ? useFeedHostListSections : useLegacyHostListSections
+)
 
 export function useHostListSections(inputs: HostListSectionsInputs): HostListSections {
   const { bots, displayWorktrees, state } = inputs

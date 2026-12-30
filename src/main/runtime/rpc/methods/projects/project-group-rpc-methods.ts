@@ -34,7 +34,7 @@ export const PROJECT_GROUP_METHODS = [
     name: 'projectGroup.create',
     permission: 'workspace',
     share: 'not-shared',
-    callers: { phone: 'refused', teammate: 'refused' },
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: ProjectGroupCreate,
     handler: async (params, { runtime }) => ({
       group: await runtime.createProjectGroup(params)
@@ -72,7 +72,7 @@ export const PROJECT_GROUP_METHODS = [
     name: 'projectGroup.moveProject',
     permission: 'workspace',
     share: 'not-shared',
-    callers: { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
+    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: ProjectGroupMoveProject,
     handler: async (params, context) => ({
       repo: projectRepoVisibilityForClient(

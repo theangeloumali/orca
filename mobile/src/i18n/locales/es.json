@@ -3786,7 +3786,9 @@
       "stillSaving": "Aún guardando…",
       "thisComputer": "Este equipo",
       "workspaceOptions": "Opciones de espacio de trabajo",
-      "clearProjectFilter": "Borrar filtro de proyecto"
+      "clearProjectFilter": "Borrar filtro de proyecto",
+      "machines": "Máquinas",
+      "machinesDetail": "Agrupar los espacios de trabajo por equipo en este teléfono"
     },
     "hostBottomBar": {
       "workspaceOptions": "Opciones de espacio de trabajo",
@@ -3822,6 +3824,40 @@
       "trustArchiveScriptFailed": "Error al confiar en el script de archivado.",
       "keptUnconfirmed": "No se pudo verificar con Git, así que Orca conservó el espacio de trabajo.",
       "keptListed": "Git registra un checkout en esta ruta, así que Orca conservó el espacio de trabajo."
+    },
+    "organize": {
+      "notNow": "Ahora no",
+      "idleTitle_one": "1 proyecto inactivo desde hace {{days}}+ días",
+      "idleTitle_other": "{{count}} proyectos inactivos desde hace {{days}}+ días",
+      "idleTitle_many": "{{count}} proyectos inactivos desde hace {{days}}+ días",
+      "archive": "Archivar",
+      "clientsTitle": "Agrupar {{count}} proyectos por cliente",
+      "group": "Agrupar"
+    },
+    "machineHeader": {
+      "online": "En línea",
+      "offline": "Sin conexión",
+      "expandAll": "Expandir todo",
+      "collapseAll": "Contraer todo"
+    },
+    "projectActivity": {
+      "label": "{{working}} trabajando, {{needsYou}} esperándote"
+    },
+    "quickFilters": {
+      "all": "Todos",
+      "live": "Activos",
+      "needsYou": "Te necesita",
+      "thisMachine": "Este equipo",
+      "label": "Filtros rápidos"
+    },
+    "groupFold": {
+      "projects_one": "{{count}} proyecto",
+      "projects_other": "{{count}} proyectos",
+      "projects_many": "{{count}} proyectos",
+      "needsYou_one": "{{count}} te necesita",
+      "needsYou_other": "{{count}} te necesitan",
+      "needsYou_many": "{{count}} te necesitan",
+      "hint": "Mantén pulsado para contraer o expandir todo lo que contiene."
     }
   },
   "navigation": {

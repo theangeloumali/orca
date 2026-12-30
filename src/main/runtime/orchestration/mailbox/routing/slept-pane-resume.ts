@@ -32,9 +32,7 @@ export class SleptPaneResumer {
       if (opts.prepareOnly && !this.host.isGraphReady()) {
         throw new Error('Window is still restoring')
       }
-      const resumed = this.host
-        .getNotifier()
-        ?.resumeSleepingAgents(worktreeId, paneKey, opts.prepareOnly, opts.launchToken)
+      const resumed = this.host.getNotifier()?.resumeSleepingAgents(worktreeId, paneKey, opts)
       return (await resumed) === true
     }
     if (opts.prepareOnly) {

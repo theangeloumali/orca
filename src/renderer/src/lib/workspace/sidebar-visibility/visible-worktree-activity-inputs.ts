@@ -1,6 +1,9 @@
 import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
-import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
+import type {
+  TerminalLayoutSnapshot,
+  TerminalTab
+} from '../../../../../shared/workspace-layout/terminal-tab-types'
 import {
   getStructuredAgentSessionTabs,
   structuredTabPaneKey,
@@ -9,6 +12,7 @@ import {
 import { createWorktreeTabBucketProjection } from '@/lib/workspace/tabs/worktree-tab-bucket-projection'
 import { tabHasLivePty } from '../../../../../shared/workspace-layout/terminal-surfaces/tab-has-live-pty'
 import { sameWorktreeIdSet } from '@/lib/workspace/activity/worktree-activity-state'
+import { ownWorkspaceValues } from '@/lib/workspace/ownership/own-workspace-entries'
 import type { StructuredChatSleptAtByPaneKey } from '@/store/slices/agent-status/structured-sessions/structured-chat-slept-at'
 
 export type TerminalActivityTab = Pick<TerminalTab, 'id'>
@@ -93,6 +97,48 @@ export function getStructuredChatWorktreeIds(
   return showSleepingWorkspaces
     ? EMPTY_STRUCTURED_CHAT_WORKTREE_IDS
     : getWorktreeIdsWithStructuredChat(unifiedTabsByWorktree, structuredChatSleptAtByPaneKey)
+}
+
+export type TerminalLeafPtyIds = Pick<TerminalLayoutSnapshot, 'ptyIdsByLeafId'>
+let leafPtySource: Record<string, TerminalLayoutSnapshot> | null = null
+let leafPtyIds: Record<string, TerminalLeafPtyIds> = {}
+
+export function getTerminalLeafPtyIds(
+  terminalLayoutsByTabId: Record<string, TerminalLayoutSnapshot>
+): Record<string, TerminalLeafPtyIds> {
+  if (terminalLayoutsByTabId === leafPtySource) {
+    return leafPtyIds
+  }
+  leafPtySource = terminalLayoutsByTabId
+  const tabIds = Object.keys(terminalLayoutsByTabId)
+  const unchanged =
+    tabIds.length === Object.keys(leafPtyIds).length &&
+    tabIds.every(
+      (tabId) => leafPtyIds[tabId]?.ptyIdsByLeafId === terminalLayoutsByTabId[tabId]?.ptyIdsByLeafId
+    )
+  if (!unchanged) {
+    leafPtyIds = Object.fromEntries(
+      tabIds.map((tabId) => [
+        tabId,
+        { ptyIdsByLeafId: terminalLayoutsByTabId[tabId]?.ptyIdsByLeafId }
+      ])
+    )
+  }
+  return leafPtyIds
+}
+
+export function getOwnLivePtyIdsByTabId(
+  tabsByWorktree: Readonly<Record<string, readonly TerminalActivityTab[]>>,
+  ptyIdsByTabId: Readonly<Record<string, string[]>>
+): Record<string, string[]> {
+  const live: Record<string, string[]> = {}
+  for (const { id } of ownWorkspaceValues(tabsByWorktree).flat()) {
+    const ptyIds = ptyIdsByTabId[id]
+    if (ptyIds?.length) {
+      live[id] = ptyIds
+    }
+  }
+  return live
 }
 
 const EMPTY_LIVE_PTY_WORKTREE_IDS: ReadonlySet<string> = new Set()

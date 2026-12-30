@@ -1,6 +1,7 @@
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { searchKeywords } from '../../search/settings-search-keywords'
+import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
 
 export function getClaudeSubagentNavigationTitle(t: Translate = translate): string {
   return t(
@@ -10,6 +11,12 @@ export function getClaudeSubagentNavigationTitle(t: Translate = translate): stri
 }
 
 export function getClaudeSubagentNavigationDescription(t: Translate = translate): string {
+  if (IS_ORCA_DEV_APP) {
+    return t(
+      'auto.components.settings.claudeSubagentNavigation.orcaDevUnavailable',
+      'Unavailable in Orca Dev. Use Orca to manage Claude subagent navigation.'
+    )
+  }
   return t(
     'auto.components.settings.claudeSubagentNavigation.description',
     'Open subagents from the sidebar with Orca’s Claude CLI plugin.'

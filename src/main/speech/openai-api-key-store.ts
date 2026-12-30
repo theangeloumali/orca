@@ -11,7 +11,7 @@ import {
 } from '../../shared/secure-storage/secret-at-rest-protection'
 import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { ensureOrcaUserDir, orcaUserDir } from '../credentials/orca-user-directory'
+import { ensureOrcaStateDir, orcaStateDir } from '../credentials/orca-home-state-dir'
 
 type StoredOpenAiKey = {
   encryptedKeyBase64: string
@@ -21,7 +21,7 @@ const OPENAI_SPEECH_TOKEN_FILE = 'openai-speech-token.enc'
 let cachedOpenAiSpeechApiKey: string | null = null
 
 export function getOpenAiKeyPath(): string {
-  return join(orcaUserDir(), OPENAI_SPEECH_TOKEN_FILE)
+  return join(orcaStateDir(), OPENAI_SPEECH_TOKEN_FILE)
 }
 
 async function readLegacyJsonStoredOpenAiKey(): Promise<StoredOpenAiKey | null> {
@@ -77,7 +77,7 @@ export async function saveOpenAiSpeechApiKey(apiKey: string): Promise<void> {
     if (!trimmed) {
       throw new Error('OpenAI API key is required')
     }
-    await ensureOrcaUserDir()
+    await ensureOrcaStateDir()
     if (getSecretStore().isEncryptionAvailable()) {
       await stageCredentialFile(getOpenAiKeyPath(), getSecretStore().encryptString(trimmed))
       cachedOpenAiSpeechApiKey = trimmed

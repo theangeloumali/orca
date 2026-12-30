@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
 import { errorMessage } from '../../../shared/errors/error-message'
 import type { ElectronAutoUpdater } from '../electron-updater-loader'
+import { OFFICIAL_UPDATES_DISABLED } from '../fork-build-updates'
 import type { ResolvedDefaultReleaseFeed } from '../releases/resolve-default-release-feed'
 import { compareVersions, isValidVersion } from '../releases/updater-fallback'
 import type { TeamUpdatePolicy } from '../releases/updater-release-policy'
@@ -57,6 +58,9 @@ export function isWindowsBridgeOneHopEnabled(
   env: Readonly<Record<string, string | undefined>> = process.env,
   defaultEnabled: boolean = WINDOWS_BRIDGE_ONEHOP_ENABLED
 ): boolean {
+  if (OFFICIAL_UPDATES_DISABLED) {
+    return false
+  }
   const raw = env[WINDOWS_BRIDGE_ONEHOP_ENV]?.trim().toLowerCase()
   if (raw === '0' || raw === 'false') {
     return false

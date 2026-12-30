@@ -103,6 +103,7 @@ ORCA terminal read --terminal <handle> --screen --json
 ORCA terminal send --terminal <handle> --text '<command>' --enter --json
 ORCA terminal wait --terminal <handle> --for exit|tui-idle --timeout-ms <ms> --json
 ORCA terminal close --terminal <handle> --json
+ORCA terminal heal --environment "<name>" --json
 ```
 
 - Without `--terminal`, commands use the active terminal in your worktree. Keep the handle you were given; never look for a terminal by its `title`, because programs change it.
@@ -112,6 +113,7 @@ ORCA terminal close --terminal <handle> --json
 - Send only to shells, dev servers, REPLs and your own pane. Never type to another agent, and never answer its permission or trust menu: tell the user it is waiting. Accepted input is not a started turn, so never send again because nothing happened.
 - To wait for an agent use `--for tui-idle`, always with `--timeout-ms`.
 - `close --worktree <selector> --all` also removes saved tabs and resume records; when sessions should resume later, the user can put the workspace to Sleep instead. If Orca cannot confirm the stop, do not report it as stopped or try another host.
+- `terminal heal` restarts a host's terminal service when it went stale or lost folder access, then resumes its agents. It ends every terminal on that host, including one running the command, and refuses a second heal within a minute. Pass `--environment <name>` to heal a paired machine; a `skipped` result carries a `reason` and is not an error.
 - `terminal switch` changes what the user sees, so run it only when asked. It is a request: with `navigated: false`, or no answer, do not say the screen changed.
 - In `terminal split`, `--direction vertical` puts panes side by side and `horizontal` stacks them.
 

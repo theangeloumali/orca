@@ -2,13 +2,11 @@ import { TerminalPaneRecentImages } from './TerminalRecentImages'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { PaneTitleOverlayRect } from './pane-title-overlay-rects'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
-import type { CSSProperties, RefObject } from 'react'
-import { SquareTerminal, X } from 'lucide-react'
+import { useRef, type CSSProperties, type RefObject } from 'react'
+import { PANE_DRAG_THRESHOLD_PX } from '@/lib/pane-manager/pane-layout/pane-drag-pointer'
 import { focusPanePreservingOverlays } from '@/lib/pane-manager/pane-focus/pane-overlay-focus'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   canCloseTerminalPane,
@@ -17,13 +15,9 @@ import {
 import { isImeCompositionKeyDown } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import type { PtyTransport } from '../pty-transport/pty-transport-types'
 import { TerminalPaneHeaderDropSurface } from '../input/file-drop/TerminalPaneHeaderDropSurface'
-import { TerminalPaneResumeInChatButton } from '../chat/TerminalPaneResumeInChatButton'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
-import { NativeChatSettingsButton } from '../../native-chat/appearance/NativeChatSettingsButton'
-import { TerminalPaneSplitButton } from './TerminalPaneSplitButton'
-import { PaneHandOffButton } from '../../pane-header/PaneHandOffButton'
+import { TerminalPaneHeaderActions } from './TerminalPaneHeaderActions'
 import {
-  PaneHeaderButtons,
   isPaneHeaderButtonsTarget,
   type PaneHeaderSurface
 } from '../../pane-header/PaneHeaderButtons'
@@ -48,6 +42,8 @@ function restoredNotice(reasons: SessionRestoredBannerPaneReasons, paneId: numbe
     ? SESSION_RESUME_UNAVAILABLE_BANNER_TEXT
     : SESSION_RESTORED_BANNER_TEXT
 }
+
+type TitlePress = { x: number; y: number; dragged: boolean; released: boolean }
 
 /** The hideable buttons this pane can offer, and which UI it is showing. */
 function terminalPaneHeaderButtons(pane: {
@@ -160,6 +156,7 @@ export default function TerminalPaneHeaderOverlay({
   onRenameBlur
 }: TerminalPaneHeaderOverlayProps): React.JSX.Element {
   const t = useTranslate()
+  const titlePressRef = useRef<TitlePress | null>(null)
   const recentImagesEnabled =
     useAppStoreKey('settings', (s) => s?.terminalDroppedImagesPreview) !== false
   const hiddenButtons = useAppStoreKey('settings', hiddenPaneHeaderButtons)
@@ -276,7 +273,51 @@ export default function TerminalPaneHeaderOverlay({
                 <button
                   type="button"
                   className="pane-title-text"
-                  onClick={() => onStartRename(pane.id)}
+                  onPointerDown={(event) => {
+                    titlePressRef.current = {
+                      x: event.clientX,
+                      y: event.clientY,
+                      dragged: false,
+                      released: false
+                    }
+                    if (paneCount > 1) {
+                      onBeginPaneDrag(pane.id, event.currentTarget, event.nativeEvent)
+                    }
+                  }}
+                  onPointerMove={(event) => {
+                    // Sticky: a drag that returns to its start point still ended a drag.
+                    const press = titlePressRef.current
+                    if (
+                      press &&
+                      Math.hypot(event.clientX - press.x, event.clientY - press.y) >=
+                        PANE_DRAG_THRESHOLD_PX
+                    ) {
+                      press.dragged = true
+                    }
+                  }}
+                  onPointerUp={() => {
+                    if (titlePressRef.current) {
+                      titlePressRef.current.released = true
+                    }
+                  }}
+                  // A press the OS took away never gets its click, so it must not veto a later one.
+                  onPointerCancel={() => {
+                    titlePressRef.current = null
+                  }}
+                  // Capture is also released by the pointerup that ends a drag, before its click.
+                  onLostPointerCapture={() => {
+                    if (!titlePressRef.current?.released) {
+                      titlePressRef.current = null
+                    }
+                  }}
+                  onClick={() => {
+                    // The click that ends a title drag must not also open rename.
+                    const dragged = titlePressRef.current?.dragged === true
+                    titlePressRef.current = null
+                    if (!dragged) {
+                      onStartRename(pane.id)
+                    }
+                  }}
                   aria-label={t(
                     'auto.components.terminal.pane.TerminalPane.cc5a2dc706',
                     'Edit pane title: {{value0}}',
@@ -299,99 +340,25 @@ export default function TerminalPaneHeaderOverlay({
             </div>
             {/* Actions belong to the active tab; visible inactive groups show titles only. */}
             {showAlwaysOnHeaders ? (
-              <PaneHeaderButtons surface={surface} available={available}>
-                {shownButtons.includes('hand_off') ? (
-                  <PaneHandOffButton
-                    surface={surface}
-                    onHandOff={() => onContinueAgentSessionInNewSession?.(pane)}
-                  />
-                ) : null}
-                {canShowTerminal && isActivePane ? (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="pane-title"
-                        size="icon-xs"
-                        aria-label={t(
-                          'components.native-chat.toggle.showTerminal',
-                          'Show terminal'
-                        )}
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          onShowTerminal?.()
-                        }}
-                      >
-                        <SquareTerminal className="size-3" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" sideOffset={4}>
-                      {t('components.native-chat.toggle.showTerminal', 'Show terminal')}
-                    </TooltipContent>
-                  </Tooltip>
-                ) : shownButtons.includes('resume_in_chat') ? (
-                  <TerminalPaneResumeInChatButton
-                    tabId={tabId}
-                    worktreeId={worktreeId}
-                    paneKey={makePaneKey(tabId, pane.leafId)}
-                  />
-                ) : null}
-                {shownButtons.includes('split') ? (
-                  <TerminalPaneSplitButton
-                    isActivePane={isActivePane}
-                    side={overlayRect.splitSide}
-                    onSplit={(direction) => onSplitPane(pane, direction)}
-                  />
-                ) : null}
-                {title ? (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="pane-title-close"
-                        size="icon-xs"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          onRemoveTitle(pane.id)
-                          focusPanePreservingOverlays(pane)
-                        }}
-                        aria-label={t(
-                          'auto.components.terminal.pane.TerminalPane.f984ab2a30',
-                          'Remove pane title: {{value0}}',
-                          { value0: title }
-                        )}
-                      >
-                        <X className="size-3" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" sideOffset={4}>
-                      {t('auto.components.terminal.pane.TerminalPane.ac112e9036', 'Remove title')}
-                    </TooltipContent>
-                  </Tooltip>
-                ) : null}
-                {showCloseButton ? (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="pane-title-close"
-                        size="icon-xs"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          onClosePane(pane.id)
-                        }}
-                        aria-label={closeLabel}
-                      >
-                        <X className="size-3" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" sideOffset={4}>
-                      {closeLabel}
-                    </TooltipContent>
-                  </Tooltip>
-                ) : null}
-                {canShowTerminal && isActivePane ? <NativeChatSettingsButton /> : null}
-              </PaneHeaderButtons>
+              <TerminalPaneHeaderActions
+                pane={pane}
+                tabId={tabId}
+                worktreeId={worktreeId}
+                isActivePane={isActivePane}
+                surface={surface}
+                available={available}
+                shownButtons={shownButtons}
+                title={title}
+                splitSide={overlayRect.splitSide}
+                showCloseButton={showCloseButton}
+                closeLabel={closeLabel}
+                canShowTerminal={canShowTerminal}
+                onShowTerminal={onShowTerminal}
+                onContinueAgentSessionInNewSession={onContinueAgentSessionInNewSession}
+                onSplitPane={onSplitPane}
+                onRemoveTitle={onRemoveTitle}
+                onClosePane={onClosePane}
+              />
             ) : null}
           </>
         )}
