@@ -17,6 +17,7 @@ import type { ClientGroupingHintRow } from './client-grouping-hint-row'
 import { getVisibleSidebarHostIds } from './host-filtering'
 import { addMachineSectionRows } from './host-section-machine-rows'
 import { localizeRowsToHost } from './project-header-localization'
+import type { SidebarOccurrencePlan } from './sidebar-row-host'
 
 export type HostSectionOption = {
   id: ExecutionHostId
@@ -51,6 +52,7 @@ export type HostSectionRow = Row | HostHeaderRow | ClientGroupingHintRow
 export type AddHostSectionRowsArgs = {
   rows: readonly Row[]
   hostOptions: readonly HostSectionOption[]
+  workspaceHostOrder?: readonly ExecutionHostId[]
   workspaceHostScope: ExecutionHostScope
   visibleWorkspaceHostIds?: readonly ExecutionHostId[] | null
   defaultHostId: ExecutionHostId
@@ -65,6 +67,7 @@ export type AddHostSectionRowsArgs = {
   showHostSections?: boolean
   /** Places a project group with no rows of its own in its projects' host sections. */
   getProjectGroupHostIds?: (groupId: string) => readonly ExecutionHostId[]
+  hostIdOf: SidebarOccurrencePlan['hostIdOf']
   /** The checkout whose icon a project header shared by every host draws. */
   getProjectIconRepo?: (sectionKey: string) => Repo | undefined
 }

@@ -9,6 +9,7 @@ import { UpdateChecks } from '../checks/update-checks'
 import * as updaterService from '../updater-service'
 import { beginWslMoveUndoRun } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-running-moves'
 import { isWindowsBridgeOneHopEnabled } from '../windows-bridge-onehop/config'
+import { UpdateDownloads } from './update-downloads'
 import { UpdaterSetup } from './updater-setup'
 import type { UpdateInstallTrigger } from './updater-state'
 
@@ -141,6 +142,21 @@ describe('fork release builds', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     expect(beginInBackground).not.toHaveBeenCalled()
     expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled()
+  })
+
+  it('never downloads an offered update from the official feed when automatic updates are on', async () => {
+    const downloadOffer = vi.spyOn(UpdateDownloads.prototype, 'downloadOfferAutomatically')
+    const updater = new UpdaterSetup()
+    updater.setupAutoUpdater(null, {
+      getAutomaticUpdates: () => true,
+      getLastUpdateCheckAt: Date.now
+    })
+    updater.fork.publishExternalStatus({ state: 'available', version: '1.1.0', changelog: null })
+    updater.applyAutomaticUpdatesSetting()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(downloadOffer).not.toHaveBeenCalled()
+    expect(autoUpdater.downloadUpdate).not.toHaveBeenCalled()
+    expect(updater.getUpdateStatus()).toMatchObject({ state: 'available', version: '1.1.0' })
   })
 
   it('answers a menu check with "no update" instead of checking the official feed', async () => {

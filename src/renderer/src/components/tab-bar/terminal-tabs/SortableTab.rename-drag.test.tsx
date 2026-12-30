@@ -2,7 +2,7 @@
 import { DndContext, useDndContext, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { TabDragPointerSensor } from '../../tab-group/drag/tab-drag-pointer-sensor'
 import { TabStripTooltipProvider } from '../strip/TabStripTooltipProvider'
 import SortableTab from './SortableTab'
@@ -99,9 +99,13 @@ async function renameWith(
 
 describe('SortableTab drag after rename', () => {
   beforeAll(async () => {
+    vi.stubGlobal('api', { app: { onAutomaticUnload: () => () => {} } })
     await import('./SortableTabContextMenu')
   })
   afterEach(cleanup)
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
 
   it('drags before any rename', () => {
     render(<Strip title="Terminal" />)

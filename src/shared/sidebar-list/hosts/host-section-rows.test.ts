@@ -100,6 +100,7 @@ describe('addHostSectionRows machine sections', () => {
       visibleWorkspaceHostIds: null,
       defaultHostId: LOCAL_EXECUTION_HOST_ID,
       localHostLabel: 'M5 Max',
+      hostIdOf: () => LOCAL_EXECUTION_HOST_ID,
       preferProjectGrouping: true,
       showHostSections: true
     })
@@ -122,6 +123,7 @@ describe('addHostSectionRows machine sections', () => {
       visibleWorkspaceHostIds: null,
       defaultHostId: LOCAL_EXECUTION_HOST_ID,
       localHostLabel: 'M5 Max',
+      hostIdOf: () => LOCAL_EXECUTION_HOST_ID,
       preferProjectGrouping: true,
       showHostSections: false
     })

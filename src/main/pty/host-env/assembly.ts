@@ -27,6 +27,8 @@ import { buildLaunchProxyEnv } from '../../../shared/network/network-proxy'
 import { isTuiAgentEnabled } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { PtyHookSelection } from '../../agent-hooks/installation/agent-hook-host-settings'
 import type { BuildPtyHostEnvOptions } from './types'
+import { toWindowsWslUncPath } from '#shared/file-access/wsl-paths'
+import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
 import { stripInheritedOrcaCodexHomeOverride } from './codex-home'
 import {
   clearPiAgentShadowEnv,
@@ -43,6 +45,7 @@ import { applyManagedDataAccountEnvironment } from '../../managed-data-accounts/
 import { applyOpenCodeStatusPluginEnv, captureOpenCodeSourceConfig } from './opencode-config'
 import { applyRemoteViewerClipboardEnv } from './remote-viewer-clipboard-env'
 import { IS_ORCA_DEV_APP } from '#shared/fork/orca-dev-app-flag'
+import { applyCustomCliHookPresetEnv } from './custom-cli-hook-env'
 
 function ensureMuseManagedHooksForPty(
   museConfigHome: string | undefined,
@@ -244,6 +247,8 @@ export function buildPtyHostEnv(
       Object.assign(baseEnv, primeEnv)
       exposePiManagedExtensionEnv(baseEnv, 'prime-agent', primeEnv)
     }
+
+    applyCustomCliHookPresetEnv(id, baseEnv, opts, preexistingPiAgentDir)
   } else {
     for (const name of ['PI', 'OMP']) {
       restoreOrStripOverlayEnv(baseEnv, {
@@ -281,9 +286,18 @@ export function buildPtyHostEnv(
     delete baseEnv.ORCA_CODEX_HOME
     delete baseEnv.ORCA_CODEX_LAUNCH_PREFLIGHT
   } else if (opts.selectedCodexHomePath) {
-    baseEnv.CODEX_HOME = opts.selectedCodexHomePath
+    let launchHome = opts.selectedCodexHomePath
+    const distro = opts.wslDistro
+    if (opts.isWsl && distro) {
+      // Older daemons require the exact launch spelling before forwarding the guest home.
+      const home = parseWslPath(launchHome)
+      if (home && home.distro !== distro && home.distro.toLowerCase() === distro.toLowerCase()) {
+        launchHome = toWindowsWslUncPath(home.linuxPath, distro)
+      }
+    }
+    baseEnv.CODEX_HOME = launchHome
     // Startup files may re-export CODEX_HOME; wrappers restore this pane's selected runtime home.
-    baseEnv.ORCA_CODEX_HOME = opts.selectedCodexHomePath
+    baseEnv.ORCA_CODEX_HOME = launchHome
     const preflightCommand = resolveCodexShellLaunchPreflightCommand({
       hooksEnabled:
         opts.agentStatusHooksEnabled &&

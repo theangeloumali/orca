@@ -31,14 +31,6 @@ export function createUiTrustActions(set: AppStoreSet, get: AppStoreGet): Partia
         return { setupScriptPromptDismissedRepoIds: next }
       }),
     setupGuideSidebarDismissed: false,
-    setSetupGuideSidebarDismissed: (dismissed) =>
-      set((s) => {
-        if (s.setupGuideSidebarDismissed === dismissed) {
-          return s
-        }
-        window.api.ui.set({ setupGuideSidebarDismissed: dismissed }).catch(console.error)
-        return { setupGuideSidebarDismissed: dismissed }
-      }),
     setupGuideBrowserMilestoneMigrated: true,
     setupGuideBrowserMilestoneLegacyComplete: false,
     markSetupGuideBrowserMilestoneMigrated: (legacyComplete) =>
@@ -83,36 +75,6 @@ export function createUiTrustActions(set: AppStoreSet, get: AppStoreGet): Partia
         window.api.ui.set({ mobileEmulatorAgentSetupDismissed: true }).catch(console.error)
         return { mobileEmulatorAgentSetupDismissed: true }
       }),
-    projectOrderManualDefaultNoticeDismissed: true,
-    dismissProjectOrderManualDefaultNotice: () =>
-      set((s) => {
-        if (s.projectOrderManualDefaultNoticeDismissed) {
-          return s
-        }
-        window.api.ui.set({ projectOrderManualDefaultNoticeDismissed: true }).catch(console.error)
-        return { projectOrderManualDefaultNoticeDismissed: true }
-      }),
-    // Why: default true so pre-hydration / new sessions never flash the change notice before persistence resolves.
-    usagePercentageDisplayChangeNoticeDismissed: true,
-    dismissUsagePercentageDisplayChangeNotice: () =>
-      set((s) => {
-        if (s.usagePercentageDisplayChangeNoticeDismissed) {
-          return s
-        }
-        window.api.ui
-          .set({ usagePercentageDisplayChangeNoticeDismissed: true })
-          .catch(console.error)
-        return { usagePercentageDisplayChangeNoticeDismissed: true }
-      }),
-    statusBarCompactChangeNoticeDismissed: true,
-    dismissStatusBarCompactChangeNotice: () =>
-      set((s) => {
-        if (s.statusBarCompactChangeNoticeDismissed) {
-          return s
-        }
-        window.api.ui.set({ statusBarCompactChangeNoticeDismissed: true }).catch(console.error)
-        return { statusBarCompactChangeNoticeDismissed: true }
-      }),
     dismissedIdleProjectsKey: null,
     dismissIdleProjects: (idleProjectsKey) => {
       // Union like main does, so this window and the saved profile agree before a restart.
@@ -152,15 +114,6 @@ export function createUiTrustActions(set: AppStoreSet, get: AppStoreGet): Partia
         }
         window.api.ui.set({ codexTerminalServerIsolationNoticeSeen: true }).catch(console.error)
         return { codexTerminalServerIsolationNoticeSeen: true }
-      }),
-    botFollowUpsChangeNoticeSeen: true,
-    markBotFollowUpsChangeNoticeSeen: () =>
-      set((s) => {
-        if (s.botFollowUpsChangeNoticeSeen) {
-          return s
-        }
-        window.api.ui.set({ botFollowUpsChangeNoticeSeen: true }).catch(console.error)
-        return { botFollowUpsChangeNoticeSeen: true }
       }),
     // Why default true: only a hydrated new profile's explicit false holds back the first prompt.
     localBaseRefSuggestionFirstSkipped: true,

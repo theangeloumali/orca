@@ -9,6 +9,7 @@ import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status
 import type { WorktreeStatus } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
 import { FilledBellIcon } from '../identity/worktree-card-glyphs'
 import StatusIndicator from './StatusIndicator'
+import { useWorktreeCardTitleStatus } from './worktree-card-title-status'
 import { useWorktreeCardSlotState } from './use-worktree-card-slot-state'
 import { laneStatusWithLineage } from './worktree-card-lineage-lane-status'
 import { SessionRowHighlight } from './SessionRowHighlight'
@@ -114,7 +115,13 @@ export function WorktreeCardStatusSlot({
   const t = useTranslate()
   const collectionChecks = reviewChecks && reviewChecks.total > 1 ? reviewChecks : undefined
   const isReviewStale = reviewStale || Boolean(collectionChecks?.stale)
-  const { activity, isSleeping, vmRuntime, vmWaking } = useWorktreeCardSlotState(worktreeId)
+  const {
+    activity,
+    isSleeping: workspaceSleeping,
+    vmRuntime,
+    vmWaking
+  } = useWorktreeCardSlotState(worktreeId)
+  const isSleeping = useWorktreeCardTitleStatus()?.sleeping ?? workspaceSleeping
   const status = statusOverride ?? laneStatusWithLineage(activity, lineageStatus)
   const rowHighlight = <SessionRowHighlight status={statusOverride ?? activity} />
   const withRowHighlight = (slot: React.ReactNode): React.JSX.Element => (

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import { THREAD_HOME_REQUEST } from '#shared/folder-workspaces/thread-home'
 import type { Repo } from '#shared/repository/repo-types'
 import type { HostHeaderRow, HostSectionRow } from '#shared/sidebar-list/hosts/host-section-rows'
 import { suggestClientGroups } from '#shared/sidebar-list/project-groups/client-suggestions'
 import { makeWorktree } from '../../../../store/slices/worktrees/worktree.test-fixture'
+import { makeFolderWorkspace } from '../../workspace-creation/folder/folder-workspace-composer-submit-fixtures'
+import { mergeNoProjectRows } from '../listing/no-project-rows'
 import { estimateRenderRowSize, HOST_HEADER_ROW_HEIGHT } from '../viewport/virtual-rows'
 import {
   getClientGroupingHintRows,
@@ -52,6 +55,16 @@ function hostHeader(hostId: ExecutionHostId, collapsed = false): HostHeaderRow {
     count: 0,
     defaultHostId: 'local'
   }
+}
+
+function withThread(rows: HostSectionRow[]): HostSectionRow[] {
+  return mergeNoProjectRows({
+    rows,
+    homes: [makeFolderWorkspace({ projectGroupId: THREAD_HOME_REQUEST })],
+    collapsedGroups: new Set(),
+    hostOptions: [],
+    defaultHostId: 'local'
+  })
 }
 
 const zkidz = [project('orca'), project('aicc'), project('site')]
@@ -106,6 +119,62 @@ describe('insertClientGroupingHintRows', () => {
       'item',
       'client-grouping-hint',
       'header'
+    ])
+  })
+
+  it('keeps a pinned folder workspace inside the Pinned section, above the hint', () => {
+    const [folder] = withThread([])
+    if (folder?.type !== 'folder-workspace') {
+      throw new Error('Expected a folder workspace row')
+    }
+    const pinnedFolder: HostSectionRow = { ...folder, pinnedRowKey: 'pinned:folder' }
+    const rows = [
+      header('pinned'),
+      item('pinned'),
+      pinnedFolder,
+      item('pinned'),
+      header('repo:orca')
+    ]
+    const flat = insertClientGroupingHintRows(rows, hintsFor(zkidz))
+    expect(flat.map((row) => row.type)).toEqual([
+      'header',
+      'item',
+      'folder-workspace',
+      'item',
+      'client-grouping-hint',
+      'header'
+    ])
+  })
+
+  it('puts the hint next to the projects, below threads without a project', () => {
+    const flat = insertClientGroupingHintRows(
+      withThread([header('repo:orca'), item('repo:orca')]),
+      hintsFor(zkidz)
+    )
+    expect(flat.map((row) => row.type)).toEqual([
+      'folder-workspace',
+      'client-grouping-hint',
+      'header',
+      'item'
+    ])
+    const underMachine = insertClientGroupingHintRows(
+      withThread([hostHeader('local'), header('repo:orca')]),
+      hintsFor(zkidz)
+    )
+    expect(underMachine.map((row) => row.type)).toEqual([
+      'host-header',
+      'folder-workspace',
+      'client-grouping-hint',
+      'header'
+    ])
+  })
+
+  it('keeps the hint of a machine that lists only threads', () => {
+    const rows = insertClientGroupingHintRows(withThread([hostHeader('local')]), hintsFor(zkidz))
+    expect(rows.map((row) => row.type)).toEqual([
+      'host-header',
+      'folder-workspace',
+      'client-grouping-hint'
     ])
   })
 

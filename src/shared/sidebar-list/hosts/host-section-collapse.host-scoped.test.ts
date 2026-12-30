@@ -122,6 +122,7 @@ function plannedRowsWithGroupCollapsed(args: {
     {
       plan,
       hostScoped: hasHostScopedCollapse(view),
+      workspaceHostOrder: [],
       orderedHostOptions: args.hostOptions
     },
     view,

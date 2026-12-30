@@ -23,7 +23,7 @@ const REFUSAL = "Orca Dev doesn't update remote servers; use Orca."
 async function loadDecisionInOrcaDev() {
   vi.stubGlobal('ORCA_FORK_DEV_APP', true)
   vi.resetModules()
-  return import('./orcad-managed-update-decision')
+  return import('./updates/orcad-managed-update-decision')
 }
 
 describe('managed orcad updates from Orca Dev', () => {
@@ -65,7 +65,7 @@ describe('managed orcad updates from Orca Dev', () => {
       admitOrcadRecordForIntent,
       availableManagedOrcadUpdate,
       refuseOrcadDeployFromOrcaDev
-    } = await import('./orcad-managed-update-decision')
+    } = await import('./updates/orcad-managed-update-decision')
     const update = { action: 'update' }
     for (const host of [input, stopped, empty]) {
       expect(planManagedOrcadAutoUpdate(host)).toEqual(update)

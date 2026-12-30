@@ -117,8 +117,8 @@ export function withUnmountedNoProjectRows(
   return mergeNoProjectRows({
     rows,
     homes,
-    label: '',
     collapsedGroups,
+    workspaceHostOrder: state.workspaceHostOrder,
     hostOptions: rows.some((row) => row.type === 'host-header')
       ? orderedHostOptions(state, statuses)
       : [],
@@ -339,6 +339,7 @@ export function computeRenderedSidebarRows(
         {
           plan,
           hostScoped,
+          workspaceHostOrder: state.workspaceHostOrder,
           orderedHostOptions: orderedHostOptions(state, statuses)
         },
         {

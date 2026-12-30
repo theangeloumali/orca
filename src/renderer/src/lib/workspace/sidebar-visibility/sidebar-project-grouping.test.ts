@@ -112,6 +112,7 @@ function machineSection(showMachineSections: boolean, hostId: string): string[] 
     visibleWorkspaceHostIds: null,
     defaultHostId: 'local',
     localHostLabel: 'M5 Max',
+    hostIdOf: plan.occurrencePlan.hostIdOf,
     preferProjectGrouping: true,
     showHostSections: true
   })

@@ -37,7 +37,7 @@ import {
   type OrcadRunningAdoption
 } from '../activation/orcad-running-version-adoption'
 import { readLocalFullVersion } from '../install/remote-versioned-install'
-import { refuseOrcadDeployFromOrcaDev } from './orcad-managed-update-decision'
+import { refuseOrcadDeployFromOrcaDev } from './updates/orcad-managed-update-decision'
 
 import { ORCAD_ACTIVATION_POLICY_REFUSED_CODE } from '../activation/orcad-installed-activation'
 import type { OrcadDeployOptions } from '../install/orcad-remote-deploy'

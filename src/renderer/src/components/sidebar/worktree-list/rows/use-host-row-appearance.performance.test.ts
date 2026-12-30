@@ -54,6 +54,7 @@ const SECTION_ROWS = addHostSectionRows({
   workspaceHostScope: ALL_EXECUTION_HOSTS_SCOPE,
   defaultHostId: 'local',
   localHostLabel: 'M5',
+  hostIdOf: () => 'local',
   showHostSections: true
 })
 const titleWrite = (title: string) => ({

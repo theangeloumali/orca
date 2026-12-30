@@ -7,6 +7,7 @@ import { useRef, useState } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
+import { PaneLinkTooltip } from '@/lib/pane-manager/terminal-links/pane-link-tooltip'
 import { PANE_DRAG_THRESHOLD_PX } from '@/lib/pane-manager/pane-layout/pane-drag-pointer'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { isTerminalLeafId } from '#shared/workspace-layout/stable-pane-id'
@@ -19,13 +20,14 @@ function makePane(id: number): ManagedPane {
   if (!isTerminalLeafId(leafId)) {
     throw new Error('fixture leaf id is not a terminal leaf id')
   }
+  const terminal = new Terminal()
   return {
     id,
     leafId,
     stablePaneId: leafId,
-    terminal: new Terminal(),
+    terminal,
     container: document.createElement('div'),
-    linkTooltip: document.createElement('div'),
+    linkTooltip: new PaneLinkTooltip(terminal),
     fitAddon: new FitAddon(),
     searchAddon: new SearchAddon(),
     serializeAddon: new SerializeAddon()

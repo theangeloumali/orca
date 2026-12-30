@@ -12,7 +12,7 @@ import type {
   SettingsPaletteItem
 } from '../worktree-jump-palette-model'
 import type { WorktreeJumpPaletteController } from '../use-worktree-jump-palette-controller'
-import { PaletteHostBadgeChip } from './worktree-jump-palette-row-content'
+import { PaletteHostBadgeChip } from '@/components/cmd-j/PaletteHostBadgeChip'
 import { BROWSER_NAVIGATION_ACTION_ID } from '../../cmd-j/browser-navigation-action'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
 import {

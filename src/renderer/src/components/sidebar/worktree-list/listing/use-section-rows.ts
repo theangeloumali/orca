@@ -191,12 +191,18 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     () => rowPlan.render(rowCollapsedGroups),
     [rowPlan, rowCollapsedGroups]
   )
-  const { orderedHostOptions, hostDragActive, setHostDragActive, handleReorderHostSections } =
-    useHostSectionOrder(hostOptions)
+  const {
+    workspaceHostOrder,
+    orderedHostOptions,
+    hostDragActive,
+    setHostDragActive,
+    handleReorderHostSections
+  } = useHostSectionOrder(hostOptions)
   const sectionRows = useMemo(() => {
     const sectioned = addHostSectionRows({
       rows,
       hostOptions: orderedHostOptions,
+      workspaceHostOrder,
       workspaceHostScope: args.workspaceHostScope,
       visibleWorkspaceHostIds: args.visibleWorkspaceHostIds,
       defaultHostId,
@@ -207,6 +213,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
       preferProjectGrouping: true,
       showHostSections: showMachineSections,
       getProjectGroupHostIds: rowPlan.getProjectGroupHostIds,
+      hostIdOf: rowPlan.occurrencePlan.hostIdOf,
       getProjectIconRepo: rowPlan.getProjectIconRepo
     })
     return hostScopedGroups
@@ -225,20 +232,24 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     hostDragActive,
     hostScopedGroups,
     orderedHostOptions,
+    workspaceHostOrder,
     rowPlan.getProjectGroupHostIds,
+    rowPlan.occurrencePlan.hostIdOf,
     rowPlan.getProjectIconRepo,
     rows,
     showMachineSections
   ])
-  const headerHostOptions: readonly ExecutionHostRegistryEntry[] = hostOptions
+  const headerHostOptions: readonly ExecutionHostRegistryEntry[] = orderedHostOptions
   return {
     occurrencePlan: rowPlan.occurrencePlan,
     hostOptions: headerHostOptions,
+    workspaceHostOrder,
     effectiveCollapsedGroups,
     rows,
     sectionRows,
     allRepoIds,
     placeholderRepoIds,
+    hostDragActive,
     handleReorderHostSections,
     setHostDragActive
   }

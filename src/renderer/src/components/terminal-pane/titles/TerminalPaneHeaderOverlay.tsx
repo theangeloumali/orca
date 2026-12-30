@@ -17,6 +17,14 @@ import type { PtyTransport } from '../pty-transport/pty-transport-types'
 import { TerminalPaneHeaderDropSurface } from '../input/file-drop/TerminalPaneHeaderDropSurface'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import { TerminalPaneHeaderActions } from './TerminalPaneHeaderActions'
+import {
+  isPaneHeaderButtonsTarget,
+  type PaneHeaderSurface
+} from '../../pane-header/PaneHeaderButtons'
+import {
+  hiddenPaneHeaderButtons,
+  type HideablePaneHeaderButton
+} from '#shared/workspace-layout/pane-header-buttons'
 import { PaneHeaderTitle } from './PaneHeaderTitle'
 import { usePaneHeaderTabSources } from './use-pane-header-title'
 import {
@@ -36,6 +44,27 @@ function restoredNotice(reasons: SessionRestoredBannerPaneReasons, paneId: numbe
 }
 
 type TitlePress = { x: number; y: number; dragged: boolean; released: boolean }
+
+/** The hideable buttons this pane can offer, and which UI it is showing. */
+function terminalPaneHeaderButtons(pane: {
+  isActivePane: boolean
+  canShowTerminal?: boolean
+  canHandOff?: boolean
+  canResumeInChat?: boolean
+  showSplitButton: boolean
+}): { surface: PaneHeaderSurface; available: HideablePaneHeaderButton[] } {
+  const available: HideablePaneHeaderButton[] = []
+  if (pane.isActivePane && pane.canHandOff) {
+    available.push('hand_off')
+  }
+  if (pane.isActivePane && pane.canResumeInChat && !pane.canShowTerminal) {
+    available.push('resume_in_chat')
+  }
+  if (pane.showSplitButton) {
+    available.push('split')
+  }
+  return { surface: pane.isActivePane && pane.canShowTerminal ? 'chat' : 'terminal', available }
+}
 
 type TerminalPaneHeaderOverlayProps = {
   tabId: string
@@ -130,6 +159,7 @@ export default function TerminalPaneHeaderOverlay({
   const titlePressRef = useRef<TitlePress | null>(null)
   const recentImagesEnabled =
     useAppStoreKey('settings', (s) => s?.terminalDroppedImagesPreview) !== false
+  const hiddenButtons = useAppStoreKey('settings', hiddenPaneHeaderButtons)
   const tabSources = usePaneHeaderTabSources(tabId, worktreeId)
 
   const renderPaneHeader = (
@@ -152,6 +182,14 @@ export default function TerminalPaneHeaderOverlay({
     if (!showHeader || !overlayRect) {
       return null
     }
+    const { surface, available } = terminalPaneHeaderButtons({
+      isActivePane,
+      canShowTerminal,
+      canHandOff: canContinueAgentSessionInNewSession,
+      canResumeInChat: canResumeInNewNativeChat,
+      showSplitButton
+    })
+    const shownButtons = available.filter((button) => !hiddenButtons.includes(button))
     const canDrag = paneCount > 1 || (hasPaneHeader && !isTabPinned)
     return (
       <TerminalPaneHeaderDropSurface
@@ -174,7 +212,11 @@ export default function TerminalPaneHeaderOverlay({
               }
             : undefined
         }
-        onContextMenuCapture={(event) => onPaneTitleContextMenu(event, pane.id)}
+        onContextMenuCapture={(event) => {
+          if (!isPaneHeaderButtonsTarget(event.target)) {
+            onPaneTitleContextMenu(event, pane.id)
+          }
+        }}
         style={{
           left: overlayRect.left,
           top: overlayRect.top,
@@ -303,15 +345,15 @@ export default function TerminalPaneHeaderOverlay({
                 tabId={tabId}
                 worktreeId={worktreeId}
                 isActivePane={isActivePane}
+                surface={surface}
+                available={available}
+                shownButtons={shownButtons}
                 title={title}
-                showSplitButton={showSplitButton}
                 splitSide={overlayRect.splitSide}
                 showCloseButton={showCloseButton}
                 closeLabel={closeLabel}
                 canShowTerminal={canShowTerminal}
                 onShowTerminal={onShowTerminal}
-                canResumeInNewNativeChat={canResumeInNewNativeChat}
-                canContinueAgentSessionInNewSession={canContinueAgentSessionInNewSession}
                 onContinueAgentSessionInNewSession={onContinueAgentSessionInNewSession}
                 onSplitPane={onSplitPane}
                 onRemoveTitle={onRemoveTitle}

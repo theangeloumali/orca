@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react'
+import React, { Suspense, useRef } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { showsThreadListOnly } from '#shared/settings/unified-sidebar-view'
+import { useLauncherIntro } from '../../unified-intro/launcher-intro'
 import { SidebarOptionsPopover } from './SidebarOptionsPopover'
 import { ClientGroupingSheet } from '../client-grouping/ClientGroupingSheet'
 import { useWorkspaceOptionsFilterBadge } from './use-workspace-options-filter-badge'
@@ -22,6 +23,14 @@ const LazyWorktreeCardsKeptHintContent = lazy(
       default: module.WorktreeCardsKeptHintContent
     })),
   { reloadKey: 'worktree-cards-kept-hint-content' }
+)
+
+const LazyThreadsViewHint = lazy(
+  () =>
+    import('../../unified-intro/ThreadsViewHint').then((module) => ({
+      default: module.ThreadsViewHint
+    })),
+  { reloadKey: 'threads-view-hint' }
 )
 
 const dismissKeptHint = (): void => useAppStore.getState().setWorktreeCardsIntroKeptHintOpen(false)
@@ -48,6 +57,16 @@ const SidebarWorkspaceOptionsMenu = React.memo(function SidebarWorkspaceOptionsM
   const activeFilterCount = badge.activeFilterCount - (threadListOnly ? workspaceFilterCount : 0)
   const hasAnyFilter = activeFilterCount > 0
   const keptHintOpen = useAppStoreKey('worktreeCardsIntroKeptHintOpen')
+  const introducing = useLauncherIntro((state) => state.open)
+  const unified = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalUnifiedSidebar === true
+  )
+  const touring = useAppStoreKey('activeContextualTourId', (id) => id !== null)
+  const underDialog = useAppStoreKey('activeModal', (modal) => modal !== 'none')
+  const threadsHintOpen =
+    introducing && unified && !threadListOnly && !keptHintOpen && !touring && !underDialog
+  const buttonRef = useRef<HTMLButtonElement>(null)
 
   const workspaceOptions = t(
     'auto.components.sidebar.SidebarWorkspaceOptionsMenu.9919ae1082',
@@ -87,6 +106,7 @@ const SidebarWorkspaceOptionsMenu = React.memo(function SidebarWorkspaceOptionsM
     // Why: mounted beside its menu item, the sheet opens even when the list shows its empty state.
     <>
       <SidebarOptionsPopover
+        buttonRef={buttonRef}
         ariaLabel={threadLabel ?? workspaceAriaLabel}
         tooltip={threadLabel ?? workspaceTooltip}
         preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
@@ -94,11 +114,11 @@ const SidebarWorkspaceOptionsMenu = React.memo(function SidebarWorkspaceOptionsM
         hint={{
           open: keptHintOpen,
           onDismiss: dismissKeptHint,
-          content: keptHintOpen ? (
+          content: (
             <Suspense fallback={null}>
               <LazyWorktreeCardsKeptHintContent />
             </Suspense>
-          ) : null
+          )
         }}
       >
         <WorkspaceOptionsMenuItems
@@ -120,6 +140,11 @@ const SidebarWorkspaceOptionsMenu = React.memo(function SidebarWorkspaceOptionsM
           </>
         )}
       </SidebarOptionsPopover>
+      {threadsHintOpen ? (
+        <Suspense fallback={null}>
+          <LazyThreadsViewHint anchorRef={buttonRef} />
+        </Suspense>
+      ) : null}
       <ClientGroupingSheet />
     </>
   )

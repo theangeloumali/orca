@@ -146,6 +146,7 @@ describe('addHostSectionRows group placement across machines', () => {
     visibleWorkspaceHostIds: [LOCAL_EXECUTION_HOST_ID, M1_HOST_ID],
     defaultHostId: LOCAL_EXECUTION_HOST_ID,
     localHostLabel: 'M5 Max',
+    hostIdOf: () => LOCAL_EXECUTION_HOST_ID,
     preferProjectGrouping: true
   })
 
@@ -191,6 +192,7 @@ describe('addHostSectionRows nested and non-local group placement', () => {
       visibleWorkspaceHostIds: hostIds,
       defaultHostId: LOCAL_EXECUTION_HOST_ID,
       localHostLabel: 'M5 Max',
+      hostIdOf: () => LOCAL_EXECUTION_HOST_ID,
       preferProjectGrouping: true
     })
   const localRepo = repoOn('local-app')

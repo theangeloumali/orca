@@ -8,6 +8,7 @@ export type IntegrationCredentialService =
   | 'Gitea'
   | 'Telegram'
   | 'Lark'
+  | 'chat app'
 
 export function credentialDecryptionMessage(service: IntegrationCredentialService): string {
   return `Could not decrypt saved ${service} credential. Approve Keychain access or reconnect ${service}.`
@@ -22,7 +23,8 @@ export function isIntegrationCredentialDecryptionError(error: unknown): boolean 
     message.includes(credentialDecryptionMessage('Bitbucket')) ||
     message.includes(credentialDecryptionMessage('Google')) ||
     message.includes(credentialDecryptionMessage('Telegram')) ||
-    message.includes(credentialDecryptionMessage('Lark'))
+    message.includes(credentialDecryptionMessage('Lark')) ||
+    message.includes(credentialDecryptionMessage('chat app'))
   )
 }
 

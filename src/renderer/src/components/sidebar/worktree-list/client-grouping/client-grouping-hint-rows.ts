@@ -2,22 +2,27 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '#shared/execution-host/execution-host'
+import { isThreadHomeRequestOrGroup } from '#shared/folder-workspaces/thread-home'
 import { PINNED_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
 import type {
   ClientGroupingHintRow,
   HostSectionRow
 } from '#shared/sidebar-list/hosts/host-section-rows'
+import { isPinnedWorktreeRow, isWorkspaceItemRow } from '../listing/renderable-rows'
 export { getClientGroupingHintRows } from '#shared/sidebar-list/project-groups/client-grouping-hints'
 
-/** The first row below the Pinned section, or 0 when nothing is pinned. */
-function getBelowPinnedIndex(rows: readonly HostSectionRow[]): number {
+function isThreadWithoutProject(row: HostSectionRow): boolean {
+  return row.type === 'folder-workspace' && isThreadHomeRequestOrGroup(row.projectGroup.id)
+}
+
+function getFlatListHintIndex(rows: readonly HostSectionRow[]): number {
   const pinnedIndex = rows.findIndex((row) => row.type === 'header' && row.key === PINNED_GROUP_KEY)
   if (pinnedIndex === -1) {
-    return 0
+    const firstProjectIndex = rows.findIndex((row) => !isThreadWithoutProject(row))
+    return firstProjectIndex === -1 ? rows.length : firstProjectIndex
   }
   const end = rows.findIndex(
-    (row, index) =>
-      index > pinnedIndex && !('sectionKey' in row && row.sectionKey === PINNED_GROUP_KEY)
+    (row, index) => index > pinnedIndex && !(isWorkspaceItemRow(row) && isPinnedWorktreeRow(row))
   )
   return end === -1 ? rows.length : end
 }
@@ -36,11 +41,20 @@ export function insertClientGroupingHintRows(
     if (!hint) {
       return rows
     }
-    const index = getBelowPinnedIndex(rows)
+    const index = getFlatListHintIndex(rows)
     return [...rows.slice(0, index), hint, ...rows.slice(index)]
   }
-  return rows.flatMap((row) => {
-    const hint = row.type === 'host-header' && !row.collapsed ? hints.get(row.hostId) : undefined
-    return hint ? [row, hint] : [row]
-  })
+  const placed: HostSectionRow[] = []
+  let waitingHint: ClientGroupingHintRow | undefined
+  for (const row of rows) {
+    if (waitingHint && !isThreadWithoutProject(row)) {
+      placed.push(waitingHint)
+      waitingHint = undefined
+    }
+    placed.push(row)
+    if (row.type === 'host-header' && !row.collapsed) {
+      waitingHint = hints.get(row.hostId)
+    }
+  }
+  return waitingHint ? [...placed, waitingHint] : placed
 }

@@ -31,7 +31,6 @@ it('gives a machine that lists only threads the same default owner as every othe
   const merged = mergeNoProjectRows({
     rows,
     homes: [makeFolderWorkspace()],
-    label: 'No project',
     collapsedGroups: new Set(),
     hostOptions,
     defaultHostId: 'runtime:m5'

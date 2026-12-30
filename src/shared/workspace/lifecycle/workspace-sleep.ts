@@ -6,6 +6,9 @@ import type { ExecutionHostId } from '../../execution-host/execution-host'
 /** Why main asks: after a reboot or a terminal-service heal, saved live/quit agents resume in place unshown. */
 export type SleepingAgentWakeReason = 'reboot' | 'heal'
 
+/** In a refused Sleep's error: the disk did not take the terminal's last output. */
+export const TERMINAL_HISTORY_NOT_WRITTEN = 'terminal_history_not_written'
+
 export type SleepingAgentWakeRequest = {
   worktreeId: string
   paneKey?: string

@@ -1,4 +1,4 @@
-import { MessageSquarePlus, SquareTerminal, X } from 'lucide-react'
+import { SquareTerminal, X } from 'lucide-react'
 import { focusPanePreservingOverlays } from '@/lib/pane-manager/pane-focus/pane-overlay-focus'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import { Button } from '@/components/ui/button'
@@ -6,7 +6,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { TerminalPaneResumeInChatButton } from '../chat/TerminalPaneResumeInChatButton'
 import { makePaneKey } from '#shared/workspace-layout/stable-pane-id'
+import type { HideablePaneHeaderButton } from '#shared/workspace-layout/pane-header-buttons'
 import { NativeChatSettingsButton } from '../../native-chat/appearance/NativeChatSettingsButton'
+import { PaneHandOffButton } from '../../pane-header/PaneHandOffButton'
+import { PaneHeaderButtons, type PaneHeaderSurface } from '../../pane-header/PaneHeaderButtons'
 import type { PaneTitleOverlayRect } from './pane-title-overlay-rects'
 import { TerminalPaneSplitButton } from './TerminalPaneSplitButton'
 
@@ -15,15 +18,15 @@ type TerminalPaneHeaderActionsProps = {
   tabId: string
   worktreeId: string
   isActivePane: boolean
+  surface: PaneHeaderSurface
+  available: HideablePaneHeaderButton[]
+  shownButtons: HideablePaneHeaderButton[]
   title: string | undefined
-  showSplitButton: boolean
   splitSide: PaneTitleOverlayRect['splitSide']
   showCloseButton: boolean
   closeLabel: string
   canShowTerminal?: boolean
   onShowTerminal?: () => void
-  canResumeInNewNativeChat?: boolean
-  canContinueAgentSessionInNewSession?: boolean
   onContinueAgentSessionInNewSession?: (pane: ManagedPane) => void
   onSplitPane: (pane: ManagedPane, direction: 'vertical' | 'horizontal') => void
   onRemoveTitle: (paneId: number) => void
@@ -36,15 +39,15 @@ export function TerminalPaneHeaderActions({
   tabId,
   worktreeId,
   isActivePane,
+  surface,
+  available,
+  shownButtons,
   title,
-  showSplitButton,
   splitSide,
   showCloseButton,
   closeLabel,
   canShowTerminal,
   onShowTerminal,
-  canResumeInNewNativeChat,
-  canContinueAgentSessionInNewSession,
   onContinueAgentSessionInNewSession,
   onSplitPane,
   onRemoveTitle,
@@ -52,30 +55,12 @@ export function TerminalPaneHeaderActions({
 }: TerminalPaneHeaderActionsProps): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="pane-title-actions flex shrink-0 items-center">
-      {canContinueAgentSessionInNewSession && !canShowTerminal && isActivePane ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="pane-title"
-              size="icon-xs"
-              aria-label={t(
-                'components.agentSessionContinuation.handOffToAnotherAgent',
-                'Hand Off to Agent'
-              )}
-              onClick={(event) => {
-                event.stopPropagation()
-                onContinueAgentSessionInNewSession?.(pane)
-              }}
-            >
-              <MessageSquarePlus className="size-3" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={4}>
-            {t('components.agentSessionContinuation.handOffToAnotherAgent', 'Hand Off to Agent')}
-          </TooltipContent>
-        </Tooltip>
+    <PaneHeaderButtons surface={surface} available={available}>
+      {shownButtons.includes('hand_off') ? (
+        <PaneHandOffButton
+          surface={surface}
+          onHandOff={() => onContinueAgentSessionInNewSession?.(pane)}
+        />
       ) : null}
       {canShowTerminal && isActivePane ? (
         <Tooltip>
@@ -97,14 +82,14 @@ export function TerminalPaneHeaderActions({
             {t('components.native-chat.toggle.showTerminal', 'Show terminal')}
           </TooltipContent>
         </Tooltip>
-      ) : canResumeInNewNativeChat && isActivePane ? (
+      ) : shownButtons.includes('resume_in_chat') ? (
         <TerminalPaneResumeInChatButton
           tabId={tabId}
           worktreeId={worktreeId}
           paneKey={makePaneKey(tabId, pane.leafId)}
         />
       ) : null}
-      {showSplitButton ? (
+      {shownButtons.includes('split') ? (
         <TerminalPaneSplitButton
           isActivePane={isActivePane}
           side={splitSide}
@@ -159,6 +144,6 @@ export function TerminalPaneHeaderActions({
         </Tooltip>
       ) : null}
       {canShowTerminal && isActivePane ? <NativeChatSettingsButton /> : null}
-    </div>
+    </PaneHeaderButtons>
   )
 }
