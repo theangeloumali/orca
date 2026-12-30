@@ -6,8 +6,10 @@ set -euo pipefail
 LOCALE_MERGE_CMD="${LOCALE_MERGE_CMD:-node config/scripts/locale-catalog/merge-locale-json.mjs}"
 RATCHET_PRUNE_CMD="${RATCHET_PRUNE_CMD:-node config/scripts/static-analysis/ratchets/runtime-lifecycle/check-main-blocking-helper-ratchet.mjs --prune}"
 RUNTIME_CATALOG_FIX_CMD="${RUNTIME_CATALOG_FIX_CMD:-node config/scripts/localization/catalog-validation/generate-runtime-required-english-catalog.mjs}"
+PACKAGES_BUILD_CMD="${PACKAGES_BUILD_CMD:-node config/scripts/workspace-package-build/build-workspace-packages.mjs}"
 BASELINE=config/main-blocking-helper-baseline.txt
 
+read -r -a packages_cmd <<<"$PACKAGES_BUILD_CMD"
 read -r -a locale_cmd <<<"$LOCALE_MERGE_CMD"
 read -r -a prune_cmd <<<"$RATCHET_PRUNE_CMD"
 read -r -a runtime_cmd <<<"$RUNTIME_CATALOG_FIX_CMD"
@@ -56,6 +58,13 @@ while IFS= read -r file; do
     git add -- "$file"
   fi
 done < <(unmerged | grep -E '^(src/renderer|mobile)/src/i18n/locales/[^/]*\.json$' || true)
+
+build_workspace_packages_for_repo_scripts() {
+  "${packages_cmd[@]}" >&2 || echo "workspace package build failed" >&2
+}
+if [ -z "$(unmerged | grep -vxF "$BASELINE" || true)" ]; then
+  build_workspace_packages_for_repo_scripts
+fi
 
 # Baseline: one row per helper file at the higher count of the two sides, header from ours.
 if unmerged | grep -qxF "$BASELINE"; then
