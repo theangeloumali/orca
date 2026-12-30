@@ -72,6 +72,7 @@ function resolve(env = {}) {
     env: {
       ...gitEnv,
       LOCALE_MERGE_CMD: `node ${path.join(sandbox, 'locale-stub.mjs')}`,
+      PACKAGES_BUILD_CMD: 'true',
       RATCHET_PRUNE_CMD: `node ${path.join(sandbox, 'prune-stub.mjs')}`,
       RUNTIME_CATALOG_FIX_CMD: `node ${path.join(sandbox, 'runtime-stub.mjs')}`,
       PRUNE_LOG: pruneLog,
@@ -306,6 +307,68 @@ describe.skipIf(!hasBash)('resolve-sync-conflicts.sh', () => {
     expect(readFileSync(runtimeLog, 'utf8')).toBe(
       '--fix --surface desktop\n--fix --surface mobile\n'
     )
+  })
+
+  test('builds the workspace packages that pruning and regeneration import', () => {
+    startMerge({
+      base: { [BASELINE]: '# header\n1 src/a.ts\n' },
+      fork: { [BASELINE]: '# header\n2 src/a.ts\n' },
+      upstream: { [BASELINE]: '# header\n3 src/a.ts\n' }
+    })
+    const built = path.join(sandbox, 'packages-built')
+    const importsPackages = path.join(sandbox, 'imports-packages-stub.mjs')
+    writeFileSync(
+      importsPackages,
+      `import { existsSync } from 'node:fs'\nprocess.exit(existsSync(${JSON.stringify(built)}) ? 0 : 1)\n`
+    )
+    const { status, paths } = resolve({
+      PACKAGES_BUILD_CMD: `touch ${built}`,
+      RATCHET_PRUNE_CMD: `node ${importsPackages}`,
+      RUNTIME_CATALOG_FIX_CMD: `node ${importsPackages}`
+    })
+    expect(status).toBe(0)
+    expect(paths).toEqual([])
+  })
+
+  test('never lets the package build install dependencies, whose scripts would run mid-merge', () => {
+    startMerge({ base: {} })
+    const seen = path.join(sandbox, 'install-setting')
+    const recordsSetting = path.join(sandbox, 'records-setting-stub.mjs')
+    writeFileSync(
+      recordsSetting,
+      `import { writeFileSync } from 'node:fs'\nwriteFileSync(${JSON.stringify(seen)}, String(process.env.pnpm_config_verify_deps_before_run))\n`
+    )
+    resolve({
+      PACKAGES_BUILD_CMD: `node ${recordsSetting}`,
+      pnpm_config_verify_deps_before_run: 'install'
+    })
+    expect(readFileSync(seen, 'utf8')).toBe('false')
+  })
+
+  test('builds nothing while a code file still holds conflict markers', () => {
+    startMerge({
+      base: { 'src/a.ts': 'base\n' },
+      fork: { 'src/a.ts': 'fork\n' },
+      upstream: { 'src/a.ts': 'upstream\n' }
+    })
+    const built = path.join(sandbox, 'packages-built')
+    const { paths } = resolve({ PACKAGES_BUILD_CMD: `touch ${built}` })
+    expect(paths).toEqual(['src/a.ts'])
+    expect(existsSync(built)).toBe(false)
+  })
+
+  test('keeps the package build output off the list of conflicts, even when it fails', () => {
+    startMerge({
+      base: { [LOCALE]: '{"a":"1"}\n' },
+      fork: { [LOCALE]: '{"a":"1","f":"f"}\n' },
+      upstream: { [LOCALE]: '{"a":"1","u":"u"}\n' }
+    })
+    const failing = path.join(sandbox, 'failing-build-stub.mjs')
+    writeFileSync(failing, "console.log('building')\nprocess.exit(1)\n")
+    const { status, stdout, stderr } = resolve({ PACKAGES_BUILD_CMD: `node ${failing}` })
+    expect(status).toBe(0)
+    expect(stdout).toBe('')
+    expect(stderr).toContain('workspace package build failed')
   })
 
   test('lists a catalog whose regeneration failed and stages no stale copy', () => {

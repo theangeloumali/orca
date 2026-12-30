@@ -24,6 +24,7 @@ import {
   ZOD_ISOLATED_WORKER_ENTRY_NAMES,
   ZOD_LIGHT_WORKER_ENTRY_NAMES
 } from './main-chunk-groups'
+import { assertWorkerFitsBudget } from './fork-worker-size-allowance'
 
 type NormalizedInputOptions = Rollup.NormalizedInputOptions
 type OutputBundle = Rollup.OutputBundle
@@ -124,7 +125,7 @@ const SESSION_SCANNER_CLOSURE_BUDGETS: Readonly<
   // Own packed-worker-stt bucket (~38 KB closure); keep it off the shared zod-free bucket.
   'stt-worker': 128 * 1024,
   'speech-migration-worker-entry': 128 * 1024,
-  'warp-theme-parser-worker': 516 * 1024
+  'warp-theme-parser-worker': 512 * 1024
 }
 
 const ZOD_ISOLATED_CLOSURE_BUDGETS: Readonly<
@@ -322,12 +323,7 @@ export function createMainChunkBudgetGuardPlugin(): Plugin {
             (sum, chunk) => sum + Buffer.byteLength(chunk.code, 'utf8'),
             0
           )
-          if (workerBytes > budgetBytes) {
-            throw new Error(
-              `[main-chunk-budget-guard] worker "${workerName}" static closure is ` +
-                `${workerBytes} bytes (budget ${budgetBytes})`
-            )
-          }
+          assertWorkerFitsBudget(workerName, workerBytes, budgetBytes)
         }
       }
 
