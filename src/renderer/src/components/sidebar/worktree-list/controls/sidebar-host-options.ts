@@ -26,6 +26,7 @@ import type {
 } from '../../../../../../shared/remote-runtime/ssh/ssh-types'
 import { translateHostDisplayLabel } from '../../../../runtime/hosts/display/execution-host-label'
 import {
+  isListedRemoteServer,
   isWslHostRuntimeEnvironment,
   type PublicKnownRuntimeEnvironment
 } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
@@ -65,6 +66,7 @@ export type SidebarHostOption = {
   connectionStatus?: SshConnectionStatus
   aliasHostIds?: readonly ExecutionHostId[]
   mergedIntoHostId?: ExecutionHostId
+  listedWhenEmpty?: boolean
   /** Set on a WSL host's row: the distro its Orca server runs in. */
   wslDistro?: string
   /** Why a listed WSL host cannot run: the experiment is off, or this build lacks its server files. */
@@ -121,6 +123,11 @@ export function buildSidebarHostOptions(
       })
     }
   }
+  const listedServerHostIds = new Set<ExecutionHostId>(
+    (args.runtimeEnvironments ?? [])
+      .filter(isListedRemoteServer)
+      .map((environment) => toRuntimeExecutionHostId(environment.id))
+  )
   const activeRuntimeHostId = args.settings?.activeRuntimeEnvironmentId?.trim()
     ? toRuntimeExecutionHostId(args.settings.activeRuntimeEnvironmentId.trim())
     : null
@@ -183,6 +190,9 @@ export function buildSidebarHostOptions(
           : wsl
             ? wslHostRowFields(wsl.distro, host.health, status, t)
             : {}),
+      ...(listedServerHostIds.has(host.id) && !host.mergedIntoHostId
+        ? { listedWhenEmpty: true }
+        : {}),
       presence: host.id === activeRuntimeHostId ? 'active' : 'project'
     }
   })

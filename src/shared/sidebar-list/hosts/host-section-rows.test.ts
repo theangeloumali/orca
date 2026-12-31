@@ -89,6 +89,38 @@ function rowKeys(rows: readonly HostSectionRow[]): string[] {
   })
 }
 
+const MSI_HOST_ID: ExecutionHostId = 'runtime:msi'
+const MSI_WSL_HOST_ID: ExecutionHostId = 'runtime:msi-wsl'
+const PAIRED_WITH_MSI: HostSectionOption[] = [
+  ...HOST_OPTIONS.map((host) => ({ ...host, listedWhenEmpty: host.kind === 'runtime' })),
+  {
+    id: MSI_HOST_ID,
+    kind: 'runtime',
+    label: 'MSI',
+    detail: 'Host',
+    health: 'available',
+    listedWhenEmpty: true
+  },
+  { id: MSI_WSL_HOST_ID, kind: 'runtime', label: 'Ubuntu', detail: 'WSL', health: 'available' }
+]
+
+function machineSections(
+  overrides: Partial<Parameters<typeof addHostSectionRows>[0]>
+): HostSectionRow[] {
+  return addHostSectionRows({
+    rows: ALL_HOST_ROWS,
+    hostOptions: PAIRED_WITH_MSI,
+    workspaceHostScope: ALL_EXECUTION_HOSTS_SCOPE,
+    visibleWorkspaceHostIds: null,
+    defaultHostId: LOCAL_EXECUTION_HOST_ID,
+    localHostLabel: 'M5 Max',
+    hostIdOf: () => LOCAL_EXECUTION_HOST_ID,
+    preferProjectGrouping: true,
+    showHostSections: true,
+    ...overrides
+  })
+}
+
 const ALL_HOST_ROWS = [...projectRows(repoOn('alpha')), ...projectRows(repoOn('beta', M1_HOST_ID))]
 
 describe('addHostSectionRows machine sections', () => {
@@ -129,5 +161,44 @@ describe('addHostSectionRows machine sections', () => {
     })
 
     expect(rowKeys(rows)).toEqual(['project:alpha', 'alpha-main', 'project:beta', 'beta-main'])
+  })
+  it('keeps a paired computer whose workspaces are all filtered out or missing', () => {
+    const rows = machineSections({})
+
+    expect(rowKeys(rows)).toEqual([
+      'host:local',
+      'project:alpha',
+      'alpha-main',
+      'host:runtime:m1',
+      'project:beta',
+      'beta-main',
+      'host:runtime:msi'
+    ])
+    expect(rows.at(-1)).toMatchObject({ label: 'MSI', count: 0 })
+  })
+
+  it('splits by computer when only this computer has rows', () => {
+    expect(rowKeys(machineSections({ rows: projectRows(repoOn('alpha')) }))).toEqual([
+      'host:local',
+      'project:alpha',
+      'alpha-main',
+      'host:runtime:m1',
+      'host:runtime:msi'
+    ])
+  })
+
+  it('leaves out a paired computer the computer filter hides', () => {
+    const rows = machineSections({ visibleWorkspaceHostIds: [LOCAL_EXECUTION_HOST_ID, M1_HOST_ID] })
+
+    expect(rowKeys(rows)).not.toContain('host:runtime:msi')
+  })
+
+  it('draws no computer header when nothing is paired', () => {
+    const rows = machineSections({
+      rows: projectRows(repoOn('alpha')),
+      hostOptions: HOST_OPTIONS.slice(0, 1)
+    })
+
+    expect(rowKeys(rows)).toEqual(['project:alpha', 'alpha-main'])
   })
 })

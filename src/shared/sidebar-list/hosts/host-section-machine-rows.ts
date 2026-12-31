@@ -9,7 +9,7 @@ import {
   getProjectGroupHeaderDepth
 } from './host-section-header-path'
 import { buildHostHeaderRow, getRowHostId } from './host-section-row-owner'
-import type { AddHostSectionRowsArgs, HostSectionRow } from './host-section-rows'
+import type { AddHostSectionRowsArgs, HostSectionOption, HostSectionRow } from './host-section-rows'
 import { summarizeHostRows } from './host-section-workspace-count'
 import { localizeProjectHeader, localizeRowsToHost } from './project-header-localization'
 
@@ -152,8 +152,12 @@ export function addMachineSectionRows(
 
   flushUnusedPendingRows(pendingRows)
 
-  // Show host headers only for mixed hosts; registered empty hosts remain in the scope picker.
-  if (contentHostIds.size <= 1) {
+  const isListedWhenEmpty = (host: HostSectionOption): boolean =>
+    host.listedWhenEmpty === true && visibleHostIds?.includes(host.id) !== false
+  const listsEmptyHost =
+    contentHostIds.size === 1 &&
+    args.hostOptions.some((host) => isListedWhenEmpty(host) && !contentHostIds.has(host.id))
+  if (contentHostIds.size <= 1 && !listsEmptyHost) {
     return localizeRowsToHost(args.rows, contentHostIds.values().next().value)
   }
 
@@ -176,11 +180,11 @@ export function addMachineSectionRows(
     ...rowsByHostId.keys()
   ])
   for (const hostId of hostOrder) {
-    const hostRows = rowsByHostId.get(hostId)
-    if (!hostRows || hostRows.length === 0) {
+    const hostRows = rowsByHostId.get(hostId) ?? []
+    const host = hostOptionsById.get(hostId) ?? getFallbackHost(hostId, args.localHostLabel)
+    if (hostRows.length === 0 && !isListedWhenEmpty(host)) {
       continue
     }
-    const host = hostOptionsById.get(hostId) ?? getFallbackHost(hostId, args.localHostLabel)
     const collapsed =
       args.forceCollapseHosts || (args.collapsedHostKeys?.has(`host:${host.id}`) ?? false)
     result.push(
