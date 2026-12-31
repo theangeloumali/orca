@@ -193,6 +193,16 @@ describe('addHostSectionRows machine sections', () => {
     expect(rowKeys(rows)).not.toContain('host:runtime:msi')
   })
 
+  it('adds no empty computer to the Projects layout when two computers are filtered', () => {
+    const rows = machineSections({
+      rows: projectRows(repoOn('alpha')),
+      showHostSections: false,
+      visibleWorkspaceHostIds: [LOCAL_EXECUTION_HOST_ID, M1_HOST_ID]
+    })
+
+    expect(rowKeys(rows)).toEqual(['project:alpha', 'alpha-main'])
+  })
+
   it('draws no computer header when nothing is paired', () => {
     const rows = machineSections({
       rows: projectRows(repoOn('alpha')),

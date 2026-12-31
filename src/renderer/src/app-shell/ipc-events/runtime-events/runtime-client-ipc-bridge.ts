@@ -272,6 +272,7 @@ export function registerRuntimeClientIpcBridge(
     syncedItemHosts.add(id)
     catchUpHostAfterGap(id, requestProjectRefresh)
     automationsCatchUp.request(id)
+    emitMatchableSettingsChanged(toRuntimeExecutionHostId(id))
   }
   const followRelayedStream = createRelayedStreamFollower(catchUpAfterGap)
   const runtimeClientEventsSync = createRuntimeClientEventsSync({

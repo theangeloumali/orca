@@ -1,6 +1,8 @@
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { HostSettingOverrides } from '../execution-host/host-setting-overrides'
 import { getDefaultSettings } from '../orca-profiles/constants'
+import { parseCustomTerminalThemeSelection } from '../terminal-themes/terminal-custom-themes'
+import { lookupTerminalTheme } from '../terminal-themes/terminal-theme-selection'
 import { sameJson } from '../workspace-layout/persistence/workspace-layout-load-report'
 import type { GlobalSettings } from '../settings/global-settings-types'
 import type {
@@ -8,7 +10,12 @@ import type {
   MatchableSettings
 } from '../rpc-contract/client-ui/client-settings-rpc-results'
 import { ComputerAppearanceSchema } from './matchable-settings'
-import { acceptsMatchedValue, matchedNotifications, matchedSettingKeys } from './matched-settings'
+import {
+  acceptsMatchedValue,
+  matchedNotifications,
+  matchedSettingKeys,
+  settingInUse
+} from './matched-settings'
 import { MATCHED_SIDEBAR_FIELDS, readMatchedSidebar, type MatchedSidebar } from './matched-sidebar'
 
 export function changedMatchedSettings(
@@ -16,7 +23,7 @@ export function changedMatchedSettings(
   now: GlobalSettings
 ): (keyof GlobalSettings)[] {
   const keys: (keyof GlobalSettings)[] = [...matchedSettingKeys(), 'hostSettingOverrides']
-  return keys.filter((key) => !sameJson(before[key], now[key]))
+  return keys.filter((key) => !sameJson(settingInUse(before, key), settingInUse(now, key)))
 }
 
 export type SettingsMatchPlan = {
@@ -37,7 +44,12 @@ function matchedOverrides(
     if (!appearance.success) {
       continue
     }
-    const { color: _color, sectionTint: _sectionTint, ...kept } = next[hostId] ?? {}
+    const {
+      displayLabel: _displayLabel,
+      color: _color,
+      sectionTint: _sectionTint,
+      ...kept
+    } = next[hostId] ?? {}
     const merged = { ...kept, ...appearance.data }
     if (Object.keys(merged).length > 0) {
       next[hostId] = merged
@@ -46,6 +58,14 @@ function matchedOverrides(
     }
   }
   return next
+}
+
+function namesMissingTheme(own: GlobalSettings, sent: unknown): boolean {
+  return (
+    typeof sent === 'string' &&
+    parseCustomTerminalThemeSelection(sent) !== null &&
+    lookupTerminalTheme(own, sent) === null
+  )
 }
 
 function matchedValues(
@@ -61,9 +81,12 @@ function matchedValues(
     if (!unset.has(key) && !acceptsMatchedValue(key, sent, platform)) {
       continue
     }
+    if (namesMissingTheme(own, sent)) {
+      continue
+    }
     const value =
       key === 'notifications' ? { ...own.notifications, ...matchedNotifications(sent) } : sent
-    if (!sameJson(value, own[key])) {
+    if (!sameJson(value, settingInUse(own, key))) {
       changes[key] = value
     }
   }

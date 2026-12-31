@@ -1,4 +1,5 @@
 import type { PersistedUIState } from '../orca-profiles/persisted-ui-state-types'
+import type { GlobalSettings } from '../settings/global-settings-types'
 import { UiUpdateFields } from '../rpc-contract/client-ui/client-ui-params'
 
 export const MATCHED_SIDEBAR_FIELDS = [
@@ -28,4 +29,14 @@ export function readMatchedSidebar(ui: object): MatchedSidebar {
       return choice.success && choice.data !== undefined ? [[field, choice.data]] : []
     })
   )
+}
+
+export function forgetSeenSidebar(
+  current: Pick<GlobalSettings, 'settingsMatchSource'>,
+  updates: Partial<GlobalSettings>
+): Pick<GlobalSettings, 'settingsMatchSeen'> {
+  return 'settingsMatchSource' in updates &&
+    updates.settingsMatchSource !== current.settingsMatchSource
+    ? { settingsMatchSeen: undefined }
+    : {}
 }

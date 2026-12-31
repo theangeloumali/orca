@@ -153,7 +153,9 @@ export function addMachineSectionRows(
   flushUnusedPendingRows(pendingRows)
 
   const isListedWhenEmpty = (host: HostSectionOption): boolean =>
-    host.listedWhenEmpty === true && visibleHostIds?.includes(host.id) !== false
+    args.showHostSections === true &&
+    host.listedWhenEmpty === true &&
+    visibleHostIds?.includes(host.id) !== false
   const listsEmptyHost =
     contentHostIds.size === 1 &&
     args.hostOptions.some((host) => isListedWhenEmpty(host) && !contentHostIds.has(host.id))

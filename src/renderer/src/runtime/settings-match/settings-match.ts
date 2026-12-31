@@ -1,5 +1,5 @@
 import * as z from 'zod'
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
@@ -17,6 +17,7 @@ import {
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import type { MatchableSettings } from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
 import { MATCHED_SIDEBAR_FIELDS, type MatchedSidebar } from '#shared/settings-match/matched-sidebar'
+import { pairedComputerOf } from '#shared/settings-match/paired-computer'
 import {
   changedMatchedSettings,
   planSettingsMatch
@@ -28,36 +29,60 @@ const OwnStatus = lazyZodSchema(() =>
   z.object({ hostDescriptor: z.looseObject({ installationId: z.string() }).nullish() })
 )
 
-function mainComputerOf(
-  environments: AppState['runtimeEnvironments'],
-  source: string | null | undefined
-): AppState['runtimeEnvironments'][number] | undefined {
-  return source ? environments.find(({ installationId }) => installationId === source) : undefined
-}
-
 export function useMainComputer(source: string): {
   environmentId: string | null
   reachable: boolean
 } {
   const environmentId = useAppStoreKey(
     'runtimeEnvironments',
-    (environments) => mainComputerOf(environments, source)?.id ?? null
+    (environments) => pairedComputerOf(environments, source)?.id ?? null
   )
   const reachable = useRuntimeHostStatusSelector(environmentId, (entry) => Boolean(entry?.status))
   return { environmentId, reachable }
 }
 
-async function readFromMain(source: string): Promise<MatchableSettings> {
-  const main = mainComputerOf(useAppStore.getState().runtimeEnvironments, source)
-  if (!main) {
-    throw new Error('The main computer is not paired.')
-  }
+function readMatchable(environmentId: string): Promise<MatchableSettings> {
   return callRuntimeRpc(
-    { kind: 'environment', environmentId: main.id },
+    { kind: 'environment', environmentId },
     'settings.getMatchable',
     undefined,
     { background: true }
   )
+}
+
+export function useComputersPairedWith(environmentId: string | null): ReadonlySet<string> | null {
+  const [read, setRead] = useState<{
+    environmentId: string
+    installations: ReadonlySet<string>
+  } | null>(null)
+  useEffect(() => {
+    if (environmentId === null) {
+      return
+    }
+    let shown = true
+    readMatchable(environmentId).then(
+      ({ computers }) => {
+        if (shown) {
+          setRead({ environmentId, installations: new Set(Object.keys(computers)) })
+        }
+      },
+      (error: unknown) => {
+        console.error('[settings-match] Failed to read which computers are paired there:', error)
+      }
+    )
+    return () => {
+      shown = false
+    }
+  }, [environmentId])
+  return read?.environmentId === environmentId ? read.installations : null
+}
+
+async function readFromMain(source: string): Promise<MatchableSettings> {
+  const main = pairedComputerOf(useAppStore.getState().runtimeEnvironments, source)
+  if (!main) {
+    throw new Error('The main computer is not paired.')
+  }
+  return readMatchable(main.id)
 }
 
 async function readOwnInstallation(): Promise<string | undefined> {
@@ -115,14 +140,18 @@ function writeSidebarField<K extends keyof MatchedSidebar>(
   }
 }
 
-let settled: { source: string; settings: GlobalSettings } | null = null
+let settled: GlobalSettings | null = null
 
-function changedHere(settings: GlobalSettings, source: string): (keyof GlobalSettings)[] {
-  return settled?.source === source ? changedMatchedSettings(settled.settings, settings) : []
+export function forgetSettledSettings(): void {
+  settled = null
+}
+
+function changedHere(settings: GlobalSettings): (keyof GlobalSettings)[] {
+  return settled ? changedMatchedSettings(settled, settings) : []
 }
 
 function explainUndoneChange(source: string): void {
-  const host = mainComputerOf(useAppStore.getState().runtimeEnvironments, source)?.name ?? ''
+  const host = pairedComputerOf(useAppStore.getState().runtimeEnvironments, source)?.name ?? ''
   toast.info(
     translate(
       'settings.general.matchComputer.changedBack',
@@ -141,7 +170,9 @@ async function applyFromMain(main: MatchableSettings, source: string): Promise<v
   }
   const hostIdByInstallation = new Map<string, ExecutionHostId>(
     state.runtimeEnvironments.flatMap(({ id, installationId }) =>
-      installationId ? [[installationId, toRuntimeExecutionHostId(id)]] : []
+      installationId && pairedComputerOf(state.runtimeEnvironments, installationId)
+        ? [[installationId, toRuntimeExecutionHostId(id)]]
+        : []
     )
   )
   if (ownInstallation) {
@@ -158,12 +189,12 @@ async function applyFromMain(main: MatchableSettings, source: string): Promise<v
   for (const field of MATCHED_SIDEBAR_FIELDS) {
     writeSidebarField(plan.sidebar, field)
   }
-  const undone = changedHere(state.settings, source).some((key) => key in plan.settings)
+  const undone = changedHere(state.settings).some((key) => key in plan.settings)
   if (Object.keys(plan.settings).length > 0) {
     await appStoreActions.updateSettingsOrThrow(plan.settings)
   }
   const settings = useAppStore.getState().settings
-  settled = settings ? { source, settings } : null
+  settled = settings?.settingsMatchSource === source ? settings : null
   if (undone) {
     explainUndoneChange(source)
   }
@@ -183,8 +214,8 @@ export const { matchNow: matchSettingsNow } = createSettingsMatchFollower({
   }
 })
 
-export function matchAfterChangeHere(settings: GlobalSettings, source: string): void {
-  if (changedHere(settings, source).length > 0) {
+export function matchAfterChangeHere(settings: GlobalSettings): void {
+  if (changedHere(settings).length > 0) {
     void matchSettingsNow()
   }
 }

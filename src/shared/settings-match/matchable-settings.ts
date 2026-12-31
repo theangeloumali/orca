@@ -16,8 +16,9 @@ import type {
 import type { PersistedUIState } from '../orca-profiles/persisted-ui-state-types'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { GlobalSettings } from '../settings/global-settings-types'
-import { matchedNotifications, matchedSettingKeys } from './matched-settings'
+import { matchedNotifications, matchedSettingKeys, settingInUse } from './matched-settings'
 import { readMatchedSidebar } from './matched-sidebar'
+import { pairedComputerOf } from './paired-computer'
 
 export const ComputerAppearanceSchema = lazyZodSchema(() =>
   z.object({
@@ -38,7 +39,8 @@ export function readMatchableSettings(args: {
   const values: Record<string, unknown> = {}
   const unset: string[] = []
   for (const key of matchedSettingKeys()) {
-    const value = key === 'notifications' ? matchedNotifications(settings[key]) : settings[key]
+    const value =
+      key === 'notifications' ? matchedNotifications(settings[key]) : settingInUse(settings, key)
     if (value === undefined) {
       unset.push(key)
     } else {
@@ -58,7 +60,9 @@ export function readMatchableSettings(args: {
     self: appearanceOf(LOCAL_EXECUTION_HOST_ID),
     computers: Object.fromEntries(
       environments.flatMap(({ id, name, installationId }) =>
-        installationId ? [[installationId, appearanceOf(toRuntimeExecutionHostId(id), name)]] : []
+        installationId && pairedComputerOf(environments, installationId)
+          ? [[installationId, appearanceOf(toRuntimeExecutionHostId(id), name)]]
+          : []
       )
     ),
     copiesAnother: Boolean(settings.settingsMatchSource)

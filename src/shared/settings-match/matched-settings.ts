@@ -1,13 +1,15 @@
 import * as z from 'zod'
 import { isTuiAgent, TUI_AGENT_CONFIG } from '../agent-launch/catalog/tui-agent-config'
 import { APP_ICON_OPTIONS } from '../app-lifecycle/identity/app-icon'
-import { COMPUTER_AWAKE_MODES } from '../app-lifecycle/computer-awake-mode'
+import {
+  COMPUTER_AWAKE_MODES,
+  normalizeComputerAwakeMode
+} from '../app-lifecycle/computer-awake-mode'
 import type { NotificationSettings } from '../notifications/notification-settings-types'
 import type {
   AppThemeSlotSelection,
   CodeEditorThemeChoice
 } from '../plugins/appearance/plugin-appearance-settings-types'
-import { WorkspaceCleanupRulesParam } from '../rpc-contract/workspace-cleanup/workspace-cleanup-policy-params'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { isTaskProvider, type TaskProvider } from '../work-items/task-providers'
 import { TASK_VIEW_PRESET_IDS } from '../work-items/task-preset-query'
@@ -116,7 +118,6 @@ const AddedSettings = lazyZodSchema(() =>
     floatingTerminalTriggerLocation: z.enum(['floating-button', 'status-bar']),
     experimentalAgentHibernation: z.boolean(),
     agentHibernationIdleMs: z.number().min(0).max(MAX_IDLE_MS),
-    keepComputerAwakeWhileAgentsRun: z.boolean(),
     computerAwakeMode: z.enum(COMPUTER_AWAKE_MODES),
     keepScreenOn: z.boolean(),
     nativeChatComposerDetails: z.boolean(),
@@ -130,12 +131,7 @@ const AddedSettings = lazyZodSchema(() =>
     visibleTaskProviders: z.array(TaskProviderChoice).max(50),
     defaultTaskSource: TaskProviderChoice,
     defaultTaskViewPreset: z.enum(TASK_VIEW_PRESET_IDS),
-    aiVaultSearch: z.object({
-      enabled: z.boolean(),
-      historyDays: z.number().int().min(1).max(36_500).nullable()
-    }),
     skipCodexRateLimitResetConfirm: z.boolean(),
-    workspaceCleanupPolicy: WorkspaceCleanupRulesParam.required({ botWorkspaces: true }),
     deleteOrcaChatsWithWorkspace: z.literal(false)
   } satisfies { [K in keyof GlobalSettings]?: z.ZodType<Exclude<GlobalSettings[K], undefined>> })
 )
@@ -143,8 +139,10 @@ const AddedSettings = lazyZodSchema(() =>
 const SET_ON_EACH_COMPUTER: ReadonlySet<string> = new Set<PortableSettingKey>([
   'appFontFamily',
   'editorFontFamily',
+  'editorFontWeight',
   'terminalFontFamily',
-  'terminalFontWeight'
+  'terminalFontWeight',
+  'terminalFontWeightBold'
 ])
 const SET_ONLY_BY_A_PERSON: ReadonlySet<string> = new Set(PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS)
 
@@ -165,6 +163,18 @@ export function matchedSettingKeys(): MatchedSettingKey[] {
     ...Object.keys(AddedSettings.shape).filter(isAddedSettingKey),
     'notifications'
   ]
+}
+
+export function settingInUse(
+  settings: Partial<GlobalSettings>,
+  key: keyof GlobalSettings
+): unknown {
+  return key === 'computerAwakeMode'
+    ? normalizeComputerAwakeMode(
+        settings.computerAwakeMode,
+        settings.keepComputerAwakeWhileAgentsRun
+      )
+    : settings[key]
 }
 
 function runsOn(agent: unknown, platform: NodeJS.Platform): boolean {

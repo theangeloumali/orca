@@ -3,9 +3,14 @@ import { usePairedServerHosts } from '@/components/bots/hosts/use-paired-server-
 import { HostRowIcon } from '@/components/host-picker/host-row-icon'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { SettingsHostScope } from '@/runtime/hosts/selection/settings-host-scope'
-import { useMainComputer, useSettingsMatchStatus } from '@/runtime/settings-match/settings-match'
+import {
+  useComputersPairedWith,
+  useMainComputer,
+  useSettingsMatchStatus
+} from '@/runtime/settings-match/settings-match'
 import type { SettingsMatchStatus } from '@/runtime/settings-match/settings-match-follower'
 import { appStoreActions } from '@/store/actions'
+import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   getLocalExecutionHostLabel,
@@ -15,6 +20,7 @@ import {
 } from '#shared/execution-host/execution-host'
 import { getHostDisplayLabelOverrides } from '#shared/execution-host/host-setting-overrides'
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import { pairedComputerOf } from '#shared/settings-match/paired-computer'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { SettingsSearchableSelect } from '../form-controls/SettingsSearchableSelect'
 import {
@@ -40,7 +46,7 @@ function useComputerChoices(settings: GlobalSettings, picked: ExecutionHostId): 
     const labels = getHostDisplayLabelOverrides(settings)
     const paired = environments.flatMap(({ id, name, installationId }) => {
       const hostId = toRuntimeExecutionHostId(id)
-      return installationId
+      return installationId && pairedComputerOf(environments, installationId)
         ? [{ installationId, hostId, label: labels.get(hostId) ?? name ?? installationId }]
         : []
     })
@@ -127,7 +133,7 @@ export function MatchComputerSetting({
       ? toRuntimeExecutionHostId(target.environmentId)
       : LOCAL_EXECUTION_HOST_ID
   const pickedHostLabel = useSettingsHostLabel(target)
-  const choices = useComputerChoices(settings, pickedHostId)
+  const pairedHere = useComputerChoices(settings, pickedHostId)
   const { setting, readOnly, update } = useHostSetting({
     owner: target,
     available: hostScope.available,
@@ -137,6 +143,17 @@ export function MatchComputerSetting({
     updateFailedMessage: getHostSettingUpdateFailedMessage(pickedHostLabel, t)
   })
   const source = setting.state === 'ready' ? setting.value : null
+  const pairedThere = useComputersPairedWith(
+    setting.state === 'ready' && target.kind === 'environment' ? target.environmentId : null
+  )
+  const loadingChoices = target.kind === 'environment' && pairedThere === null
+  const hasNoWindow = useRuntimeHostStatusSelector(
+    target.kind === 'environment' ? target.environmentId : null,
+    (entry) => entry?.status?.headlessServer === true
+  )
+  const choices = pairedThere
+    ? pairedHere.filter(({ installationId }) => pairedThere.has(installationId))
+    : pairedHere
   const chosen = choices.find(({ installationId }) => installationId === source)
   const { title, description = '', keywords } = getMatchComputerSearchEntry()
   const computers = choices.map(({ installationId, hostId, label }) => ({
@@ -154,6 +171,12 @@ export function MatchComputerSetting({
   const note =
     setting.state === 'unsupported' ? (
       getHostSettingUnsupportedNote(pickedHostLabel, t)
+    ) : hasNoWindow ? (
+      t(
+        'settings.general.matchComputer.noWindow',
+        "{{host}} runs without a window, so it can't copy settings.",
+        { host: pickedHostLabel }
+      )
     ) : source && target.kind === 'local' ? (
       <OwnMatchNote source={source} host={chosen?.label ?? null} />
     ) : computers.length === 0 ? (
@@ -175,7 +198,7 @@ export function MatchComputerSetting({
           <SettingsSearchableSelect
             ariaLabel={title}
             value={source ?? NO_COMPUTER}
-            disabled={setting.state !== 'ready' || readOnly}
+            disabled={setting.state !== 'ready' || loadingChoices || hasNoWindow || readOnly}
             groups={[
               {
                 key: 'none',

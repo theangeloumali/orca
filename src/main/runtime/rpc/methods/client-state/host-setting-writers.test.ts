@@ -295,3 +295,15 @@ it('sends its matched settings to a paired desktop but to no phone', async () =>
   })
   expect(JSON.stringify(reply)).not.toMatch(/secret-cookie|another-main/)
 })
+
+it('forgets the sidebar it last saw when the main computer is chosen again', () => {
+  const store = createSqliteTestStore(Store, { dataFile: join(directory, 'state.json') })
+  const settingsMatchSeen = { source: 'm5', sidebar: { sortBy: 'smart' } }
+  store.updateSettings({ settingsMatchSource: 'm5' })
+  store.updateSettings({ settingsMatchSeen })
+  store.updateSettings({ settingsMatchSource: 'm5' })
+  expect(store.getSettings().settingsMatchSeen).toEqual(settingsMatchSeen)
+
+  store.updateSettings({ settingsMatchSource: null })
+  expect(store.getSettings().settingsMatchSeen).toBeUndefined()
+})

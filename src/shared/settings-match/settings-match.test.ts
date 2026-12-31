@@ -7,6 +7,7 @@ import type { GlobalSettings } from '../settings/global-settings-types'
 import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../settings/host-owned-settings'
 import type { MatchableSettings } from '../rpc-contract/client-ui/client-settings-rpc-results'
 import { readMatchableSettings } from './matchable-settings'
+import { pairedComputerOf } from './paired-computer'
 import { changedMatchedSettings, planSettingsMatch } from './settings-match-plan'
 
 const LEAK = 'must-never-leave'
@@ -61,6 +62,7 @@ describe('what the main computer sends', () => {
       'agentPermissionDefault',
       'agentPermissionOverrides',
       'agentStatusHooksEnabled',
+      'aiVaultSearch',
       'allowedUncHosts',
       'claudeManagedAccounts',
       'codexManagedAccounts',
@@ -73,6 +75,7 @@ describe('what the main computer sends', () => {
       'pluginConsents',
       'terminalDefaultShell',
       'terminalQuickCommands',
+      'workspaceCleanupPolicy',
       'aKeyAddedLater'
     ]
     const settings = {
@@ -106,6 +109,22 @@ describe('what the main computer sends', () => {
     expect(JSON.stringify(reply)).not.toContain(LEAK)
     expect(reply.settings.notifications).toMatchObject({ terminalBell: true })
     expect(reply.settings.notifications).not.toHaveProperty('customSoundId')
+  })
+})
+
+describe('fonts', () => {
+  it('stay on each computer', () => {
+    const reply = readMatchableSettings({
+      settings: createGlobalSettingsFixture({
+        terminalFontWeight: 500,
+        terminalFontWeightBold: 900,
+        editorFontWeight: 300
+      }),
+      ui,
+      environments: []
+    })
+    const keys = [...Object.keys(reply.settings), ...reply.unset]
+    expect(keys.filter((key) => /Font(Family|Weight)/.test(key))).toEqual([])
   })
 })
 
@@ -224,6 +243,80 @@ describe('what a following computer accepts', () => {
       { ownSidebar: quickLocalFilter }
     )
     expect(changed.sidebar).toEqual({ sortBy: 'name' })
+  })
+})
+
+describe('keeping the computer awake', () => {
+  const olderSwitchOn = { keepComputerAwakeWhileAgentsRun: true, computerAwakeMode: undefined }
+  const main = readMatchableSettings({
+    settings: createGlobalSettingsFixture(olderSwitchOn),
+    ui,
+    environments: []
+  })
+
+  it('stays on when the main computer has only the older switch', () => {
+    const own = { keepComputerAwakeWhileAgentsRun: true, computerAwakeMode: 'auto' } as const
+    expect(plan(main, own).settings).not.toHaveProperty('computerAwakeMode')
+    expect(plan(main, olderSwitchOn).settings).not.toHaveProperty('computerAwakeMode')
+  })
+
+  it('turns on when only the main computer has it on', () => {
+    const own = { keepComputerAwakeWhileAgentsRun: false, computerAwakeMode: undefined }
+    expect(plan(main, own).settings).toMatchObject({ computerAwakeMode: 'auto' })
+  })
+})
+
+describe('a computer id that two paired computers claim', () => {
+  const claimed = [
+    { id: 'real', name: 'M5 Max', installationId: 'm5' },
+    { id: 'other', name: 'Not the M5', installationId: 'm5' },
+    { id: 'msi-on-m5', name: 'MSI', installationId: 'msi' }
+  ]
+
+  it('names neither of them', () => {
+    expect(pairedComputerOf(claimed, 'm5')).toBeUndefined()
+    expect(pairedComputerOf(claimed, 'msi')?.id).toBe('msi-on-m5')
+    expect(pairedComputerOf(claimed, null)).toBeUndefined()
+  })
+
+  it('sends no colour or name for it', () => {
+    const reply = readMatchableSettings({
+      settings: createGlobalSettingsFixture(),
+      ui,
+      environments: claimed
+    })
+    expect(Object.keys(reply.computers)).toEqual(['msi'])
+  })
+})
+
+describe('a name or theme this computer cannot follow', () => {
+  it('drops the name once the main computer has none for itself', () => {
+    const { settings } = plan(mainReply(), {
+      hostSettingOverrides: {
+        'runtime:m5-here': { displayLabel: 'Old name', terminalRemotePredictiveEcho: 'off' }
+      }
+    })
+    expect(settings.hostSettingOverrides).toEqual({
+      'runtime:m5-here': { terminalRemotePredictiveEcho: 'off' }
+    })
+  })
+
+  it('keeps its own terminal theme when the imported one is missing here', () => {
+    const main = mainReply({ settings: { terminalThemeDark: 'custom:manual:solar' } })
+    expect(plan(main, { terminalThemeDark: 'Dracula' }).settings).toEqual({})
+    const terminalCustomThemes = [
+      {
+        id: 'solar',
+        name: 'Solar',
+        mode: 'dark' as const,
+        source: 'manual' as const,
+        importedAt: '2026-12-31',
+        terminal: { background: '#000000', foreground: '#ffffff', red: '#ff0000' }
+      }
+    ]
+    expect(
+      plan(main, { terminalThemeDark: 'Dracula', terminalCustomThemes }).settings
+    ).toMatchObject({ terminalThemeDark: 'custom:manual:solar' })
   })
 })
 

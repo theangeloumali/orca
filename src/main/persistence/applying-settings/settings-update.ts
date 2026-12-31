@@ -46,6 +46,7 @@ import {
   stripRetiredGlobalSettings
 } from './terminal-settings-migrations'
 import { chatHistoryDeletionUpdates } from '../../../shared/settings/workspace-chat-history-settings'
+import { forgetSeenSidebar } from '#shared/settings-match/matched-sidebar'
 import { applyProviderAccountOrderUpdate } from './provider-account-order-update'
 import { applyAutomaticAccountSwitchSettingsUpdate } from './automatic-account-switch-settings-update'
 import { applyWindowsRuntimeShellReset } from './windows-runtime-shell-reset-update'
@@ -75,6 +76,7 @@ export function updateSettings(
     return operations.state.settings
   }
   Object.assign(sanitizedUpdates, chatHistoryDeletionUpdates(operations.state.settings, updates))
+  Object.assign(sanitizedUpdates, forgetSeenSidebar(operations.state.settings, updates))
   applyWindowsRuntimeShellReset(operations.state.settings, updates, sanitizedUpdates)
   const linkBehavior = updates.terminalLinkClickBehavior
   if (linkBehavior === 'actions' || linkBehavior === 'open' || linkBehavior === 'none') {

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { MatchableSettings } from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
 import { createSettingsMatchFollower, type SettingsMatchStatus } from './settings-match-follower'
 
@@ -22,6 +22,27 @@ function follower(read: () => Promise<MatchableSettings>, source: () => string |
   return { subject, applied, statuses }
 }
 
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+it('asks at most once a second when the main computer never stops changing', async () => {
+  const read = vi.fn(async () => replyWithTheme('dark'))
+  const { subject } = follower(read, () => 'm5')
+  await subject.matchNow()
+  expect(read).toHaveBeenCalledTimes(1)
+  for (let change = 0; change < 30; change += 1) {
+    void subject.matchNow()
+    await vi.advanceTimersByTimeAsync(100)
+  }
+  expect(read.mock.calls.length).toBeGreaterThanOrEqual(3)
+  expect(read.mock.calls.length).toBeLessThanOrEqual(5)
+})
+
 it('applies the newest settings when the main computer changes again during a read', async () => {
   const first = Promise.withResolvers<MatchableSettings>()
   const replies = [first.promise, Promise.resolve(replyWithTheme('dark'))]
@@ -32,6 +53,7 @@ it('applies the newest settings when the main computer changes again during a re
   const running = subject.matchNow()
   const changedAgain = subject.matchNow()
   first.resolve(replyWithTheme('light'))
+  await vi.runAllTimersAsync()
   await Promise.all([running, changedAgain])
   expect(applied.at(-1)).toBe('dark')
   expect(replies).toEqual([])

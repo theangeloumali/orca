@@ -2502,6 +2502,7 @@
         "offline": "{{host}} is offline. This computer keeps its current settings.",
         "unknownComputer": "Unknown computer",
         "nonePaired": "Pair another computer with Orca first.",
+        "noWindow": "{{host}} runs without a window, so it can't copy settings.",
         "none": "None",
         "noneDetail": "Keep separate settings",
         "title": "Match another computer",
