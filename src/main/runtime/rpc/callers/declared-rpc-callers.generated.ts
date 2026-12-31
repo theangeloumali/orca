@@ -1384,6 +1384,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'session.tabs.updatePaneLayout': CALLERS_30,
   'settings.get': CALLERS_3,
   'settings.getAgentLaunch': CALLERS_25,
+  'settings.getMatchable': CALLERS_0,
   'settings.getTerminalQuickCommands': CALLERS_3,
   'settings.mutateAgentLaunch': CALLERS_0,
   'settings.mutateNativeChatSessionOptions': CALLERS_2,

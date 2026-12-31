@@ -1,0 +1,149 @@
+import * as z from 'zod'
+import { useSyncExternalStore } from 'react'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { appStoreActions } from '@/store/actions'
+import { useAppStore } from '@/store/index'
+import type { AppState } from '@/store/types'
+import { createListenerSet } from '#shared/collections/listener-set'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  toRuntimeExecutionHostId,
+  type ExecutionHostId
+} from '#shared/execution-host/execution-host'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
+import type { MatchableSettings } from '#shared/settings/settings-match/matchable-settings'
+import {
+  MATCHED_SIDEBAR_FIELDS,
+  type MatchedSidebar
+} from '#shared/settings/settings-match/matched-sidebar'
+import { planSettingsMatch } from '#shared/settings/settings-match/settings-match-plan'
+import { createSettingsMatchFollower, type SettingsMatchStatus } from './settings-match-follower'
+
+const OwnStatus = lazyZodSchema(() =>
+  z.object({ hostDescriptor: z.looseObject({ installationId: z.string() }).nullish() })
+)
+
+export function mainComputerOf(
+  environments: AppState['runtimeEnvironments'],
+  source: string | null | undefined
+): AppState['runtimeEnvironments'][number] | undefined {
+  return source ? environments.find(({ installationId }) => installationId === source) : undefined
+}
+
+async function readFromMain(source: string): Promise<MatchableSettings> {
+  const main = mainComputerOf(useAppStore.getState().runtimeEnvironments, source)
+  if (!main) {
+    throw new Error('The main computer is not paired.')
+  }
+  return callRuntimeRpc(
+    { kind: 'environment', environmentId: main.id },
+    'settings.getMatchable',
+    undefined,
+    { background: true }
+  )
+}
+
+async function readOwnInstallation(): Promise<string | undefined> {
+  const status = await callRuntimeRpc({ kind: 'local' }, 'status.get', {})
+  return OwnStatus.safeParse(status).data?.hostDescriptor?.installationId
+}
+
+function readOwnSidebar(state: AppState): MatchedSidebar {
+  return {
+    groupBy: state.groupBy,
+    sortBy: state.sortBy,
+    projectOrderBy: state.projectOrderBy,
+    showWorkspaceHostSections: state.showWorkspaceHostSections,
+    hideSleepingWorkspaces: !state.showSleepingWorkspaces,
+    showOnlyRunningTerminals: state.showOnlyRunningTerminals,
+    alwaysShowDefaultBranchWorkspace: state.alwaysShowDefaultBranchWorkspace,
+    hideDefaultBranchWorkspace: state.hideDefaultBranchWorkspace,
+    hideAutomationGeneratedWorkspaces: state.hideAutomationGeneratedWorkspaces,
+    hideCliCreatedWorkspaces: state.hideCliCreatedWorkspaces,
+    hideDetachedHeadWorkspaces: state.hideDetachedHeadWorkspaces,
+    worktreeCardProperties: state.worktreeCardProperties,
+    agentActivityDisplayMode: state.agentActivityDisplayMode,
+    showAgentModels: state.showAgentModels
+  }
+}
+
+const SIDEBAR_WRITERS: {
+  [K in keyof Required<MatchedSidebar>]: (value: NonNullable<MatchedSidebar[K]>) => void
+} = {
+  groupBy: (value) => appStoreActions.setGroupBy(value),
+  sortBy: (value) => appStoreActions.setSortBy(value),
+  projectOrderBy: (value) => appStoreActions.setProjectOrderBy(value),
+  showWorkspaceHostSections: (value) => appStoreActions.setShowWorkspaceHostSections(value),
+  hideSleepingWorkspaces: (value) => appStoreActions.setShowSleepingWorkspaces(!value),
+  showOnlyRunningTerminals: (value) => appStoreActions.setShowOnlyRunningTerminals(value),
+  alwaysShowDefaultBranchWorkspace: (value) =>
+    appStoreActions.setAlwaysShowDefaultBranchWorkspace(value),
+  hideDefaultBranchWorkspace: (value) => appStoreActions.setHideDefaultBranchWorkspace(value),
+  hideAutomationGeneratedWorkspaces: (value) =>
+    appStoreActions.setHideAutomationGeneratedWorkspaces(value),
+  hideCliCreatedWorkspaces: (value) => appStoreActions.setHideCliCreatedWorkspaces(value),
+  hideDetachedHeadWorkspaces: (value) => appStoreActions.setHideDetachedHeadWorkspaces(value),
+  worktreeCardProperties: (value) => appStoreActions.setWorktreeCardProperties(value),
+  agentActivityDisplayMode: (value) => appStoreActions.setAgentActivityDisplayMode(value),
+  showAgentModels: (value) => appStoreActions.setShowAgentModels(value)
+}
+
+function writeSidebarField<K extends keyof MatchedSidebar>(
+  sidebar: MatchedSidebar,
+  field: K
+): void {
+  const value = sidebar[field]
+  if (value !== undefined && value !== null) {
+    SIDEBAR_WRITERS[field](value)
+  }
+}
+
+async function applyFromMain(main: MatchableSettings, source: string): Promise<void> {
+  const ownInstallation = await readOwnInstallation()
+  const state = useAppStore.getState()
+  if (!state.settings || state.settings.settingsMatchSource !== source) {
+    return
+  }
+  const hostIdByInstallation = new Map<string, ExecutionHostId>(
+    state.runtimeEnvironments.flatMap(({ id, installationId }) =>
+      installationId ? [[installationId, toRuntimeExecutionHostId(id)]] : []
+    )
+  )
+  if (ownInstallation) {
+    hostIdByInstallation.set(ownInstallation, LOCAL_EXECUTION_HOST_ID)
+  }
+  const plan = planSettingsMatch({
+    main,
+    mainId: source,
+    own: state.settings,
+    ownSidebar: readOwnSidebar(state),
+    defaults: getDefaultSettings(''),
+    platform: window.api.platform.get().platform,
+    hostIdByInstallation
+  })
+  for (const field of MATCHED_SIDEBAR_FIELDS) {
+    writeSidebarField(plan.sidebar, field)
+  }
+  if (Object.keys(plan.settings).length > 0) {
+    await appStoreActions.updateSettingsOrThrow(plan.settings)
+  }
+}
+
+const statusListeners = createListenerSet()
+let shownStatus: SettingsMatchStatus = 'matching'
+const readStatus = (): SettingsMatchStatus => shownStatus
+
+export const { matchNow: matchSettingsNow } = createSettingsMatchFollower({
+  source: () => useAppStore.getState().settings?.settingsMatchSource ?? null,
+  read: readFromMain,
+  apply: applyFromMain,
+  onStatus: (status) => {
+    shownStatus = status
+    statusListeners.notify()
+  }
+})
+
+export function useSettingsMatchStatus(): SettingsMatchStatus {
+  return useSyncExternalStore(statusListeners.subscribe, readStatus, readStatus)
+}

@@ -17,6 +17,7 @@ import {
   getUpdateDelaySearchEntry
 } from '../updates/updates-search'
 import { getDefaultWorktreeHostSearchEntry } from './default-worktree-host-search'
+import { getMatchComputerSearchEntry } from './match-computer-search'
 
 export const getGeneralWorkspaceSearchDescriptors = createLocalizedCatalog(() => [
   generalSetting(GENERAL_SETTING_ANCHORS.folder, {
@@ -217,6 +218,7 @@ export function getGeneralPaneSearchEntries(
     ...(isWebClientLocation() || options.includeDefaultWorktreeHost === false
       ? []
       : [getDefaultWorktreeHostSearchEntry()]),
+    ...(isWebClientLocation() ? [] : [getMatchComputerSearchEntry()]),
     ...getGeneralNavigationSearchEntries(),
     ...Object.values(getGeneralConfirmationSearchEntries()),
     ...getGeneralDestinationSearchEntries(),

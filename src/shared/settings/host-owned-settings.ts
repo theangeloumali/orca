@@ -211,7 +211,8 @@ const HOST_OWNED_SETTINGS = {
   experimentalShallowCloneRepack: hostSwitch(false),
   giteaApiBaseUrl: hostSetting(() => z.string().nullable(), null),
   customAcpAgents: hostSetting(() => customAcpAgentsSchema, []),
-  customCliAgents: hostSetting(() => customCliAgentsSchema, [])
+  customCliAgents: hostSetting(() => customCliAgentsSchema, []),
+  settingsMatchSource: hostSetting(() => z.string().min(1).max(200).nullable(), null)
 } satisfies {
   [K in keyof GlobalSettings]?: HostSetting<z.ZodType<Exclude<GlobalSettings[K], undefined>>>
 }
@@ -268,7 +269,8 @@ export const PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS: readonly HostOwnedSettingKey
   'orchestrationCoordinatorApprovalsEnabled',
   // Selects host executables and env vars, so only a person at a paired desktop app may change them.
   'customAcpAgents',
-  'customCliAgents'
+  'customCliAgents',
+  'settingsMatchSource'
 ]
 
 /** `host` for every setting declared above. Host settings still on their own transports (agent launch,

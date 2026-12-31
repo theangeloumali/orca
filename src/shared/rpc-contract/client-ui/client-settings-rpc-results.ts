@@ -1,3 +1,4 @@
+import type { MatchableSettings } from '../../settings/settings-match/matchable-settings'
 import type { AgentLaunchSettings } from '../../agent-launch/choices/agent-launch-settings'
 import type { NativeChatDefaultSettings } from '../../agent-launch/choices/structured-native-chat-launch-route'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
@@ -88,6 +89,7 @@ export type HostSettingsReply = Partial<
 export type ClientSettingsRpcResults = {
   'settings.get': { settings: HostSettingsReply; botsBlockedByTeam?: boolean }
   'settings.getAgentLaunch': { settings: AgentLaunchSettings }
+  'settings.getMatchable': MatchableSettings
   'settings.getTerminalQuickCommands': { terminalQuickCommands: TerminalQuickCommand[] }
   'settings.mutateAgentLaunch': { settings: AgentLaunchSettings }
   'settings.update': { settings: HostSettingsReply; botsBlockedByTeam?: boolean }

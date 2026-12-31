@@ -5,6 +5,7 @@ import {
 import { enqueueTerminalSideEffectBatch } from '@/components/terminal-pane/pty-transport/output/terminal-side-effect-facts-handler'
 import { emitAutomationsChangedWindowEvent } from '@/components/automations/events/automations-changed-window-event'
 import { parseRelayedWslHostEnvironmentId } from '#shared/remote-runtime/relay/relayed-wsl-host-id'
+import { emitMatchableSettingsChanged } from '@/lib/matchable-settings-changed-window-event'
 import { emitPairedBotsChanged } from '@/lib/bot-host-listing'
 import { readBotChangeScopeWithItems } from '../../../../../shared/bots/core/bot-change-scope'
 import { emitRuntimeClientWindowEvent } from './runtime-client-window-events'
@@ -148,6 +149,7 @@ export function registerRuntimeClientIpcBridge(
     // A paired desktop keeps its own Workspace options; it reads only the host's columns, for the host's cards.
     if (event.type === 'workspaceViewChanged') {
       void useAppStore.getState().fetchHostWorkspaceStatuses(environmentId)
+      emitMatchableSettingsChanged(toRuntimeExecutionHostId(environmentId))
       return
     }
     if (event.type === 'reposChanged') {

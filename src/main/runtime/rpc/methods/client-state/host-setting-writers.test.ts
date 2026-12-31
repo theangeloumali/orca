@@ -47,7 +47,8 @@ const before = {
   orchestrationWorkerAutoReleaseEnabled: true,
   orchestrationCoordinatorApprovalsEnabled: false,
   customAcpAgents: undefined,
-  customCliAgents: undefined
+  customCliAgents: undefined,
+  settingsMatchSource: undefined
 }
 const after = {
   codexTerminalServerIsolation: false,
@@ -74,7 +75,8 @@ const after = {
       args: [],
       env: { CLI_TOKEN: 'secret-cli' }
     }
-  ]
+  ],
+  settingsMatchSource: 'm5-installation'
 }
 const paired = { kind: 'runtime-paired', grants: [] } as const
 const person = [ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY]
@@ -270,4 +272,26 @@ it('lets a person, but no agent or plugin, change which server receives the Gite
     result: { settings: { giteaApiBaseUrl: null } }
   })
   expect(store.getSettings().giteaApiBaseUrl).toBeNull()
+})
+
+it('sends its matched settings to a paired desktop but to no phone', async () => {
+  const store = createSqliteTestStore(Store, { dataFile: join(directory, 'state.json') })
+  store.updateSettings({
+    diffWordWrap: true,
+    opencodeSessionCookie: 'secret-cookie',
+    settingsMatchSource: 'another-main'
+  })
+  const runtime = new OrcaRuntimeService(store)
+  const read = (options: RpcDispatchStreamingOptions) =>
+    new RpcDispatcher({ runtime, methods: CLIENT_UI_METHODS }).dispatch(
+      { id: 'match', authToken: 'test', method: 'settings.getMatchable', params: null },
+      options
+    )
+  await expect(read(refused['a phone'])).resolves.toMatchObject({ ok: false })
+  const reply = await read({ callerScope: paired, pairedDeviceId: 'desktop-1' })
+  expect(reply).toMatchObject({
+    ok: true,
+    result: { settings: { diffWordWrap: true }, copiesAnother: true, computers: {} }
+  })
+  expect(JSON.stringify(reply)).not.toMatch(/secret-cookie|another-main/)
 })

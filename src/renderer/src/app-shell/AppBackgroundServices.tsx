@@ -10,6 +10,7 @@ import { ActiveWorkspaceSyncGate } from './ActiveWorkspaceSyncGate'
 import { usePairedMobileDevices } from '../components/mobile/paired-mobile-devices'
 import { useBotsEnabled, useHasListedBot, useHasSyncedConnectorBot } from '../lib/bot-catalog'
 import { isPairedWebClientWindow } from './chrome/desktop-window-chrome'
+import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-identity'
 import { RightSidebarBotBadgeSource } from '../components/right-sidebar/activity-bar/right-sidebar-bot-badge-source-lazy'
 
 const DashboardPopoutBridge = lazy(
@@ -54,6 +55,7 @@ const StructuredAgentSessionAttentionBridge = lazy(() =>
     (module) => ({ default: module.StructuredAgentSessionAttentionBridge })
   )
 )
+const SettingsMatchFollower = lazy(() => import('@/runtime/settings-match/SettingsMatchFollower'))
 const AgentListVerdictPublisher = lazy(
   () => import('../components/activity/paired-clients/agent-list-verdict-publisher')
 )
@@ -82,6 +84,10 @@ export function AppBackgroundServices(): React.JSX.Element {
       RightSidebarBotBadgeSource.preload()
     }
   }, [warmBotBadges])
+  const settingsMatchSource = useAppStoreKey(
+    'settings',
+    (settings) => settings?.settingsMatchSource ?? null
+  )
   const agentHibernationEnabled = useAppStoreKey(
     'settings',
     (settings) => settings?.experimentalAgentHibernation === true
@@ -127,6 +133,11 @@ export function AppBackgroundServices(): React.JSX.Element {
       {canPublishAgentList && hasPairedDevice ? (
         <LazyBackgroundService boundaryId="app.background.agent-list-verdict-publisher">
           <AgentListVerdictPublisher />
+        </LazyBackgroundService>
+      ) : null}
+      {settingsMatchSource && desktop && !isSecondaryAppWindow() ? (
+        <LazyBackgroundService boundaryId="app.background.settings-match">
+          <SettingsMatchFollower source={settingsMatchSource} />
         </LazyBackgroundService>
       ) : null}
       <LazyBackgroundService boundaryId="app.background.structured-session-status">
