@@ -50,10 +50,13 @@ function readMatchable(environmentId: string): Promise<MatchableSettings> {
   )
 }
 
-export function useComputersPairedWith(environmentId: string | null): ReadonlySet<string> | null {
+export function useComputersPairedWith(environmentId: string | null): {
+  loading: boolean
+  installations: ReadonlySet<string> | null
+} {
   const [read, setRead] = useState<{
     environmentId: string
-    installations: ReadonlySet<string>
+    installations: ReadonlySet<string> | null
   } | null>(null)
   useEffect(() => {
     if (environmentId === null) {
@@ -68,13 +71,20 @@ export function useComputersPairedWith(environmentId: string | null): ReadonlySe
       },
       (error: unknown) => {
         console.error('[settings-match] Failed to read which computers are paired there:', error)
+        if (shown) {
+          setRead({ environmentId, installations: null })
+        }
       }
     )
     return () => {
       shown = false
     }
   }, [environmentId])
-  return read?.environmentId === environmentId ? read.installations : null
+  const current = read?.environmentId === environmentId ? read : null
+  return {
+    loading: environmentId !== null && current === null,
+    installations: current?.installations ?? null
+  }
 }
 
 async function readFromMain(source: string): Promise<MatchableSettings> {

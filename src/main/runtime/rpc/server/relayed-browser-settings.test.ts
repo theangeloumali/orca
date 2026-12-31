@@ -47,6 +47,7 @@ const written = {
   artifactSharingEnabled: true,
   agentSkillSharingEnabled: true,
   nestedWorkerMaxDepth: 9,
+  settingsMatchSource: 'another-computer',
   orchestrationWorkerAutoReleaseEnabled: false,
   orchestrationCoordinatorApprovalsEnabled: true,
   customAcpAgents: [

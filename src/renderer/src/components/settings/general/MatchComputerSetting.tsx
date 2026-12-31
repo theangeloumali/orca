@@ -143,10 +143,9 @@ export function MatchComputerSetting({
     updateFailedMessage: getHostSettingUpdateFailedMessage(pickedHostLabel, t)
   })
   const source = setting.state === 'ready' ? setting.value : null
-  const pairedThere = useComputersPairedWith(
+  const { loading: loadingChoices, installations: pairedThere } = useComputersPairedWith(
     setting.state === 'ready' && target.kind === 'environment' ? target.environmentId : null
   )
-  const loadingChoices = target.kind === 'environment' && pairedThere === null
   const hasNoWindow = useRuntimeHostStatusSelector(
     target.kind === 'environment' ? target.environmentId : null,
     (entry) => entry?.status?.headlessServer === true
