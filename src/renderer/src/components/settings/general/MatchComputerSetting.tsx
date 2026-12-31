@@ -3,10 +3,9 @@ import { usePairedServerHosts } from '@/components/bots/hosts/use-paired-server-
 import { HostRowIcon } from '@/components/host-picker/host-row-icon'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { SettingsHostScope } from '@/runtime/hosts/selection/settings-host-scope'
-import { mainComputerOf, useSettingsMatchStatus } from '@/runtime/settings-match/settings-match'
+import { useMainComputer, useSettingsMatchStatus } from '@/runtime/settings-match/settings-match'
 import type { SettingsMatchStatus } from '@/runtime/settings-match/settings-match-follower'
 import { appStoreActions } from '@/store/actions'
-import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   getLocalExecutionHostLabel,
@@ -90,11 +89,7 @@ function matchNote(status: SettingsMatchStatus, host: string, t: Translate): str
 function OwnMatchNote({ source, host }: { source: string; host: string | null }): string {
   const t = useTranslate()
   const status = useSettingsMatchStatus()
-  const environmentId = useAppStoreKey(
-    'runtimeEnvironments',
-    (environments) => mainComputerOf(environments, source)?.id ?? null
-  )
-  const reachable = useRuntimeHostStatusSelector(environmentId, (entry) => Boolean(entry?.status))
+  const { reachable } = useMainComputer(source)
   if (host === null) {
     return t(
       'settings.general.matchComputer.unpaired',

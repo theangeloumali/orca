@@ -26,6 +26,7 @@ export const ComputerAppearanceSchema = lazyZodSchema(() =>
     sectionTint: z.enum(HOST_SECTION_TINTS).optional()
   })
 )
+
 type PairedComputer = { id: string; name: string; installationId?: string }
 
 export function readMatchableSettings(args: {

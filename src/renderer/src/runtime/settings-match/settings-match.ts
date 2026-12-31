@@ -5,7 +5,9 @@ import { translate } from '@/i18n/i18n'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
+import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import type { AppState } from '@/store/types'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { createListenerSet } from '#shared/collections/listener-set'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -26,11 +28,23 @@ const OwnStatus = lazyZodSchema(() =>
   z.object({ hostDescriptor: z.looseObject({ installationId: z.string() }).nullish() })
 )
 
-export function mainComputerOf(
+function mainComputerOf(
   environments: AppState['runtimeEnvironments'],
   source: string | null | undefined
 ): AppState['runtimeEnvironments'][number] | undefined {
   return source ? environments.find(({ installationId }) => installationId === source) : undefined
+}
+
+export function useMainComputer(source: string): {
+  environmentId: string | null
+  reachable: boolean
+} {
+  const environmentId = useAppStoreKey(
+    'runtimeEnvironments',
+    (environments) => mainComputerOf(environments, source)?.id ?? null
+  )
+  const reachable = useRuntimeHostStatusSelector(environmentId, (entry) => Boolean(entry?.status))
+  return { environmentId, reachable }
 }
 
 async function readFromMain(source: string): Promise<MatchableSettings> {

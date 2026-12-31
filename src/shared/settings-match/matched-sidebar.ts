@@ -18,7 +18,7 @@ export const MATCHED_SIDEBAR_FIELDS = [
   'showAgentModels'
 ] as const satisfies readonly (keyof PersistedUIState)[]
 
-export type MatchedSidebarField = (typeof MATCHED_SIDEBAR_FIELDS)[number]
+type MatchedSidebarField = (typeof MATCHED_SIDEBAR_FIELDS)[number]
 export type MatchedSidebar = Partial<Pick<PersistedUIState, MatchedSidebarField>>
 
 export function readMatchedSidebar(ui: object): MatchedSidebar {
