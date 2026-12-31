@@ -25,6 +25,9 @@ import {
 import { isUpdateDelaySettingVisible } from '../updates/updates-search'
 import { getOrcaCloudTeamCapabilities } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { getDefaultWorktreeHostSearchEntry } from './default-worktree-host-search'
+import { getMatchComputerSearchEntry } from './match-computer-search'
+import { MatchComputerSetting } from './MatchComputerSetting'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { getGeneralEditorSearchDescriptors } from '../editor/general-editor-search'
 import { getGeneralProjectRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
 import { RecentTabOrderControl } from '../appearance/RecentTabOrderControl'
@@ -202,6 +205,8 @@ function GeneralRootSettings({
   const autoSaveEntries = getGeneralEditorSearchDescriptors()
     .filter((descriptor) => descriptor.page === null)
     .map(({ entry }) => entry)
+  const showMatchComputer =
+    !isWebClientLocation() && matchesSettingsSearch(query, [getMatchComputerSearchEntry()])
   const worktreeDefaults = useAppStoreKey(
     'worktreeVisibilityDefaultsByHost',
     (worktreeVisibilityDefaultsByHost) =>
@@ -280,6 +285,11 @@ function GeneralRootSettings({
               wslCapabilitiesLoading={Boolean(wslCapabilitiesLoading)}
             />
           ) : null}
+        </SettingsGroup>
+      ) : null}
+      {showMatchComputer ? (
+        <SettingsGroup title={t('settings.general.computers.title', 'Computers')}>
+          <MatchComputerSetting settings={settings} hostScope={hostScope} />
         </SettingsGroup>
       ) : null}
       {matchesSettingsSearch(query, tabsEntries) ? (

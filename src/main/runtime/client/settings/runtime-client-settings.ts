@@ -39,8 +39,15 @@ import {
   type RuntimeClientSettingsUpdate,
   type RuntimeSharingServicePresence
 } from './runtime-client-settings-shape'
-import type { RuntimeClientSettings } from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
+import type {
+  MatchableSettings,
+  RuntimeClientSettings
+} from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
 import { projectClientReadableSettings } from './client-readable-settings'
+import { listEnvironments } from '#shared/remote-runtime/host-store/runtime-environment-store'
+import type { PersistedUIState } from '#shared/orca-profiles/persisted-ui-state-types'
+import { readMatchableSettings } from '#shared/settings-match/matchable-settings'
+import { getRuntimeEnvironmentRegistryRoot } from '../../environments/catalog/runtime-environment-registry-root'
 import { projectRuntimeHostOverrides } from './runtime-host-overrides-projection'
 import { projectSourceControlLaunchRecipes } from './runtime-client-source-control-ai-projection'
 import * as hookReconcile from './runtime-client-settings-hook-reconcile'
@@ -169,6 +176,17 @@ export class RuntimeClientSettingsController {
       throw new Error('runtime_unavailable')
     }
     return projectAgentLaunchSettings(this.store.getSettings(), process.platform)
+  }
+
+  async getMatchable(ui: PersistedUIState): Promise<MatchableSettings> {
+    if (!this.store?.getSettings) {
+      throw new Error('runtime_unavailable')
+    }
+    return readMatchableSettings({
+      settings: this.store.getSettings(),
+      ui,
+      environments: await listEnvironments(getRuntimeEnvironmentRegistryRoot())
+    })
   }
 
   async mutateAgentLaunch(mutation: AgentLaunchSettingsMutation): Promise<AgentLaunchSettings> {

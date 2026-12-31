@@ -33,9 +33,10 @@ export type HostSectionOption = {
   // A VM-backed host's lifecycle explains suspended/waking/resume-failed without a transport fault.
   vmState?: ExecutionHostVmState
   connectionStatus?: SshConnectionStatus
+  listedWhenEmpty?: boolean
 }
 
-export type HostHeaderRow = Omit<HostSectionOption, 'id'> & {
+export type HostHeaderRow = Omit<HostSectionOption, 'id' | 'listedWhenEmpty'> & {
   type: 'host-header'
   key: string
   hostId: ExecutionHostId

@@ -4,4 +4,6 @@ import type { ProjectGroupTints } from '../project/groups/project-group-appearan
 export type GlobalSettingsForkFields = {
   /** Per-computer sidebar background strength by group id; group colors sync on the group. */
   projectGroupTints?: ProjectGroupTints
+  settingsMatchSource?: string | null
+  settingsMatchSeen?: { source: string; sidebar: Readonly<Record<string, unknown>> }
 }

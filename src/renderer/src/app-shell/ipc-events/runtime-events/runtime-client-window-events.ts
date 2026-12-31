@@ -6,6 +6,7 @@ import { emitWorkspaceCleanupRunFinishedWindowEvent } from '@/runtime/workspace-
 import type { RuntimeClientEvent } from '../../../../../shared/remote-runtime/session-graph/runtime-client-events'
 import { emitPeerMailReturnedWindowEvent } from '@/lib/peer-mail-returned-window-event'
 import { emitCodexHistorySizeChangedWindowEvent } from '@/lib/codex-history-size-changed-window-event'
+import { emitMatchableSettingsChanged } from '@/lib/matchable-settings-changed-window-event'
 import { emitMcpServersChangedWindowEvent } from '@/lib/mcp-servers-changed-window-event'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { noteRemoteAgentOrchestrationChanged } from '@/runtime/agent-orchestration/remote-agent-orchestration'
@@ -23,6 +24,7 @@ export function emitRuntimeClientWindowEvent(
     if (event.keys.includes('disabledTuiAgents')) {
       hostAgentAvailabilityChanged(environmentId)
     }
+    emitMatchableSettingsChanged(toRuntimeExecutionHostId(environmentId))
     return true
   }
   if (event.type === 'automationsChanged') {

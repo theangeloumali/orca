@@ -134,6 +134,15 @@ export const CLIENT_UI_METHODS = [
     })
   }),
   defineMethod({
+    name: 'settings.getMatchable',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: null,
+    handler: async (_params, { runtime }): Promise<RpcResultByMethod['settings.getMatchable']> =>
+      await runtime.parts.commands.clientSettings.getMatchable(runtime.parts.commands.getUIState())
+  }),
+  defineMethod({
     name: 'settings.mutateAgentLaunch',
     permission: 'settings-write',
     share: 'not-shared',

@@ -2488,6 +2488,30 @@
         "description": "Your preferences, in a file you can sync or keep with your dotfiles. Accounts, folders and commands aren’t in it.",
         "repeated": "{{key}} is listed again on line {{line}}.",
         "mistake": "Check the JSON near line {{line}}."
+      },
+      "computers": {
+        "title": "Computers"
+      },
+      "matchComputer": {
+        "matching": "Matching with {{host}}…",
+        "matched": "Matched with {{host}}. Change these settings there.",
+        "outdated": "Update Orca on {{host}} to use this.",
+        "copiesAnother": "{{host}} copies its settings from another computer. Choose that one.",
+        "failed": "Couldn't copy the settings from {{host}}. Orca tries again when {{host}} reconnects or a setting changes there.",
+        "unpaired": "That computer is no longer paired. This computer keeps its current settings.",
+        "offline": "{{host}} is offline. This computer keeps its current settings.",
+        "unknownComputer": "Unknown computer",
+        "nonePaired": "Pair another computer with Orca first.",
+        "noWindow": "{{host}} runs without a window, so it can't copy settings.",
+        "none": "None",
+        "noneDetail": "Keep separate settings",
+        "title": "Match another computer",
+        "description": "Copy look and behavior settings from one of your paired computers.",
+        "keywordSync": "sync settings",
+        "keywordCopy": "copy settings",
+        "keywordSame": "same on every computer",
+        "keywordMain": "main computer",
+        "changedBack": "This computer matches {{host}}. Change that setting there."
       }
     },
     "openInApp": {
