@@ -1,5 +1,5 @@
-import type { PersistedUIState } from '../../orca-profiles/persisted-ui-state-types'
-import { UiUpdateFields } from '../../rpc-contract/client-ui/client-ui-params'
+import type { PersistedUIState } from '../orca-profiles/persisted-ui-state-types'
+import { UiUpdateFields } from '../rpc-contract/client-ui/client-ui-params'
 
 export const MATCHED_SIDEBAR_FIELDS = [
   'groupBy',

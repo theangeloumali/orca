@@ -1,17 +1,21 @@
 import * as z from 'zod'
-import { HOST_SECTION_TINTS, pickHostAppearance } from '../../execution-host/host-appearance'
+import { HOST_SECTION_TINTS, pickHostAppearance } from '../execution-host/host-appearance'
 import {
   getHostDisplayLabelOverrides,
   type HostSettingOverrides
-} from '../../execution-host/host-setting-overrides'
+} from '../execution-host/host-setting-overrides'
 import {
   LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId,
   type ExecutionHostId
-} from '../../execution-host/execution-host'
-import type { PersistedUIState } from '../../orca-profiles/persisted-ui-state-types'
-import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import type { GlobalSettings } from '../global-settings-types'
+} from '../execution-host/execution-host'
+import type {
+  ComputerAppearance,
+  MatchableSettings
+} from '../rpc-contract/client-ui/client-settings-rpc-results'
+import type { PersistedUIState } from '../orca-profiles/persisted-ui-state-types'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import type { GlobalSettings } from '../settings/global-settings-types'
 import { matchedNotifications, matchedSettingKeys } from './matched-settings'
 import { readMatchedSidebar } from './matched-sidebar'
 
@@ -22,17 +26,6 @@ export const ComputerAppearanceSchema = lazyZodSchema(() =>
     sectionTint: z.enum(HOST_SECTION_TINTS).optional()
   })
 )
-export type ComputerAppearance = z.output<typeof ComputerAppearanceSchema>
-
-export type MatchableSettings = {
-  settings: Readonly<Record<string, unknown>>
-  unset: readonly string[]
-  sidebar: Readonly<Record<string, unknown>>
-  self: ComputerAppearance
-  computers: Readonly<Record<string, ComputerAppearance>>
-  copiesAnother: boolean
-}
-
 type PairedComputer = { id: string; name: string; installationId?: string }
 
 export function readMatchableSettings(args: {

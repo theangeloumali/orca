@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { MatchableSettings } from '#shared/settings/settings-match/matchable-settings'
+import type { MatchableSettings } from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
 import { createSettingsMatchFollower, type SettingsMatchStatus } from './settings-match-follower'
 
 const missingMethod = Object.assign(new Error('Unknown method'), { code: 'method_not_found' })

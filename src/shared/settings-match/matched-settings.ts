@@ -1,23 +1,23 @@
 import * as z from 'zod'
-import { isTuiAgent, TUI_AGENT_CONFIG } from '../../agent-launch/catalog/tui-agent-config'
-import { APP_ICON_OPTIONS } from '../../app-lifecycle/identity/app-icon'
-import { COMPUTER_AWAKE_MODES } from '../../app-lifecycle/computer-awake-mode'
-import type { NotificationSettings } from '../../notifications/notification-settings-types'
+import { isTuiAgent, TUI_AGENT_CONFIG } from '../agent-launch/catalog/tui-agent-config'
+import { APP_ICON_OPTIONS } from '../app-lifecycle/identity/app-icon'
+import { COMPUTER_AWAKE_MODES } from '../app-lifecycle/computer-awake-mode'
+import type { NotificationSettings } from '../notifications/notification-settings-types'
 import type {
   AppThemeSlotSelection,
   CodeEditorThemeChoice
-} from '../../plugins/appearance/plugin-appearance-settings-types'
-import { WorkspaceCleanupRulesParam } from '../../rpc-contract/workspace-cleanup/workspace-cleanup-policy-params'
-import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { isTaskProvider, type TaskProvider } from '../../work-items/task-providers'
-import { TASK_VIEW_PRESET_IDS } from '../../work-items/task-preset-query'
-import type { GlobalSettings } from '../global-settings-types'
-import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../host-owned-settings'
+} from '../plugins/appearance/plugin-appearance-settings-types'
+import { WorkspaceCleanupRulesParam } from '../rpc-contract/workspace-cleanup/workspace-cleanup-policy-params'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { isTaskProvider, type TaskProvider } from '../work-items/task-providers'
+import { TASK_VIEW_PRESET_IDS } from '../work-items/task-preset-query'
+import type { GlobalSettings } from '../settings/global-settings-types'
+import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../settings/host-owned-settings'
 import {
   isValidPortableSetting,
   PORTABLE_SETTING_KEYS,
   type PortableSettingKey
-} from '../settings-file/portable-settings'
+} from '../settings/settings-file/portable-settings'
 
 const PLUGIN_ID_MAX_LENGTH = 300
 const MAX_IDLE_MINUTES = 7 * 24 * 60

@@ -1,8 +1,10 @@
-import type { MatchableSettings } from '../../settings/settings-match/matchable-settings'
 import type { AgentLaunchSettings } from '../../agent-launch/choices/agent-launch-settings'
 import type { NativeChatDefaultSettings } from '../../agent-launch/choices/structured-native-chat-launch-route'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
-import type { HostSectionTint } from '../../execution-host/host-setting-overrides'
+import type {
+  HostSectionTint,
+  HostSettingOverrides
+} from '../../execution-host/host-setting-overrides'
 import type { GlobalWindowsRuntimeDefault } from '../../execution-host/project-runtime-preference'
 import type { HostNotificationSettings } from '../../notifications/notification-settings-types'
 import type { ClientReadableSettings } from './client-readable-setting-declarations'
@@ -85,6 +87,20 @@ export type HostSettingsReply = Partial<
     workspaceCleanupPolicy: WorkspaceCleanupRulesInput
   }
 >
+
+export type ComputerAppearance = Pick<
+  HostSettingOverrides,
+  'displayLabel' | 'color' | 'sectionTint'
+>
+
+export type MatchableSettings = {
+  settings: Readonly<Record<string, unknown>>
+  unset: readonly string[]
+  sidebar: Readonly<Record<string, unknown>>
+  self: ComputerAppearance
+  computers: Readonly<Record<string, ComputerAppearance>>
+  copiesAnother: boolean
+}
 
 export type ClientSettingsRpcResults = {
   'settings.get': { settings: HostSettingsReply; botsBlockedByTeam?: boolean }

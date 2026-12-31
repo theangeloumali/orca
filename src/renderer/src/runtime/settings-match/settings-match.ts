@@ -12,17 +12,13 @@ import {
   toRuntimeExecutionHostId,
   type ExecutionHostId
 } from '#shared/execution-host/execution-host'
-import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
-import type { MatchableSettings } from '#shared/settings/settings-match/matchable-settings'
-import {
-  MATCHED_SIDEBAR_FIELDS,
-  type MatchedSidebar
-} from '#shared/settings/settings-match/matched-sidebar'
+import type { MatchableSettings } from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
+import { MATCHED_SIDEBAR_FIELDS, type MatchedSidebar } from '#shared/settings-match/matched-sidebar'
 import {
   changedMatchedSettings,
   planSettingsMatch
-} from '#shared/settings/settings-match/settings-match-plan'
+} from '#shared/settings-match/settings-match-plan'
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { createSettingsMatchFollower, type SettingsMatchStatus } from './settings-match-follower'
 
@@ -142,7 +138,6 @@ async function applyFromMain(main: MatchableSettings, source: string): Promise<v
     mainId: source,
     own: state.settings,
     ownSidebar: readOwnSidebar(state),
-    defaults: getDefaultSettings(''),
     platform: window.api.platform.get().platform,
     hostIdByInstallation
   })

@@ -1,5 +1,5 @@
 import { HOSTS_BEFORE, isMethodMissing } from '#shared/older-versions/hosts-before'
-import type { MatchableSettings } from '#shared/settings/settings-match/matchable-settings'
+import type { MatchableSettings } from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
 
 export type SettingsMatchStatus = 'matching' | 'matched' | 'outdated' | 'copies-another' | 'failed'
 

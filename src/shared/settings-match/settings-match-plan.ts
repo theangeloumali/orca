@@ -1,12 +1,13 @@
-import type { ExecutionHostId } from '../../execution-host/execution-host'
-import type { HostSettingOverrides } from '../../execution-host/host-setting-overrides'
-import { sameJson } from '../../workspace-layout/persistence/workspace-layout-load-report'
-import type { GlobalSettings } from '../global-settings-types'
-import {
-  ComputerAppearanceSchema,
-  type ComputerAppearance,
-  type MatchableSettings
-} from './matchable-settings'
+import type { ExecutionHostId } from '../execution-host/execution-host'
+import type { HostSettingOverrides } from '../execution-host/host-setting-overrides'
+import { getDefaultSettings } from '../orca-profiles/constants'
+import { sameJson } from '../workspace-layout/persistence/workspace-layout-load-report'
+import type { GlobalSettings } from '../settings/global-settings-types'
+import type {
+  ComputerAppearance,
+  MatchableSettings
+} from '../rpc-contract/client-ui/client-settings-rpc-results'
+import { ComputerAppearanceSchema } from './matchable-settings'
 import { acceptsMatchedValue, matchedNotifications, matchedSettingKeys } from './matched-settings'
 import { MATCHED_SIDEBAR_FIELDS, readMatchedSidebar, type MatchedSidebar } from './matched-sidebar'
 
@@ -50,11 +51,11 @@ function matchedOverrides(
 function matchedValues(
   main: MatchableSettings,
   own: GlobalSettings,
-  defaults: GlobalSettings,
   platform: NodeJS.Platform
 ): Record<string, unknown> {
   const changes: Record<string, unknown> = {}
   const unset = new Set(main.unset)
+  const defaults = getDefaultSettings('')
   for (const key of matchedSettingKeys()) {
     const sent = unset.has(key) ? defaults[key] : main.settings[key]
     if (!unset.has(key) && !acceptsMatchedValue(key, sent, platform)) {
@@ -74,12 +75,11 @@ export function planSettingsMatch(args: {
   mainId: string
   own: GlobalSettings
   ownSidebar: MatchedSidebar
-  defaults: GlobalSettings
   platform: NodeJS.Platform
   hostIdByInstallation: ReadonlyMap<string, ExecutionHostId>
 }): SettingsMatchPlan {
-  const { main, mainId, own, ownSidebar, defaults, platform, hostIdByInstallation } = args
-  const settings = matchedValues(main, own, defaults, platform)
+  const { main, mainId, own, ownSidebar, platform, hostIdByInstallation } = args
+  const settings = matchedValues(main, own, platform)
 
   const hostSettingOverrides = matchedOverrides(
     own.hostSettingOverrides,

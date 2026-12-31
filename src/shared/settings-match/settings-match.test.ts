@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { PROTECTED_SECRET_SLOT } from '../../../main/credentials/protected-secret-persistence'
-import { getDefaultUIState } from '../../orca-profiles/constants'
-import { SETTINGS_KEYS_NAMING_A_PATH } from '../../wsl-move/wsl-move-ui-dispositions'
-import { createGlobalSettingsFixture } from '../global-settings-test-fixture'
-import type { GlobalSettings } from '../global-settings-types'
-import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../host-owned-settings'
-import { readMatchableSettings, type MatchableSettings } from './matchable-settings'
+import { PROTECTED_SECRET_SLOT } from '../../main/credentials/protected-secret-persistence'
+import { getDefaultUIState } from '../orca-profiles/constants'
+import { SETTINGS_KEYS_NAMING_A_PATH } from '../wsl-move/wsl-move-ui-dispositions'
+import { createGlobalSettingsFixture } from '../settings/global-settings-test-fixture'
+import type { GlobalSettings } from '../settings/global-settings-types'
+import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../settings/host-owned-settings'
+import type { MatchableSettings } from '../rpc-contract/client-ui/client-settings-rpc-results'
+import { readMatchableSettings } from './matchable-settings'
 import { changedMatchedSettings, planSettingsMatch } from './settings-match-plan'
 
 const LEAK = 'must-never-leave'
@@ -34,7 +35,6 @@ function plan(
     mainId: 'm5',
     own: createGlobalSettingsFixture(own),
     ownSidebar: {},
-    defaults,
     platform: 'darwin',
     hostIdByInstallation: new Map([
       ['m1max', 'local'],
