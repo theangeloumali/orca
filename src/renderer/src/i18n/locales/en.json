@@ -2509,7 +2509,8 @@
         "keywordSync": "sync settings",
         "keywordCopy": "copy settings",
         "keywordSame": "same on every computer",
-        "keywordMain": "main computer"
+        "keywordMain": "main computer",
+        "changedBack": "This computer matches {{host}}. Change that setting there."
       }
     },
     "openInApp": {

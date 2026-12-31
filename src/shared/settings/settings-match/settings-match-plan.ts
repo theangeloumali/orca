@@ -10,6 +10,14 @@ import {
 import { acceptsMatchedValue, matchedNotifications, matchedSettingKeys } from './matched-settings'
 import { MATCHED_SIDEBAR_FIELDS, readMatchedSidebar, type MatchedSidebar } from './matched-sidebar'
 
+export function changedMatchedSettings(
+  before: GlobalSettings,
+  now: GlobalSettings
+): (keyof GlobalSettings)[] {
+  const keys: (keyof GlobalSettings)[] = [...matchedSettingKeys(), 'hostSettingOverrides']
+  return keys.filter((key) => !sameJson(before[key], now[key]))
+}
+
 export type SettingsMatchPlan = {
   settings: Partial<GlobalSettings>
   sidebar: MatchedSidebar

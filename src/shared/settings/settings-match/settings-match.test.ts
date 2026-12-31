@@ -6,7 +6,7 @@ import { createGlobalSettingsFixture } from '../global-settings-test-fixture'
 import type { GlobalSettings } from '../global-settings-types'
 import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../host-owned-settings'
 import { readMatchableSettings, type MatchableSettings } from './matchable-settings'
-import { planSettingsMatch } from './settings-match-plan'
+import { changedMatchedSettings, planSettingsMatch } from './settings-match-plan'
 
 const LEAK = 'must-never-leave'
 const defaults = createGlobalSettingsFixture()
@@ -224,5 +224,14 @@ describe('what a following computer accepts', () => {
       { ownSidebar: quickLocalFilter }
     )
     expect(changed.sidebar).toEqual({ sortBy: 'name' })
+  })
+})
+
+describe('a setting changed on a computer that copies another', () => {
+  it('is noticed only when the main computer decides it', () => {
+    const before = createGlobalSettingsFixture({ diffWordWrap: true })
+    const now = { ...before, diffWordWrap: false, workspaceDir: '/elsewhere' }
+
+    expect(changedMatchedSettings(before, now)).toEqual(['diffWordWrap'])
   })
 })

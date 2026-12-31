@@ -1,5 +1,7 @@
 import * as z from 'zod'
 import { useSyncExternalStore } from 'react'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
@@ -17,7 +19,11 @@ import {
   MATCHED_SIDEBAR_FIELDS,
   type MatchedSidebar
 } from '#shared/settings/settings-match/matched-sidebar'
-import { planSettingsMatch } from '#shared/settings/settings-match/settings-match-plan'
+import {
+  changedMatchedSettings,
+  planSettingsMatch
+} from '#shared/settings/settings-match/settings-match-plan'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { createSettingsMatchFollower, type SettingsMatchStatus } from './settings-match-follower'
 
 const OwnStatus = lazyZodSchema(() =>
@@ -99,6 +105,24 @@ function writeSidebarField<K extends keyof MatchedSidebar>(
   }
 }
 
+let settled: { source: string; settings: GlobalSettings } | null = null
+
+function changedHere(settings: GlobalSettings, source: string): (keyof GlobalSettings)[] {
+  return settled?.source === source ? changedMatchedSettings(settled.settings, settings) : []
+}
+
+function explainUndoneChange(source: string): void {
+  const host = mainComputerOf(useAppStore.getState().runtimeEnvironments, source)?.name ?? ''
+  toast.info(
+    translate(
+      'settings.general.matchComputer.changedBack',
+      'This computer matches {{host}}. Change that setting there.',
+      { host }
+    ),
+    { id: 'settings-match-changed-back' }
+  )
+}
+
 async function applyFromMain(main: MatchableSettings, source: string): Promise<void> {
   const ownInstallation = await readOwnInstallation()
   const state = useAppStore.getState()
@@ -125,8 +149,14 @@ async function applyFromMain(main: MatchableSettings, source: string): Promise<v
   for (const field of MATCHED_SIDEBAR_FIELDS) {
     writeSidebarField(plan.sidebar, field)
   }
+  const undone = changedHere(state.settings, source).some((key) => key in plan.settings)
   if (Object.keys(plan.settings).length > 0) {
     await appStoreActions.updateSettingsOrThrow(plan.settings)
+  }
+  const settings = useAppStore.getState().settings
+  settled = settings ? { source, settings } : null
+  if (undone) {
+    explainUndoneChange(source)
   }
 }
 
@@ -143,6 +173,12 @@ export const { matchNow: matchSettingsNow } = createSettingsMatchFollower({
     statusListeners.notify()
   }
 })
+
+export function matchAfterChangeHere(settings: GlobalSettings, source: string): void {
+  if (changedHere(settings, source).length > 0) {
+    void matchSettingsNow()
+  }
+}
 
 export function useSettingsMatchStatus(): SettingsMatchStatus {
   return useSyncExternalStore(statusListeners.subscribe, readStatus, readStatus)
