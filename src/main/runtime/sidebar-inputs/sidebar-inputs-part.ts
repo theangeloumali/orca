@@ -1,6 +1,9 @@
 import { getHostDisplayLabelOverrides } from '#shared/execution-host/host-setting-overrides'
 import { HEADLESS_RUNTIME_WINDOW_ID } from '#shared/remote-runtime/session-graph/runtime-session-contracts'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '#shared/sidebar-list/feed/sidebar-inputs-switch'
+import { agentSessionStatusSleptAt } from '#shared/agent-session/view/agent-session-status-slept-at'
+import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { worktreePsChatStatus } from '../workspaces/process-listing/worktree-ps-chat-status'
 import { getMainHttpClient } from '../../network/http-client'
 import { CollapseWriteOrder } from '../client/settings/workspace-view-collapse-writes'
 import { requireSwitchedOn } from '../construction/require-sidebar-inputs-enabled'
@@ -108,6 +111,13 @@ function createSidebarFacts(
       ptysById: records.ptysById,
       getPtyLivenessVerdict: (ptyId) => ptyHost.getPtyLivenessVerdict(ptyId),
       isPtyStopRequested: (ptyId) => ptyHost.isPtyStopRequested(ptyId),
+      isChatAsleep: (sessionId, worktreeId) => {
+        const status = worktreePsChatStatus(getStructuredAgentSessionHost())?.(
+          sessionId,
+          worktreeId
+        )
+        return status !== undefined && agentSessionStatusSleptAt(status) !== null
+      },
       mobileSessionTabsByWorktree: tabs.mobileSessionTabsByWorktree,
       sessionTabsPublication: tabs.sessionTabsPublication,
       countLivePtys: (worktreeId) => stops.getLivePtyIdsForWorktree(worktreeId, 'host').size,

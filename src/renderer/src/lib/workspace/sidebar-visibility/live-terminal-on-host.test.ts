@@ -121,6 +121,20 @@ describe('hasOpenSessionOnHost', () => {
     expect(isOpenOn('local', chatOn(WSL_HOST))).toBe(false)
   })
 
+  it("credits a folder workspace's chat to the folder's own machine when the tab names none", () => {
+    const folderKey = 'folder:11111111-1111-4111-8111-111111111111'
+    const remoteHost = toSshExecutionHostId('box')
+    const openChatHostsByWorktreeId = new Map([[folderKey, [null]]])
+    expect(
+      hasOpenSessionOnHost(
+        stateWithDistro('ready'),
+        { terminalTabs: {}, ptyIdsByTabId: {}, openChatHostsByWorktreeId },
+        folderKey,
+        remoteHost
+      )
+    ).toBe(true)
+  })
+
   it('ends a chat when the WSL distro it runs on stops', () => {
     expect(isOpenOn(WSL_HOST, chatOn(WSL_HOST), { distro: 'distro-stopped' })).toBe(false)
   })

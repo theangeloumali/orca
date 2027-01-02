@@ -3922,17 +3922,16 @@ html.native-shell .app-layout[data-landing] > .app-shell-frame > [data-floating-
   .project-header-row:has([data-project-activity='open']) {
     --project-row-tint: color-mix(in srgb, var(--color-emerald-500) 13%, transparent);
   }
+  .project-header-row:has([data-project-activity='failed']) {
+    --project-row-tint: color-mix(in srgb, var(--destructive) 14%, transparent);
+  }
   .project-header-row:has([data-project-activity='needs-you']) {
     --project-row-tint: color-mix(in srgb, var(--agent-question) 17%, transparent);
   }
-  .project-header-row:has(
-      [data-project-activity='open'],
-      [data-project-activity='needs-you']
-    )::before {
+  .project-header-row:not(:has([data-project-activity='closed']))::before {
     background: var(--project-row-tint);
   }
-  .project-header-row:has([data-project-activity='open'], [data-project-activity='needs-you'])
-    [data-repo-header-actions] {
+  .project-header-row:not(:has([data-project-activity='closed'])) [data-repo-header-actions] {
     background-image: linear-gradient(var(--project-row-tint), var(--project-row-tint));
   }
   .project-header-row:has([data-project-activity='closed']) [data-section-title] {

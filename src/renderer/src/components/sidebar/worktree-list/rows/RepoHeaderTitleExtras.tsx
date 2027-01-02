@@ -4,7 +4,13 @@ import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
 import { ProjectActivityMarks } from './ProjectActivityMarks'
 import { getHeaderWorkspaceScope } from './use-project-activity'
 
-export function RepoHeaderTitleExtras({ row }: { row: GroupHeaderRow }): React.JSX.Element {
+export function RepoHeaderTitleExtras({
+  row,
+  activityId
+}: {
+  row: GroupHeaderRow
+  activityId: string
+}): React.JSX.Element {
   const { hostId, hostWorktreeIds, worktreeIds } = row
   const scope = useMemo(
     () => getHeaderWorkspaceScope({ hostId, hostWorktreeIds, worktreeIds }),
@@ -13,7 +19,7 @@ export function RepoHeaderTitleExtras({ row }: { row: GroupHeaderRow }): React.J
   return (
     <>
       {row.repo ? <RepoScanUnavailableIndicator repo={row.repo} headerHostId={row.hostId} /> : null}
-      <ProjectActivityMarks scope={scope} />
+      <ProjectActivityMarks id={activityId} scope={scope} />
     </>
   )
 }

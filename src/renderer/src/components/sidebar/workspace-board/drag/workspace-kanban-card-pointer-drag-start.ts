@@ -24,7 +24,8 @@ export function shouldIgnoreWorkspaceKanbanCardPointerDown(
       'textarea',
       '[contenteditable="true"]',
       '[data-workspace-board-column-resize-handle]',
-      '[role="menuitem"]'
+      '[role="menuitem"]',
+      '[data-sortable-agent]'
     ].join(',')
   )
   return interactive !== null && interactive !== card

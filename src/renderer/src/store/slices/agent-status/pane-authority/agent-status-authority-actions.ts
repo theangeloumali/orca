@@ -1,3 +1,4 @@
+import { toHostSessionPaneKey } from '#shared/workspace-layout/terminal-surface-id'
 import type { SleepingAgentSessionRecord } from '../../../../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { AgentStatusSlice } from '../contracts/agent-status-slice-contract'
 import type { AgentStatusRuntime } from '../status-ownership/agent-status-runtime'
@@ -232,6 +233,11 @@ export function createAgentStatusAuthorityActions(
             })
           ),
           acknowledgedAgentsByPaneKey: movePaneKeyedRecord(s.acknowledgedAgentsByPaneKey, from, to),
+          agentRankByPaneKey: movePaneKeyedRecord(
+            s.agentRankByPaneKey,
+            toHostSessionPaneKey(from),
+            toHostSessionPaneKey(to)
+          ),
           activityClearedAtByPaneKey: movePaneKeyedRecord(s.activityClearedAtByPaneKey, from, to),
           manuallyUnreadTurnsByPaneKey: movePaneKeyedRecord(
             s.manuallyUnreadTurnsByPaneKey,

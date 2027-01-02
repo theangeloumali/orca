@@ -6,13 +6,16 @@ import StatusIndicator from '../../workspace-card/surface/StatusIndicator'
 import { useProjectActivity, type HeaderWorkspaceScope } from './use-project-activity'
 import type { WorktreeStatus } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
 
-type ProjectRowTone = 'closed' | 'needs-you' | 'open'
+type ProjectRowTone = 'closed' | 'needs-you' | 'failed' | 'open'
 
 function projectRowTone(status: WorktreeStatus): ProjectRowTone {
   if (status === 'inactive') {
     return 'closed'
   }
-  return status === 'permission' ? 'needs-you' : 'open'
+  if (status === 'permission') {
+    return 'needs-you'
+  }
+  return status === 'failed' ? 'failed' : 'open'
 }
 
 function SessionCount({
@@ -33,8 +36,10 @@ function SessionCount({
 }
 
 export function ProjectActivityMarks({
+  id,
   scope
 }: {
+  id?: string
   scope: HeaderWorkspaceScope
 }): React.JSX.Element {
   const t = useTranslate()
@@ -42,6 +47,7 @@ export function ProjectActivityMarks({
   const tone = projectRowTone(status)
   return (
     <span
+      id={id}
       data-project-activity={tone}
       className="ms-auto flex shrink-0 items-center gap-2 ps-1 text-xs font-medium leading-none tabular-nums"
     >
@@ -71,7 +77,7 @@ export function ProjectActivityMarks({
           label={t('auto.components.sidebar.ProjectActivityMarks.needsYou', 'Needs you')}
           className="text-agent-question!"
         />
-      ) : tone === 'open' ? (
+      ) : tone !== 'closed' ? (
         <StatusIndicator status={status} tooltipSide="right" />
       ) : null}
     </span>

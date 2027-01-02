@@ -4,6 +4,7 @@ import {
   capturePersistedUIWriteBaseline
 } from '@/store/slices/ui/persisted-ui-write-baseline'
 import { useAppStore } from '@/store'
+import { toWebTerminalSurfaceTabId } from '#shared/workspace-layout/terminal-surface-id'
 import { MAX_SAVED_AGENT_RANKS, orderAgentsByRank, rankAgentsInOrder } from './agent-row-order'
 
 describe('orderAgentsByRank', () => {
@@ -38,6 +39,15 @@ describe('orderAgentsByRank', () => {
 })
 
 describe('rankAgentsInOrder', () => {
+  it('shares one order between the desktop and a web client that mirrors its terminals', () => {
+    const leafId = '11111111-1111-4111-8111-111111111111'
+    const onDesktop = ['tab-a', 'tab-b'].map((tabId) => `${tabId}:${leafId}`)
+    const onWeb = ['tab-a', 'tab-b'].map((tabId) => `${toWebTerminalSurfaceTabId(tabId)}:${leafId}`)
+    const draggedOnWeb = rankAgentsInOrder({}, onWeb.toReversed())
+    expect(orderAgentsByRank(onDesktop, draggedOnWeb)).toEqual(onDesktop.toReversed())
+    expect(orderAgentsByRank(onWeb, draggedOnWeb)).toEqual(onWeb.toReversed())
+  })
+
   it("leaves another workspace's order alone", () => {
     const first = rankAgentsInOrder({}, ['b', 'a'])
     const both = rankAgentsInOrder(first, ['y', 'x'])

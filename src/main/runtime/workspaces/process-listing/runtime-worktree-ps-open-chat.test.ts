@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { getDefaultWorkspaceSession } from '#shared/orca-profiles/constants'
 import { getFolderWorkspaceWorktree } from '#shared/folder-workspaces/folder-workspace-worktree'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 import { folderWorkspacePsSummary } from './folder-workspace-ps-summary'
 import { applyRuntimeWorktreePsSessionActivity } from './runtime-worktree-ps-activity'
@@ -34,13 +35,16 @@ const chatTab: Tab = {
   createdAt: 0
 }
 
-function hasOpenChatWith(sleptAt: number | undefined): boolean | undefined {
-  const summary = folderWorkspacePsSummary(folderRow, 'Group')
+function hasOpenChatWith(
+  sleptAt: number | undefined,
+  hostId: ExecutionHostId = 'local'
+): boolean | undefined {
+  const summary = { ...folderWorkspacePsSummary(folderRow, 'Group'), hostId }
   applyRuntimeWorktreePsSessionActivity({
     store: {
       getWorkspaceSession: () => ({
         ...getDefaultWorkspaceSession(),
-        unifiedTabs: { [folderRow.id]: [chatTab] }
+        unifiedTabs: { [folderRow.id]: [{ ...chatTab, executionHostId: hostId }] }
       })
     },
     summaries: new Map([[folderRow.id, summary]]),
@@ -61,4 +65,9 @@ it('tells a phone that a workspace with no terminal has an open chat', () => {
 
 it('leaves the fact off while the only chat is asleep', () => {
   expect(hasOpenChatWith(1_000)).toBeUndefined()
+})
+
+it('reads the sleep mark of a chat that works on another machine', () => {
+  expect(hasOpenChatWith(1_000, 'ssh:box')).toBeUndefined()
+  expect(hasOpenChatWith(undefined, 'ssh:box')).toBe(true)
 })

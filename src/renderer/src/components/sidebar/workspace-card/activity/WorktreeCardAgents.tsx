@@ -409,7 +409,6 @@ const AgentBranch = React.memo(function AgentBranch({
           <ThreadAgentRow
             {...common}
             look={threads}
-            // The row stands for its sub-agents too, as the folder's card did.
             isFocusedPane={paneKey === context.focusedPaneKey || focusedDescendant}
             parentConversationDescription={parentConversationDescription}
             onArchive={archive.onArchive}

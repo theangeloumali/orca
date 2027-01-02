@@ -20,7 +20,7 @@ type ProjectSeed = {
   name: string
   chats?: number
   terminals?: number
-  agent?: Pick<AgentStatusEntry, 'state' | 'workingMode'>
+  agent?: Pick<AgentStatusEntry, 'state' | 'workingMode' | 'mainAgent'>
   asleep?: boolean
 }
 
@@ -28,6 +28,14 @@ const PROJECTS: readonly ProjectSeed[] = [
   { name: 'atlas-web', terminals: 1, agent: { state: 'working' } },
   { name: 'billing-service' },
   { name: 'design-tokens', terminals: 2 },
+  {
+    name: 'email-worker',
+    chats: 1,
+    agent: {
+      state: 'done',
+      mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: 0 }
+    }
+  },
   { name: 'field-notes', chats: 1, terminals: 1, agent: { state: 'waiting' } },
   { name: 'game-server', chats: 12, terminals: 2, agent: { state: 'working' } },
   { name: 'infra-scripts', chats: 1, agent: { state: 'working', workingMode: 'monitoring' } },
@@ -134,7 +142,7 @@ function ProjectList(): React.JSX.Element {
   const scrollOffsetRef = useRef(0)
   const scrollAnchorRef = useRef<VirtualizedScrollAnchor | null>(null)
   return (
-    <div className="flex h-80 flex-col bg-worktree-sidebar text-worktree-sidebar-foreground">
+    <div className="flex h-96 flex-col bg-worktree-sidebar text-worktree-sidebar-foreground">
       <WorktreeList visible scrollOffsetRef={scrollOffsetRef} scrollAnchorRef={scrollAnchorRef} />
     </div>
   )

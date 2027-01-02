@@ -13,7 +13,7 @@ import { getPtyExecutionHost } from '#shared/terminal/pty/lifecycle/terminal-exe
 import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { getFolderWorkspaceExecutionHostIdForRows } from '#shared/sidebar-list/hosts/host-filtering'
-import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { folderWorkspaceKey, parseWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import type { OpenChatHostsByWorktreeId } from './visible-worktree-activity-inputs'
 import { isWslHostStopped, ptyOutlivesStoppedHost } from './stopped-workspace-host'
 
@@ -84,9 +84,11 @@ export function countOpenChatsOnHost(
   if (!chatHosts || stoppedWslEnvironmentOf(state, worktreeId, hostId)) {
     return 0
   }
-  const unnamedChatHost =
-    resolveQualifiedWorktreeExecutionOwner(selectWorktreesByRepo(state), state.repos, worktreeId)
-      ?.hostId ?? LOCAL_EXECUTION_HOST_ID
+  const isFolderWorkspace = parseWorkspaceKey(worktreeId)?.type === 'folder'
+  const unnamedChatHost = isFolderWorkspace
+    ? hostId
+    : (resolveQualifiedWorktreeExecutionOwner(selectWorktreesByRepo(state), state.repos, worktreeId)
+        ?.hostId ?? LOCAL_EXECUTION_HOST_ID)
   return chatHosts.filter((chatHost) =>
     isExecutionHostForWorktree(state, worktreeId, hostId, chatHost ?? unnamedChatHost)
   ).length

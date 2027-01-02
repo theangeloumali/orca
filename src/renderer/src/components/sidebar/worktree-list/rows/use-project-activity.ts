@@ -19,7 +19,7 @@ import { useHostScopedWorktreeActivityStatuses } from '../../workspace-card/acti
 
 export type HeaderWorkspaceScope = ReadonlyMap<ExecutionHostId, readonly string[]>
 type OpenSessionCounts = { chats: number; terminals: number }
-export type ProjectActivity = OpenSessionCounts & { status: WorktreeStatus }
+type ProjectActivity = OpenSessionCounts & { status: WorktreeStatus }
 
 const EMPTY_SCOPE: HeaderWorkspaceScope = new Map()
 const STATUSES_BY_URGENCY: readonly WorktreeStatus[] = [

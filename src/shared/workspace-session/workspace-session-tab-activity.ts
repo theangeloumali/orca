@@ -59,6 +59,21 @@ function isChatSlept(tab: Tab, key: string, readChatStatus: ChatStatusLookup | u
   return status !== undefined && agentSessionStatusSleptAt(status) !== null
 }
 
+export function getWorkspaceIdsWithAwakeChat(
+  session: SessionTabs | null | undefined,
+  readChatStatus: ChatStatusLookup | undefined
+): Set<string> {
+  const isAwake = (tab: Tab): boolean => {
+    const status = readChatStatus?.(tab.entityId, tab.worktreeId)
+    return status === undefined || agentSessionStatusSleptAt(status) === null
+  }
+  return new Set(
+    Object.entries(session?.unifiedTabs ?? {})
+      .filter(([, tabs]) => tabs.some((tab) => isStructuredTab(tab) && isAwake(tab)))
+      .map(([key]) => normalizeWorkspaceSessionKeyToWorkspaceId(key))
+  )
+}
+
 export function getWorkspaceSessionTabActivityIds(
   session: SessionTabs | null | undefined,
   readChatStatus?: ChatStatusLookup
