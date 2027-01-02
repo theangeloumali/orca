@@ -175,4 +175,21 @@ describe('getOpenChatHostsByWorktreeId', () => {
     const twice = { 'wt-1': [tab, { ...tab, id: 'tab-chat-copy' }] }
     expect(getOpenChatHostsByWorktreeId(twice, {}).get('wt-1')).toHaveLength(1)
   })
+
+  it('counts it once when only one of its tabs names the machine', () => {
+    const [tab] = chatTitled('chat')['wt-1']
+    const twice = { 'wt-1': [tab, { ...tab, id: 'copy', executionHostId: 'local' as const }] }
+    expect(getOpenChatHostsByWorktreeId(twice, {}).get('wt-1')).toEqual(['local'])
+  })
+
+  it('counts the same session id on two machines as two chats', () => {
+    const [tab] = chatTitled('chat')['wt-1']
+    const onTwoMachines = {
+      'wt-1': [
+        { ...tab, executionHostId: 'local' as const },
+        { ...tab, id: 'remote', executionHostId: WSL_HOST }
+      ]
+    }
+    expect(getOpenChatHostsByWorktreeId(onTwoMachines, {}).get('wt-1')).toHaveLength(2)
+  })
 })

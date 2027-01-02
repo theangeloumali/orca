@@ -129,18 +129,28 @@ function collectOpenChatHosts(
   chats: readonly StructuredTab[],
   sleptAtByPaneKey: StructuredChatSleptAtByPaneKey
 ): OpenChatHostsByWorktreeId {
-  const hostsByConversation = new Map<string, Map<string, ExecutionHostId | null>>()
+  const hostsByPaneKey = new Map<string, Map<string, Set<ExecutionHostId | null>>>()
   for (const chat of chats) {
     const paneKey = structuredTabPaneKey(chat)
     if (typeof sleptAtByPaneKey[paneKey] === 'number') {
       continue
     }
-    const conversations = hostsByConversation.get(chat.worktreeId) ?? new Map()
-    const host = chat.executionHostId ?? null
-    hostsByConversation.set(chat.worktreeId, conversations.set(`${host}\0${paneKey}`, host))
+    const conversations =
+      hostsByPaneKey.get(chat.worktreeId) ?? new Map<string, Set<ExecutionHostId | null>>()
+    hostsByPaneKey.set(chat.worktreeId, conversations)
+    conversations.set(
+      paneKey,
+      (conversations.get(paneKey) ?? new Set()).add(chat.executionHostId ?? null)
+    )
   }
   return new Map(
-    [...hostsByConversation].map(([worktreeId, hosts]) => [worktreeId, [...hosts.values()]])
+    [...hostsByPaneKey].map(([worktreeId, conversations]) => [
+      worktreeId,
+      [...conversations.values()].flatMap((hosts) => {
+        const namedHosts = [...hosts].filter((host) => host !== null)
+        return namedHosts.length > 0 ? namedHosts : [null]
+      })
+    ])
   )
 }
 
