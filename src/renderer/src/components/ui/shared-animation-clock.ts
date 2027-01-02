@@ -11,7 +11,12 @@ const SHIMMER_ANIMATION_NAME = 'tw-shimmer'
 // The worker chip's dot grid (main.css); every chip's wave lands on the same beat.
 const DOT_WAVE_ANIMATION_NAME = 'worker-dock-dot-wave'
 
-export const AGENT_ICON_LOOP_NAMES = ['agent-icon-trace', 'agent-icon-flip', 'agent-icon-halo']
+export const AGENT_ICON_LOOP_NAMES = [
+  'agent-icon-trace',
+  'agent-icon-orbit',
+  'agent-icon-flip',
+  'agent-icon-halo'
+]
 
 const SHARED_CLOCK_ANIMATION_NAMES = new Set([
   SPINNER_ANIMATION_NAME,

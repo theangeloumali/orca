@@ -20,8 +20,10 @@ import {
   useProjectGroupSubtreeCollapse,
   useVisibleProjectGroupSubtreeProjectCount
 } from './use-project-group-subtree-collapse'
+import { ProjectActivityMarks } from './ProjectActivityMarks'
 import {
   useProjectGroupAgentActivityCounts,
+  useProjectGroupWorkspaceScope,
   useProjectGroupSubtreeIds
 } from './use-project-group-agent-activity-counts'
 import {
@@ -142,6 +144,7 @@ function FoldedGroupCounts({ groupId }: { groupId: string }): React.JSX.Element 
   const subtreeGroupIds = useProjectGroupSubtreeIds(groupId)
   const projectCount = useVisibleProjectGroupSubtreeProjectCount(subtreeGroupIds)
   const { needsYou } = useProjectGroupAgentActivityCounts(subtreeGroupIds)
+  const scope = useProjectGroupWorkspaceScope(subtreeGroupIds)
   const projectsText = t(
     'auto.components.sidebar.WorktreeList.groupSummaryProjects',
     '{{count}} projects',
@@ -161,23 +164,35 @@ function FoldedGroupCounts({ groupId }: { groupId: string }): React.JSX.Element 
   const summaryClassName =
     'min-w-0 truncate text-[11px] font-normal leading-4 text-muted-foreground tabular-nums'
   if (needsYou === 0) {
-    return <span className={summaryClassName}>{projectsText}</span>
+    return (
+      <>
+        <span className={summaryClassName}>{projectsText}</span>
+        <ProjectActivityMarks scope={scope} />
+      </>
+    )
   }
   // The visual "·" separator is hidden; screen readers get one comma-joined phrase.
   return (
-    <span className={summaryClassName}>
-      <span className="sr-only">
-        {t('auto.components.sidebar.WorktreeList.groupSummaryLabel', '{{projects}}, {{needsYou}}', {
-          projects: projectsText,
-          needsYou: needsYouText
-        })}
+    <>
+      <span className={summaryClassName}>
+        <span className="sr-only">
+          {t(
+            'auto.components.sidebar.WorktreeList.groupSummaryLabel',
+            '{{projects}}, {{needsYou}}',
+            {
+              projects: projectsText,
+              needsYou: needsYouText
+            }
+          )}
+        </span>
+        <span aria-hidden>
+          {projectsText}
+          {' · '}
+          <span className="text-agent-question">{needsYouText}</span>
+        </span>
       </span>
-      <span aria-hidden>
-        {projectsText}
-        {' · '}
-        <span className="text-agent-question">{needsYouText}</span>
-      </span>
-    </span>
+      <ProjectActivityMarks scope={scope} />
+    </>
   )
 }
 

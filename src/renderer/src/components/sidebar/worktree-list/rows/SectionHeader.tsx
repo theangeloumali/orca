@@ -107,6 +107,8 @@ export function renderWorktreeSectionHeaderRow(
   const shownGroupColor = getShownColor(groupAppearance, projectGroupId)
   const collapseKey = row.collapseKey ?? row.key
   const isHeaderCollapsed = ctx.collapsedGroups.has(collapseKey)
+  const activityId = `${getWorktreeOptionId(row.key)}-activity`
+  const hasMarksUnderActions = isRepoHeader || (isProjectGroupHeader && isHeaderCollapsed)
   const canToggle = args.collapsibleHeaderKeys.has(collapseKey) || isHeaderCollapsed
   const toggleHeader = (event: React.MouseEvent | React.KeyboardEvent): void =>
     toggleSectionHeaderCollapse(event, { collapseKey, canToggle }, ctx)
@@ -164,6 +166,7 @@ export function renderWorktreeSectionHeaderRow(
             role={canToggle ? 'button' : hostContext ? 'group' : undefined}
             tabIndex={canToggle ? 0 : undefined}
             aria-label={hostContext ? `${label} — ${hostContext.label}` : undefined}
+            aria-describedby={hostContext && isRepoHeader ? activityId : undefined}
             aria-expanded={showHeaderCollapseAffordance ? !isHeaderCollapsed : undefined}
             {...drag.headerAttributes}
             data-workspace-status-drop-target={headerWorkspaceStatus ? '' : undefined}
@@ -183,7 +186,8 @@ export function renderWorktreeSectionHeaderRow(
               isPinnedHeader &&
                 ctx.pinDragOver &&
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40',
-              row.repo && 'overflow-hidden'
+              row.repo && 'overflow-hidden',
+              isRepoHeader && 'project-header-row'
             )}
             data-group-tint={groupAppearance?.tint}
             style={{
@@ -236,10 +240,11 @@ export function renderWorktreeSectionHeaderRow(
               {...drag.handleAttributes}
               className={cn(
                 'flex min-w-0 flex-1 items-center gap-1.5 self-stretch',
-                // Reserve the actions' width only while they overlay the fold arrow.
-                ctx.foldBesideTitle &&
-                  (hostContext || isRepoHeader || isProjectGroupHeader) &&
-                  'can-hover:group-hover:pr-12 can-hover:group-has-[:focus-visible]:pr-12 can-hover:group-has-[button[aria-expanded=true]]:pr-12',
+                (hasMarksUnderActions ||
+                  (ctx.foldBesideTitle && (hostContext || isProjectGroupHeader))) &&
+                  (ctx.foldBesideTitle
+                    ? 'can-hover:group-hover:pr-12 can-hover:group-has-[:focus-visible]:pr-12 can-hover:group-has-[button[aria-expanded=true]]:pr-12'
+                    : 'can-hover:group-hover:pr-18 can-hover:group-has-[:focus-visible]:pr-18 can-hover:group-has-[button[aria-expanded=true]]:pr-18'),
                 drag.isDraggable && 'cursor-grab active:cursor-grabbing'
               )}
             >
@@ -254,7 +259,10 @@ export function renderWorktreeSectionHeaderRow(
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   {shownGroupColor?.color ? <ColorDot color={shownGroupColor.color} /> : null}
-                  <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
+                  <div
+                    data-section-title=""
+                    className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}
+                  >
                     {label}
                   </div>
                   {isPinnedHeader || ctx.foldBesideTitle ? collapseAffordance : null}
@@ -271,7 +279,9 @@ export function renderWorktreeSectionHeaderRow(
                     hostId={projectGroupHostId}
                     onDelete={ctx.onDeleteProjectGroup}
                   />
-                  {isRepoHeader ? <RepoHeaderTitleExtras row={row} /> : null}
+                  {isRepoHeader ? (
+                    <RepoHeaderTitleExtras row={row} activityId={activityId} />
+                  ) : null}
                 </div>
               </div>
             </div>

@@ -12,25 +12,25 @@ import {
   type AgentIconState
 } from './agent-icon-states'
 
-const motion = vi.hoisted(() => ({ windowActive: true, reduced: false }))
+const motion = vi.hoisted(() => ({ windowVisible: true, reduced: false }))
 
 vi.mock('./use-agent-icon-motion-active', () => ({
-  useAgentIconWindowActive: () => motion.windowActive,
-  useAgentIconMotionActive: () => motion.windowActive && !motion.reduced
+  useAgentIconWindowVisible: () => motion.windowVisible,
+  useAgentIconMotionActive: () => motion.windowVisible && !motion.reduced
 }))
 vi.mock('@/hooks/theme/usePrefersReducedMotion', () => ({
   usePrefersReducedMotion: () => motion.reduced
 }))
 
 beforeEach(() => {
-  motion.windowActive = true
+  motion.windowVisible = true
   motion.reduced = false
 })
 afterEach(cleanup)
 
 const WORKTREE_EXPECTED: Record<WorktreeStatus, AgentIconState> = {
   working: 'working',
-  monitoring: 'working',
+  monitoring: 'watching',
   permission: 'permission',
   failed: 'failed',
   interrupted: 'paused',
@@ -49,7 +49,7 @@ it.each(Object.entries(WORKTREE_EXPECTED))(
 
 it.each([
   ['working', undefined, undefined, 'working'],
-  ['monitoring', undefined, undefined, 'working'],
+  ['monitoring', undefined, undefined, 'watching'],
   ['blocked', undefined, undefined, 'permission'],
   ['waiting', undefined, undefined, 'question'],
   ['waiting', undefined, 'AskUserQuestion', 'question'],
@@ -89,7 +89,7 @@ it('falls back to Idle for a status it does not know', () => {
 it('puts the moving class on the icon only while the motion hook says active', () => {
   const { container, rerender } = render(<AgentStateIcon state="working" label="Working" />)
   expect(container.querySelector('.agent-state-icon--moving')).not.toBeNull()
-  motion.windowActive = false
+  motion.windowVisible = false
   rerender(<AgentStateIcon state="working" label="Working again" />)
   expect(container.querySelector('.agent-state-icon--moving')).toBeNull()
   expect(container.querySelector('[data-agent-icon-trace]')).not.toBeNull()
@@ -101,6 +101,15 @@ it('draws no motion under reduced motion and shows the canonical glyph', () => {
   expect(container.querySelector('.agent-state-icon--moving')).toBeNull()
   expect(container.querySelector('[data-agent-icon-trace]')).toBeNull()
   expect(container.querySelector('[data-agent-icon-glyph]')).not.toBeNull()
+})
+
+it('circles the watching mark while it moves and keeps the dot when it is still', () => {
+  const moving = render(<AgentStateIcon state="watching" label="Monitoring" />)
+  expect(moving.container.querySelector('.agent-state-icon__orbit')).not.toBeNull()
+  cleanup()
+  const still = render(<AgentStateIcon state="watching" label="Monitoring" still />)
+  expect(still.container.querySelector('.agent-state-icon__orbit')).toBeNull()
+  expect(still.container.querySelectorAll('path')).toHaveLength(2)
 })
 
 it('draws no halo on a still icon but keeps the disc and glyph', () => {

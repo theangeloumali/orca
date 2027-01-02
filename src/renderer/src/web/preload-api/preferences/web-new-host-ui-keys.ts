@@ -2,15 +2,23 @@ import type { PreloadApi } from '../../../../../preload/api-types'
 
 export type UIUpdates = Parameters<PreloadApi['ui']['set']>[0]
 
-/** Sends the newest key in its own write: an older host rejects a whole write that has a key it does not know. */
+const KEYS_OLDER_HOSTS_REJECT = [
+  'sidebarThreadsSizedWithoutProjects',
+  'agentRankByPaneKey'
+] as const satisfies readonly (keyof UIUpdates)[]
+
 export function sendNewHostUiKeysApart(
   updates: UIUpdates,
   send: (updates: UIUpdates) => Promise<unknown>
 ): Promise<unknown> {
-  const { sidebarThreadsSizedWithoutProjects, ...known } = updates
-  if (sidebarThreadsSizedWithoutProjects === undefined || Object.keys(known).length === 0) {
-    return send(updates)
+  const known = { ...updates }
+  const separateWrites: UIUpdates[] = []
+  for (const key of KEYS_OLDER_HOSTS_REJECT) {
+    if (updates[key] !== undefined) {
+      separateWrites.push({ [key]: updates[key] })
+      delete known[key]
+    }
   }
-  // Both start now, so later writes cannot overtake the second one.
-  return Promise.all([send(known), send({ sidebarThreadsSizedWithoutProjects })])
+  const writes = Object.keys(known).length > 0 ? [known, ...separateWrites] : separateWrites
+  return writes.length > 0 ? Promise.all(writes.map(send)) : send(updates)
 }

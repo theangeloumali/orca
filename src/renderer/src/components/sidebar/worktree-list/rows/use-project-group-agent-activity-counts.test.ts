@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { countHostAgentActivity } from '#shared/sidebar-list/hosts/host-agent-activity'
-import { collectProjectGroupWorkspaceIds } from './use-project-group-agent-activity-counts'
+import {
+  collectProjectGroupWorkspaceIds,
+  collectProjectGroupWorkspaceScope
+} from './use-project-group-agent-activity-counts'
 
 const subtree = new Set(['client', 'nested'])
 const sources = {
@@ -84,4 +87,14 @@ describe('collectProjectGroupWorkspaceIds', () => {
     const ids = collectProjectGroupWorkspaceIds(subtree, sources)
     expect(countHostAgentActivity(ids, live)).toEqual({ working: 1, needsYou: 2 })
   })
+})
+
+it('files a folder workspace under the machine it inherits from its group', () => {
+  const scope = collectProjectGroupWorkspaceScope(new Set(['group-remote']), {
+    repos: [],
+    workspacesByRepoId: {},
+    folderEntries: [{ id: 'folder-1', projectGroupId: 'group-remote' }],
+    projectGroups: [{ id: 'group-remote', connectionId: null, executionHostId: 'ssh:box' }]
+  })
+  expect([...scope]).toEqual([['ssh:box', ['folder:folder-1']]])
 })

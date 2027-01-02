@@ -7,11 +7,12 @@ export type AgentIconState =
   | 'review'
   | 'failed'
   | 'working'
+  | 'watching'
   | 'thinking'
   | 'idle'
   | 'paused'
 
-export type AgentIconMotion = 'trace' | 'flip' | 'halo' | 'none'
+export type AgentIconMotion = 'trace' | 'orbit' | 'flip' | 'halo' | 'none'
 
 /** Needs-you discs carry a glyph on a filled circle; the rest are bare line icons. */
 export const AGENT_ICON_DISC_STATES: ReadonlySet<AgentIconState> = new Set([
@@ -27,6 +28,7 @@ export const AGENT_ICON_MOTION: Record<AgentIconState, AgentIconMotion> = {
   review: 'halo',
   failed: 'halo',
   working: 'trace',
+  watching: 'orbit',
   thinking: 'flip',
   idle: 'none',
   paused: 'none'
@@ -35,7 +37,7 @@ export const AGENT_ICON_MOTION: Record<AgentIconState, AgentIconMotion> = {
 // Orca never reports Thinking apart from Working, so no status maps to it; the icon ships for when it does.
 const WORKTREE_STATUS_ICON: Record<WorktreeStatus, AgentIconState> = {
   working: 'working',
-  monitoring: 'working',
+  monitoring: 'watching',
   permission: 'permission',
   failed: 'failed',
   interrupted: 'paused',
@@ -49,7 +51,7 @@ const WORKTREE_STATUS_ICON: Record<WorktreeStatus, AgentIconState> = {
 // Waiting reads the caller's tool name (no name → Question); done is Idle only when the caller says it was read.
 const LIST_STATUS_ICON: Record<AgentListStatus, AgentIconState> = {
   working: 'working',
-  monitoring: 'working',
+  monitoring: 'watching',
   blocked: 'permission',
   waiting: 'question',
   permission: 'permission',

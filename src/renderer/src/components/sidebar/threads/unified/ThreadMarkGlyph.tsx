@@ -1,4 +1,5 @@
-import { Activity, AlarmClock, CircleAlert } from 'lucide-react'
+import { AlarmClock, CircleAlert } from 'lucide-react'
+import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -58,7 +59,7 @@ export function ThreadMarkGlyph({
   if (quiet && mark === 'monitoring') {
     return (
       <span aria-label={agentStateLabel('monitoring', t)}>
-        <Activity className="size-3.5 text-muted-foreground" />
+        <AgentStateIcon state="watching" size={14} label={null} />
       </span>
     )
   }

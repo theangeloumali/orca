@@ -13,7 +13,7 @@ export function ActiveOnlyToggle() {
     ? t('auto.components.sidebar.activeOnly.tooltipOn', 'Show all workspaces')
     : t(
         'auto.components.sidebar.activeOnly.tooltipOff',
-        'Show only workspaces with a running terminal'
+        'Show only workspaces with an open chat or terminal'
       )
   return (
     // Positioned so it paints above the header's full-width fold button.

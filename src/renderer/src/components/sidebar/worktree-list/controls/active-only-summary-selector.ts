@@ -29,6 +29,7 @@ import {
   SEAM_VISIBLE_WORKTREE_OPTIONS_FIELDS
 } from '@/lib/workspace/sidebar-visibility/visible-worktree-options-from-state'
 import {
+  getOpenChatHostsByWorktreeId,
   getVisibleWorktreeBrowserActivityTabs,
   getVisibleWorktreeTerminalActivityTabs,
   getWorktreeIdsWithStructuredChat
@@ -78,6 +79,7 @@ function summaryKeys(
       state.unifiedTabsByWorktree,
       state.structuredChatSleptAtByPaneKey
     ),
+    getOpenChatHostsByWorktreeId(state.unifiedTabsByWorktree, state.structuredChatSleptAtByPaneKey),
     state.runtimeEnvironments,
     // Live drops a stopped distro's terminals (live-terminal-on-host.ts).
     state.wslHostStatuses,

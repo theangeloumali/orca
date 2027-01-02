@@ -931,10 +931,6 @@
           "foundRepositories_one": "Found {{count}} repository in {{path}}.",
           "foundRepositories_other": "Found {{count}} repositories in {{path}}."
         },
-        "AgentActivityBadges": {
-          "workspacesWithTerminals_one": "{{count}} with an open terminal",
-          "workspacesWithTerminals_other": "{{count}} with open terminals"
-        },
         "ClientGroupingHint": {
           "offer_one": "Group {{count}} ungrouped by client…",
           "offer_other": "Group {{count}} ungrouped by client…"
@@ -1001,6 +997,12 @@
           "hiddenWorktreesNoun_other": "hidden worktrees",
           "reviewHiddenWorktrees_one": "Review {{count}} hidden worktree in {{scope}}",
           "reviewHiddenWorktrees_other": "Review {{count}} hidden worktrees in {{scope}}"
+        },
+        "ProjectActivityMarks": {
+          "openChats_one": "{{count}} open chat",
+          "openChats_other": "{{count}} open chats",
+          "openTerminals_one": "{{count}} open terminal",
+          "openTerminals_other": "{{count}} open terminals"
         },
         "ProjectGroupDeleteDialog": {
           "removeContainedProjects_one": "Remove {{count}} contained project",

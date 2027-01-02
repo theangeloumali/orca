@@ -139,6 +139,7 @@ export type RuntimeWorktreePsSummary = {
   hasAttachedPty: boolean
   /** Lost-contact terminals are neither liveTerminalCount nor exited; current hosts send even zero, old hosts omit. */
   unverifiableTerminalCount?: number
+  hasOpenChat?: true
   lastOutputAt: number | null
   preview: string
   status: RuntimeWorktreeStatus

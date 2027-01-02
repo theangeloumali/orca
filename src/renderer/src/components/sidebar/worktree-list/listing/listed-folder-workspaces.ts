@@ -5,7 +5,8 @@ import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { selectVisibleFolderWorkspaces } from '#shared/sidebar-list/folders/visible-folder-workspaces'
 import type { Worktree } from '#shared/worktree/types'
 import type { VisibleWorktreeOptions } from '@/lib/workspace/sidebar-visibility/compute-visible-worktrees'
-import { hasFolderLiveTerminalOnHost } from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
+import { hasFolderOpenSessionOnHost } from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
+import { NO_OPEN_CHATS } from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
 
 /** The folder rows the list draws under these options, with every folder listing rule it applies. */
 export function selectListedFolderWorkspaces(
@@ -27,11 +28,14 @@ export function selectListedFolderWorkspaces(
     defaultHostId: options.defaultHostId,
     pairedDeviceIdsByEnvironment: options.pairedDeviceIdsByEnvironment,
     botListedIdentities: options.botListedWorktreeIdentities,
-    hasRunningTerminal: (folder) =>
-      hasFolderLiveTerminalOnHost(
+    hasOpenSession: (folder) =>
+      hasFolderOpenSessionOnHost(
         terminalHostState,
-        options.tabsByWorktree ?? {},
-        options.ptyIdsByTabId ?? {},
+        {
+          terminalTabs: options.tabsByWorktree ?? {},
+          livePtyIdsByTabId: options.ptyIdsByTabId ?? {},
+          openChatHostsByWorktreeId: options.openChatHostsByWorktreeId ?? NO_OPEN_CHATS
+        },
         { folder, projectGroups: args.projectGroups, defaultHostId: options.defaultHostId }
       ),
     needsYou: needsYou ? (folder) => needsYou(getFolderWorkspaceWorktree(folder)) : undefined,

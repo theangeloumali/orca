@@ -11500,8 +11500,8 @@
         "activeOnly": {
           "label": "Только активные",
           "tooltipOn": "Показать все рабочие области",
-          "tooltipOff": "Показывать только рабочие области с запущенным терминалом",
-          "filterAria": "Показывать только рабочие области с запущенным терминалом",
+          "tooltipOff": "Показывать только рабочие области с открытым чатом или терминалом",
+          "filterAria": "Показывать только рабочие области с открытым чатом или терминалом",
           "status": "Показано {{shown}} из {{total}} проектов",
           "statusWorkspaces": "Показано {{shown}} из {{total}} рабочих областей",
           "showAll": "Показать все",
@@ -11588,10 +11588,6 @@
           "offer_many": "Сгруппировать по клиенту: {{count}} без группы…"
         },
         "AgentActivityBadges": {
-          "workspacesWithTerminals_one": "{{count}} с открытым терминалом",
-          "workspacesWithTerminals_other": "{{count}} с открытыми терминалами",
-          "workspacesWithTerminals_few": "{{count}} с открытыми терминалами",
-          "workspacesWithTerminals_many": "{{count}} с открытыми терминалами",
           "agentsNeedYou": "Ждут вас: {{count}}",
           "agentsWorking": "В работе: {{count}}"
         },
@@ -11603,6 +11599,17 @@
         },
         "SidebarColors": {
           "editAll": "Изменить все цвета боковой панели…"
+        },
+        "ProjectActivityMarks": {
+          "openChats_one": "{{count}} открытый чат",
+          "openChats_other": "{{count}} открытых чатов",
+          "openChats_few": "{{count}} открытых чата",
+          "openChats_many": "{{count}} открытых чатов",
+          "openTerminals_one": "{{count}} открытый терминал",
+          "openTerminals_other": "{{count}} открытых терминалов",
+          "openTerminals_few": "{{count}} открытых терминала",
+          "openTerminals_many": "{{count}} открытых терминалов",
+          "needsYou": "Ждут вас"
         }
       },
       "shared": {

@@ -10968,8 +10968,8 @@
         "activeOnly": {
           "label": "僅活動中",
           "tooltipOn": "顯示所有工作區",
-          "tooltipOff": "僅顯示有執行中終端機的工作區",
-          "filterAria": "僅顯示有執行中終端機的工作區",
+          "tooltipOff": "僅顯示有開啟的聊天或終端機的工作區",
+          "filterAria": "僅顯示有開啟的聊天或終端機的工作區",
           "status": "顯示 {{total}} 個專案中的 {{shown}} 個",
           "statusWorkspaces": "顯示 {{total}} 個工作區中的 {{shown}} 個",
           "showAll": "全部顯示",
@@ -11035,7 +11035,6 @@
           "offer_other": "將 {{count}} 個未分組專案依客戶分組…"
         },
         "AgentActivityBadges": {
-          "workspacesWithTerminals_other": "終端機已開啟：{{count}}",
           "agentsNeedYou": "需要你處理：{{count}}",
           "agentsWorking": "工作中：{{count}}"
         },
@@ -11047,6 +11046,11 @@
         },
         "SidebarColors": {
           "editAll": "編輯所有側邊欄顏色…"
+        },
+        "ProjectActivityMarks": {
+          "openChats_other": "開啟的聊天：{{count}}",
+          "openTerminals_other": "開啟的終端機：{{count}}",
+          "needsYou": "需要你"
         }
       },
       "shared": {

@@ -12,11 +12,11 @@ const stylesheet = readFileSync(
   'utf8'
 )
 
-const windowState = vi.hoisted(() => ({ active: true }))
+const windowState = vi.hoisted(() => ({ visible: true }))
 
 vi.mock('./use-agent-icon-motion-active', () => ({
-  useAgentIconWindowActive: () => windowState.active,
-  useAgentIconMotionActive: () => windowState.active
+  useAgentIconWindowVisible: () => windowState.visible,
+  useAgentIconMotionActive: () => windowState.visible
 }))
 vi.mock('@/hooks/theme/usePrefersReducedMotion', () => ({ usePrefersReducedMotion: () => false }))
 
@@ -35,7 +35,7 @@ class FakeIntersectionObserver {
 let styleElement: HTMLStyleElement
 
 beforeEach(() => {
-  windowState.active = true
+  windowState.visible = true
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
   styleElement = document.createElement('style')
   styleElement.textContent = stylesheet
@@ -67,24 +67,24 @@ it('marks the icon while it is scrolled off screen and clears the mark when it r
   expect(icon.hasAttribute('data-animation-offscreen')).toBe(false)
 })
 
-it('pauses every looping part under that mark, and everything under an unfocused window', () => {
+it('pauses every looping part under that mark, and everything under a hidden window', () => {
   // happy-dom does not resolve the cascade, so assert the rule that consumes the mark.
   const pausedBy = (selector: string): boolean =>
     new RegExp(`${selector}[^{}]*\\{[^}]*animation-play-state:\\s*paused`).test(stylesheet)
   const offscreenIcon = String.raw`\.agent-state-icon\[data-animation-offscreen\] \.agent-state-icon`
-  for (const loopingPart of ['__trace svg', '__flip', '__halo']) {
+  for (const loopingPart of ['__trace svg', '__flip', '__halo', '__orbit']) {
     expect(pausedBy(offscreenIcon + loopingPart)).toBe(true)
   }
   expect(pausedBy(String.raw`\.agent-state-icon:not\(\.agent-state-icon--moving\) \*`)).toBe(true)
 })
 
-it('does not mark the icon moving while the window is unfocused, even on screen', () => {
-  windowState.active = false
+it('does not mark the icon moving while the window is hidden, even on screen', () => {
+  windowState.visible = false
   const icon = renderHalo()
   expect(icon.classList.contains('agent-state-icon--moving')).toBe(false)
 })
 
-it('marks the icon moving while the window is focused and the icon is on screen', () => {
+it('marks the icon moving while the window is visible and the icon is on screen', () => {
   const icon = renderHalo()
   setOnScreen(icon, true)
   expect(icon.classList.contains('agent-state-icon--moving')).toBe(true)

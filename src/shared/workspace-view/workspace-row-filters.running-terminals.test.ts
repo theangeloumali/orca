@@ -6,7 +6,7 @@ import {
   NO_WORKSPACE_ROW_FILTERS,
   type WorkspaceRowFactReader
 } from './workspace-row-filters'
-import { activityHasRunningTerminal } from '../sidebar-list/feed-facts/workspace-activity-facts'
+import { activityHasOpenSession } from '../sidebar-list/feed-facts/workspace-activity-facts'
 
 type Row = { id: string; running: boolean; main?: boolean; folder?: boolean }
 
@@ -24,7 +24,7 @@ const read: WorkspaceRowFactReader<Row> = {
   isDetachedHead: () => false,
   isMainWorktree: (row) => row.main === true,
   isSleeping: (row) => !row.running,
-  hasRunningTerminal: (row) => row.running
+  hasOpenSession: (row) => row.running
 }
 
 const activeOnly = { ...NO_WORKSPACE_ROW_FILTERS, showOnlyRunningTerminals: true }
@@ -66,7 +66,7 @@ describe('filterFolderWorkspacesForListingRules', () => {
     { id: 'live', running: true }
   ]
   const lineage = (listedRowIdentities: string[] = [], parents: Record<string, string> = {}) => ({
-    hasRunningTerminal: (folder: Folder) => folder.running,
+    hasOpenSession: (folder: Folder) => folder.running,
     identityOf: (folder: Folder) => folder.id,
     listedRowIdentities,
     parentIdentityOf: (identity: string): string | undefined => parents[identity]
@@ -120,19 +120,23 @@ describe('filterFolderWorkspacesForListingRules', () => {
   })
 })
 
-describe('activityHasRunningTerminal', () => {
+describe('activityHasOpenSession', () => {
   const idle = { terminal: null, browser: false, structuredChat: false, agent: null }
 
   it('reads a live terminal as running', () => {
-    expect(activityHasRunningTerminal({ ...idle, terminal: 'live' })).toBe(true)
+    expect(activityHasOpenSession({ ...idle, terminal: 'live' })).toBe(true)
   })
 
   it('keeps a lost-contact terminal it cannot judge', () => {
-    expect(activityHasRunningTerminal({ ...idle, terminal: 'unverifiable' })).toBe(true)
+    expect(activityHasOpenSession({ ...idle, terminal: 'unverifiable' })).toBe(true)
   })
 
-  it('reads no terminal, or no listed activity, as not running', () => {
-    expect(activityHasRunningTerminal(idle)).toBe(false)
-    expect(activityHasRunningTerminal(undefined)).toBe(false)
+  it('reads an open chat as open, with no terminal', () => {
+    expect(activityHasOpenSession({ ...idle, structuredChat: true })).toBe(true)
+  })
+
+  it('reads no session, or no listed activity, as not open', () => {
+    expect(activityHasOpenSession(idle)).toBe(false)
+    expect(activityHasOpenSession(undefined)).toBe(false)
   })
 })

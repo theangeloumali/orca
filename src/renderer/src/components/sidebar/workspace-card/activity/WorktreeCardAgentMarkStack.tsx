@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react'
-import { Activity, ChevronDown, MoreHorizontal } from 'lucide-react'
+import { ChevronDown, MoreHorizontal } from 'lucide-react'
+import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -247,12 +248,12 @@ export function MarkBadgeGlyph({
 }): React.JSX.Element {
   if (badge === 'monitoring') {
     return (
-      <Activity
-        aria-hidden="true"
+      <span
         data-agent-mark-badge="monitoring"
-        strokeWidth={3}
-        className="pointer-events-none absolute top-[7.5px] left-[7.5px] size-[9px] text-agent-working-text"
-      />
+        className="pointer-events-none absolute top-[7.5px] left-[7.5px] flex"
+      >
+        <AgentStateIcon state="watching" size={9} label={null} />
+      </span>
     )
   }
   return (

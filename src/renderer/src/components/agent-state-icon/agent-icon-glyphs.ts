@@ -10,6 +10,7 @@ export const AGENT_ICON_GLYPH_PATHS: Record<AgentIconState, readonly string[]> =
   ],
   failed: ['M6.5 6.5l11 11', 'M17.5 6.5l-11 11'],
   working: ['M2 12h4l3-8 6 16 3-8h4'],
+  watching: ['M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15Z'],
   thinking: [
     'M6 2.5h12',
     'M6 21.5h12',
@@ -22,3 +23,5 @@ export const AGENT_ICON_GLYPH_PATHS: Record<AgentIconState, readonly string[]> =
 
 /** The sliding Working trace: two tiles wide, scrolled one tile per beat. */
 export const AGENT_ICON_TRACE_PATH = 'M0 12H6L9 4L15 20L18 12H30L33 4L39 20L42 12H48'
+
+export const AGENT_ICON_ORBIT_DOT_PATH = 'M12 4.5h.01'

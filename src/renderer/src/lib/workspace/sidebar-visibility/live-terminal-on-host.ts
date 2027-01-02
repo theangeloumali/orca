@@ -13,7 +13,8 @@ import { getPtyExecutionHost } from '#shared/terminal/pty/lifecycle/terminal-exe
 import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import { getFolderWorkspaceExecutionHostIdForRows } from '#shared/sidebar-list/hosts/host-filtering'
-import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { folderWorkspaceKey, parseWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import type { OpenChatHostsByWorktreeId } from './visible-worktree-activity-inputs'
 import { isWslHostStopped, ptyOutlivesStoppedHost } from './stopped-workspace-host'
 
 export type TerminalHostState = Parameters<typeof isExecutionHostForWorktree>[0] &
@@ -37,36 +38,82 @@ function stoppedWslEnvironmentOf(
   return environmentId && isWslHostStopped(state, environmentId) ? environmentId : null
 }
 
-export function hasLiveTerminalOnHost(
+export function countLiveTerminalsOnHost(
   state: TerminalHostState,
   terminalTabs: Readonly<Record<string, readonly { id: string }[]>>,
   ptyIdsByTabId: Readonly<Record<string, readonly string[]>>,
   worktreeId: string,
   hostId: ExecutionHostId
-): boolean {
-  const tabs = terminalTabs[worktreeId]
-  if (!tabs?.length) {
-    return false
+): number {
+  const ptyIds = (terminalTabs[worktreeId] ?? []).flatMap((tab) => ptyIdsByTabId[tab.id] ?? [])
+  if (ptyIds.length === 0) {
+    return 0
   }
   const stoppedHost = stoppedWslEnvironmentOf(state, worktreeId, hostId)
-  return tabs.some((tab) =>
-    (ptyIdsByTabId[tab.id] ?? []).some(
-      (ptyId) =>
-        ptyOutlivesStoppedHost(ptyId, stoppedHost) &&
-        isExecutionHostForWorktree(
-          state,
-          worktreeId,
-          hostId,
-          getPtyExecutionHost(ptyId) ?? LOCAL_EXECUTION_HOST_ID
-        )
-    )
+  return ptyIds.filter(
+    (ptyId) =>
+      ptyOutlivesStoppedHost(ptyId, stoppedHost) &&
+      isExecutionHostForWorktree(
+        state,
+        worktreeId,
+        hostId,
+        getPtyExecutionHost(ptyId) ?? LOCAL_EXECUTION_HOST_ID
+      )
+  ).length
+}
+
+export function hasLiveTerminalOnHost(
+  ...terminalQuery: Parameters<typeof countLiveTerminalsOnHost>
+): boolean {
+  return countLiveTerminalsOnHost(...terminalQuery) > 0
+}
+
+export type OpenSessionSources = {
+  terminalTabs: Readonly<Record<string, readonly { id: string }[]>>
+  livePtyIdsByTabId: Readonly<Record<string, readonly string[]>>
+  openChatHostsByWorktreeId: OpenChatHostsByWorktreeId
+}
+
+export function countOpenChatsOnHost(
+  state: TerminalHostState,
+  openChatHostsByWorktreeId: OpenChatHostsByWorktreeId,
+  worktreeId: string,
+  hostId: ExecutionHostId
+): number {
+  const chatHosts = openChatHostsByWorktreeId.get(worktreeId)
+  if (!chatHosts || stoppedWslEnvironmentOf(state, worktreeId, hostId)) {
+    return 0
+  }
+  const isFolderWorkspace = parseWorkspaceKey(worktreeId)?.type === 'folder'
+  const unnamedChatHost = isFolderWorkspace
+    ? hostId
+    : (resolveQualifiedWorktreeExecutionOwner(selectWorktreesByRepo(state), state.repos, worktreeId)
+        ?.hostId ?? LOCAL_EXECUTION_HOST_ID)
+  return chatHosts.filter((chatHost) =>
+    isExecutionHostForWorktree(state, worktreeId, hostId, chatHost ?? unnamedChatHost)
+  ).length
+}
+
+export function hasOpenSessionOnHost(
+  state: TerminalHostState,
+  sources: OpenSessionSources,
+  worktreeId: string,
+  hostId: ExecutionHostId
+): boolean {
+  return (
+    hasLiveTerminalOnHost(
+      state,
+      sources.terminalTabs,
+      sources.livePtyIdsByTabId,
+      worktreeId,
+      hostId
+    ) || countOpenChatsOnHost(state, sources.openChatHostsByWorktreeId, worktreeId, hostId) > 0
   )
 }
 
-export function hasFolderLiveTerminalOnHost(
+export function hasFolderOpenSessionOnHost(
   state: TerminalHostState,
-  terminalTabs: Readonly<Record<string, readonly { id: string }[]>>,
-  ptyIdsByTabId: Readonly<Record<string, readonly string[]>>,
+  sources: OpenSessionSources,
   folderRow: {
     folder: FolderWorkspace
     projectGroups: readonly ProjectGroup[]
@@ -79,11 +126,5 @@ export function hasFolderLiveTerminalOnHost(
     projectGroup: projectGroups.find((group) => group.id === folder.projectGroupId),
     defaultHostId
   })
-  return hasLiveTerminalOnHost(
-    state,
-    terminalTabs,
-    ptyIdsByTabId,
-    folderWorkspaceKey(folder.id),
-    hostId
-  )
+  return hasOpenSessionOnHost(state, sources, folderWorkspaceKey(folder.id), hostId)
 }

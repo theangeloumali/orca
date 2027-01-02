@@ -10972,8 +10972,8 @@
         "activeOnly": {
           "label": "Nur aktive",
           "tooltipOn": "Alle Workspaces anzeigen",
-          "tooltipOff": "Nur Workspaces mit laufendem Terminal anzeigen",
-          "filterAria": "Nur Workspaces mit laufendem Terminal anzeigen",
+          "tooltipOff": "Nur Workspaces mit offenem Chat oder Terminal anzeigen",
+          "filterAria": "Nur Workspaces mit offenem Chat oder Terminal anzeigen",
           "status": "{{shown}} von {{total}} Projekten",
           "statusWorkspaces": "{{shown}} von {{total}} Workspaces",
           "showAll": "Alle anzeigen",
@@ -11046,8 +11046,6 @@
           "offer_other": "{{count}} ungruppierte Projekte nach Kunde gruppieren…"
         },
         "AgentActivityBadges": {
-          "workspacesWithTerminals_one": "{{count}} mit offenem Terminal",
-          "workspacesWithTerminals_other": "{{count}} mit offenen Terminals",
           "agentsNeedYou": "Warten auf dich: {{count}}",
           "agentsWorking": "In Arbeit: {{count}}"
         },
@@ -11059,6 +11057,13 @@
         },
         "SidebarColors": {
           "editAll": "Alle Seitenleistenfarben bearbeiten…"
+        },
+        "ProjectActivityMarks": {
+          "openChats_one": "{{count}} offener Chat",
+          "openChats_other": "{{count}} offene Chats",
+          "openTerminals_one": "{{count}} offenes Terminal",
+          "openTerminals_other": "{{count}} offene Terminals",
+          "needsYou": "Braucht dich"
         }
       },
       "shared": {

@@ -1,6 +1,7 @@
 import React from 'react'
-import { Activity, Moon } from 'lucide-react'
+import { Moon } from 'lucide-react'
 import { cn } from '@/lib/class-names'
+import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -121,11 +122,7 @@ export function WorktreeCardTitleStatus({
           {status.liveWork === 'working' ? (
             <CardWorkingSpinner />
           ) : (
-            <Activity
-              className="size-3 text-agent-working-text"
-              strokeWidth={2.4}
-              aria-hidden="true"
-            />
+            <AgentStateIcon state="watching" size={12} label={null} />
           )}
         </span>
       ) : !moved && !showLoudPills && (!status.offline || (status.showStatus && status.vmState)) ? (

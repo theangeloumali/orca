@@ -22,7 +22,7 @@ const baseRead: WorkspaceRowFactReader<Row> = {
   isDetachedHead: () => false,
   isMainWorktree: () => false,
   isSleeping: () => false,
-  hasRunningTerminal: () => false
+  hasOpenSession: () => false
 }
 const read: WorkspaceRowFactReader<Row> = { ...baseRead, needsYou: (row) => row.needsYou }
 

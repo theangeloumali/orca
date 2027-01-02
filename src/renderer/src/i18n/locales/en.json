@@ -11014,9 +11014,9 @@
           "statusWorkspaces": "Showing {{shown}} of {{total}} workspaces",
           "showAll": "Show all",
           "tooltipOn": "Show all workspaces",
-          "tooltipOff": "Show only workspaces with a running terminal",
+          "tooltipOff": "Show only workspaces with an open chat or terminal",
           "label": "Active only",
-          "filterAria": "Show only workspaces with a running terminal",
+          "filterAria": "Show only workspaces with an open chat or terminal",
           "hiddenNeedsYou_one": "{{count}} hidden needs you",
           "hiddenNeedsYou_other": "{{count}} hidden need you"
         },
@@ -11086,8 +11086,6 @@
           "newGroup": "New group"
         },
         "AgentActivityBadges": {
-          "workspacesWithTerminals_one": "{{count}} with an open terminal",
-          "workspacesWithTerminals_other": "{{count}} with open terminals",
           "agentsNeedYou": "{{count}} need you",
           "agentsWorking": "{{count}} working"
         },
@@ -11099,6 +11097,13 @@
         },
         "SidebarColors": {
           "editAll": "Edit all sidebar colors…"
+        },
+        "ProjectActivityMarks": {
+          "openChats_one": "{{count}} open chat",
+          "openChats_other": "{{count}} open chats",
+          "openTerminals_one": "{{count}} open terminal",
+          "openTerminals_other": "{{count}} open terminals",
+          "needsYou": "Needs you"
         }
       },
       "shared": {

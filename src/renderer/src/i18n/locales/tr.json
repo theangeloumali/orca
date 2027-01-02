@@ -10972,8 +10972,8 @@
         "activeOnly": {
           "label": "Yalnızca etkin",
           "tooltipOn": "Tüm çalışma alanlarını göster",
-          "tooltipOff": "Yalnızca terminali çalışan çalışma alanlarını göster",
-          "filterAria": "Yalnızca terminali çalışan çalışma alanlarını göster",
+          "tooltipOff": "Yalnızca açık sohbeti veya terminali olan çalışma alanlarını göster",
+          "filterAria": "Yalnızca açık sohbeti veya terminali olan çalışma alanlarını göster",
           "status": "{{total}} projeden {{shown}} tanesi gösteriliyor",
           "statusWorkspaces": "{{total}} çalışma alanından {{shown}} tanesi gösteriliyor",
           "showAll": "Tümünü göster",
@@ -11046,8 +11046,6 @@
           "offer_other": "Gruplanmamış {{count}} projeyi müşteriye göre grupla…"
         },
         "AgentActivityBadges": {
-          "workspacesWithTerminals_one": "Açık terminalli: {{count}}",
-          "workspacesWithTerminals_other": "Açık terminalli: {{count}}",
           "agentsNeedYou": "Sizi bekleyen: {{count}}",
           "agentsWorking": "Çalışan: {{count}}"
         },
@@ -11059,6 +11057,13 @@
         },
         "SidebarColors": {
           "editAll": "Tüm kenar çubuğu renklerini düzenle…"
+        },
+        "ProjectActivityMarks": {
+          "openChats_one": "{{count}} açık sohbet",
+          "openChats_other": "{{count}} açık sohbet",
+          "openTerminals_one": "{{count}} açık terminal",
+          "openTerminals_other": "{{count}} açık terminal",
+          "needsYou": "Sizi bekliyor"
         }
       },
       "shared": {

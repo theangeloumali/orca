@@ -114,6 +114,8 @@ export type UISlicePreferences = {
   /** Per-worktree notification mute. Missing entries inherit the default: not muted. */
   notificationsMutedByWorktree: Record<string, boolean>
   toggleWorktreeNotificationsMuted: (worktreeId: string) => void
+  agentRankByPaneKey: Record<string, number>
+  setAgentOrder: (orderedPaneKeys: readonly string[]) => void
   filterRepoIds: readonly string[]
   setFilterRepoIds: (ids: readonly string[]) => void
   /** Agents-view scope filters, independent from workspace navigation filters. */

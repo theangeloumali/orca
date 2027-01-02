@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode } from 'react'
-import { Activity, Moon } from 'lucide-react'
+import { Moon } from 'lucide-react'
+import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentStateDot, type AgentDotState } from '@/components/agent/status/AgentStateDot'
 import { useAgentRowConversationNaming } from '@/components/dashboard/rows/use-agent-row-conversation-name'
@@ -260,7 +261,7 @@ function AgentRowStatus({
         className="inline-flex min-w-[2.5em] shrink-0 items-center justify-end text-3xs"
       >
         {monitoring ? (
-          <Activity aria-hidden className="size-3 text-agent-working-text" strokeWidth={2.4} />
+          <AgentStateIcon state="watching" size={12} label={null} />
         ) : (
           <CardWorkingSpinner />
         )}

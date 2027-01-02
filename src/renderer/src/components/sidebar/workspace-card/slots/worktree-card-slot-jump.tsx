@@ -1,7 +1,7 @@
 import { useIntlLocale } from '@/i18n/use-translate'
 import { composeWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import React, { useCallback, useState } from 'react'
-import { Activity, CircleX } from 'lucide-react'
+import { CircleX } from 'lucide-react'
 import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import {
   DropdownMenu,
@@ -36,11 +36,7 @@ export function SlotKindGlyph({
       return <CircleX className="size-2.5 shrink-0 text-destructive" aria-hidden />
     case 'working':
       return monitoring ? (
-        <Activity
-          className="size-2.5 shrink-0 text-agent-working-text"
-          strokeWidth={2.4}
-          aria-hidden
-        />
+        <AgentStateIcon state="watching" size={12} label={null} className="shrink-0" />
       ) : (
         <AgentStateIcon state="working" size={12} label={null} className="shrink-0" />
       )

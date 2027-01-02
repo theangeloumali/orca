@@ -18,7 +18,9 @@ import {
   getPairedDeviceIdsByEnvironment
 } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import {
+  getOpenChatHostsByWorktreeId,
   getStructuredChatWorktreeIds,
+  NO_OPEN_CHATS,
   getVisibleWorktreeBrowserActivityTabs,
   getVisibleWorktreeTerminalActivityTabs
 } from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
@@ -93,6 +95,13 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
   const browserTabsByWorktree = useAppStoreKey('browserTabsByWorktree', (browserTabsByWorktree) =>
     !showSleepingWorkspaces ? getVisibleWorktreeBrowserActivityTabs(browserTabsByWorktree) : null
   )
+  const openChatHostsByWorktreeId = useAppStoreFields(
+    ['unifiedTabsByWorktree', 'structuredChatSleptAtByPaneKey'],
+    (s) =>
+      showOnlyRunningTerminals
+        ? getOpenChatHostsByWorktreeId(s.unifiedTabsByWorktree, s.structuredChatSleptAtByPaneKey)
+        : NO_OPEN_CHATS
+  )
   const worktreeIdsWithStructuredChat = useAppStoreFields(
     ['unifiedTabsByWorktree', 'structuredChatSleptAtByPaneKey'],
     (s) =>
@@ -126,6 +135,7 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
         terminalHostState,
         browserTabsByWorktree,
         worktreeIdsWithLiveAgent,
+        openChatHostsByWorktreeId,
         worktreeIdsWithStructuredChat,
         windowOwnership: windowOwnershipForBoard,
         thisWindowKey: thisWindowKeyForBoard,
@@ -177,6 +187,7 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
     showSleepingWorkspaces,
     tabsByWorktree,
     worktreeIdsWithLiveAgent,
+    openChatHostsByWorktreeId,
     worktreeIdsWithStructuredChat,
     worktreeNeedsYou,
     windowOwnershipForBoard,

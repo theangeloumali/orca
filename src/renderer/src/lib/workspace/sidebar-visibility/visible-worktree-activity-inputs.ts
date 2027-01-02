@@ -1,9 +1,6 @@
 import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
-import type {
-  TerminalLayoutSnapshot,
-  TerminalTab
-} from '../../../../../shared/workspace-layout/terminal-tab-types'
+import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
 import {
   getStructuredAgentSessionTabs,
   structuredTabPaneKey,
@@ -13,6 +10,7 @@ import { createWorktreeTabBucketProjection } from '@/lib/workspace/tabs/worktree
 import { tabHasLivePty } from '../../../../../shared/workspace-layout/terminal-surfaces/tab-has-live-pty'
 import { sameWorktreeIdSet } from '@/lib/workspace/activity/worktree-activity-state'
 import { ownWorkspaceValues } from '@/lib/workspace/ownership/own-workspace-entries'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import type { StructuredChatSleptAtByPaneKey } from '@/store/slices/agent-status/structured-sessions/structured-chat-slept-at'
 
 export type TerminalActivityTab = Pick<TerminalTab, 'id'>
@@ -99,32 +97,75 @@ export function getStructuredChatWorktreeIds(
     : getWorktreeIdsWithStructuredChat(unifiedTabsByWorktree, structuredChatSleptAtByPaneKey)
 }
 
-export type TerminalLeafPtyIds = Pick<TerminalLayoutSnapshot, 'ptyIdsByLeafId'>
-let leafPtySource: Record<string, TerminalLayoutSnapshot> | null = null
-let leafPtyIds: Record<string, TerminalLeafPtyIds> = {}
+export type OpenChatHostsByWorktreeId = ReadonlyMap<string, readonly (ExecutionHostId | null)[]>
 
-export function getTerminalLeafPtyIds(
-  terminalLayoutsByTabId: Record<string, TerminalLayoutSnapshot>
-): Record<string, TerminalLeafPtyIds> {
-  if (terminalLayoutsByTabId === leafPtySource) {
-    return leafPtyIds
-  }
-  leafPtySource = terminalLayoutsByTabId
-  const tabIds = Object.keys(terminalLayoutsByTabId)
-  const unchanged =
-    tabIds.length === Object.keys(leafPtyIds).length &&
-    tabIds.every(
-      (tabId) => leafPtyIds[tabId]?.ptyIdsByLeafId === terminalLayoutsByTabId[tabId]?.ptyIdsByLeafId
+export const NO_OPEN_CHATS: OpenChatHostsByWorktreeId = new Map()
+const openChatHosts = new WeakMap<
+  readonly StructuredTab[],
+  WeakMap<StructuredChatSleptAtByPaneKey, OpenChatHostsByWorktreeId>
+>()
+let lastOpenChatHosts: OpenChatHostsByWorktreeId = NO_OPEN_CHATS
+
+function sameOpenChatHosts(
+  previous: OpenChatHostsByWorktreeId,
+  next: OpenChatHostsByWorktreeId
+): boolean {
+  return (
+    previous.size === next.size &&
+    [...next].every(([worktreeId, hosts]) => {
+      const previousHosts = previous.get(worktreeId)
+      return (
+        previousHosts?.length === hosts.length &&
+        hosts.every((host, index) => host === previousHosts[index])
+      )
+    })
+  )
+}
+
+function collectOpenChatHosts(
+  chats: readonly StructuredTab[],
+  sleptAtByPaneKey: StructuredChatSleptAtByPaneKey
+): OpenChatHostsByWorktreeId {
+  const hostsByPaneKey = new Map<string, Map<string, Set<ExecutionHostId | null>>>()
+  for (const chat of chats) {
+    const paneKey = structuredTabPaneKey(chat)
+    if (typeof sleptAtByPaneKey[paneKey] === 'number') {
+      continue
+    }
+    const conversations =
+      hostsByPaneKey.get(chat.worktreeId) ?? new Map<string, Set<ExecutionHostId | null>>()
+    hostsByPaneKey.set(chat.worktreeId, conversations)
+    conversations.set(
+      paneKey,
+      (conversations.get(paneKey) ?? new Set()).add(chat.executionHostId ?? null)
     )
-  if (!unchanged) {
-    leafPtyIds = Object.fromEntries(
-      tabIds.map((tabId) => [
-        tabId,
-        { ptyIdsByLeafId: terminalLayoutsByTabId[tabId]?.ptyIdsByLeafId }
-      ])
-    )
   }
-  return leafPtyIds
+  return new Map(
+    [...hostsByPaneKey].map(([worktreeId, conversations]) => [
+      worktreeId,
+      [...conversations.values()].flatMap((hosts) => {
+        const namedHosts = [...hosts].filter((host) => host !== null)
+        return namedHosts.length > 0 ? namedHosts : [null]
+      })
+    ])
+  )
+}
+
+export function getOpenChatHostsByWorktreeId(
+  unifiedTabsByWorktree: Record<string, Tab[]>,
+  sleptAtByPaneKey: StructuredChatSleptAtByPaneKey
+): OpenChatHostsByWorktreeId {
+  const chats = getStructuredAgentSessionTabs(unifiedTabsByWorktree)
+  const cached = openChatHosts.get(chats)?.get(sleptAtByPaneKey)
+  if (cached) {
+    return cached
+  }
+  const collected = collectOpenChatHosts(chats, sleptAtByPaneKey)
+  const stable = sameOpenChatHosts(lastOpenChatHosts, collected) ? lastOpenChatHosts : collected
+  lastOpenChatHosts = stable
+  const bySleptAt = openChatHosts.get(chats) ?? new WeakMap()
+  openChatHosts.set(chats, bySleptAt.set(sleptAtByPaneKey, stable))
+  return stable
 }
 
 export function getOwnLivePtyIdsByTabId(

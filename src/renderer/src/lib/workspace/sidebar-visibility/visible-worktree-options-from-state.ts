@@ -5,7 +5,10 @@ import { getWorktreeIdsWithLiveAgent } from '@/lib/workspace/activity/worktree-a
 import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { SIDEBAR_FILTER_KEYS } from './sidebar-filter-actions'
-import { getWorktreeIdsWithStructuredChat } from './visible-worktree-activity-inputs'
+import {
+  getOpenChatHostsByWorktreeId,
+  getWorktreeIdsWithStructuredChat
+} from './visible-worktree-activity-inputs'
 import {
   EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
   getPairedDeviceIdsByEnvironment
@@ -66,6 +69,10 @@ export function buildVisibleWorktreeOptionsFromState(
     showSleepingWorkspaces: state.showSleepingWorkspaces,
     tabsByWorktree: state.tabsByWorktree,
     ptyIdsByTabId: state.ptyIdsByTabId,
+    openChatHostsByWorktreeId: getOpenChatHostsByWorktreeId(
+      state.unifiedTabsByWorktree,
+      state.structuredChatSleptAtByPaneKey
+    ),
     browserTabsByWorktree: state.browserTabsByWorktree,
     worktreeIdsWithLiveAgent: getWorktreeIdsWithLiveAgent(
       state.agentStatusByPaneKey,

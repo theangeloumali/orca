@@ -98,7 +98,12 @@ function sessionEventDeps(
     onStructuredIdleProviderDeathForMail: (death) => chatWorkerEvents.providerDiedIdle(death),
     onStructuredUserClosedProviderForMail: (closed) => chatWorkerEvents.closedByUser(closed),
     notifyCrewChanges: (change) => orchestration.crewChanges.notify(change),
-    onStructuredSessionStatusForMail: (summary) => structuredSessionMail.onStatus(summary),
+    onStructuredSessionStatusForMail: (summary) => {
+      structuredSessionMail.onStatus(summary)
+      host.service.parts.sidebar.sidebarFacts?.workspaceActivity.refreshWorkspaces([
+        summary.workspaceId
+      ])
+    },
     onSessionTabsChanged: () => events.worktreeRowsChanges?.changed(),
     onStructuredSessionTabHidden: (sessionId) => {
       structuredSessionMail.onTabHidden(sessionId)

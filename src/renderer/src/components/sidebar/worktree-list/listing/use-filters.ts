@@ -36,7 +36,8 @@ import {
 } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import { createSleepingSweepHiddenCheck } from '@/lib/workspace/sidebar-visibility/sleeping-sweep-visibility'
 import { createWorktreeNeedsYouReader } from '@/lib/workspace/sidebar-visibility/desktop-workspace-row-facts'
-import { hasLiveTerminalOnHost } from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
+import { hasOpenSessionOnHost } from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
+import { getOpenChatHostsByWorktreeId } from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { clearSidebarFindHidingWorkspace } from './sidebar-find-reveal'
 import { readBotHiddenWorktreeIdentities } from '@/components/bots/workspaces/use-bot-listed-worktree-identities'
@@ -99,10 +100,16 @@ const REVEAL_WORKSPACE: Record<keyof WorkspaceRowFilters, (context: RevealContex
   // Active only has no per-row switch, so only an idle target turns the whole filter off.
   showOnlyRunningTerminals: ({ state, worktree, targetHostId }) => {
     if (
-      !hasLiveTerminalOnHost(
+      !hasOpenSessionOnHost(
         state,
-        state.tabsByWorktree,
-        state.ptyIdsByTabId,
+        {
+          terminalTabs: state.tabsByWorktree,
+          livePtyIdsByTabId: state.ptyIdsByTabId,
+          openChatHostsByWorktreeId: getOpenChatHostsByWorktreeId(
+            state.unifiedTabsByWorktree,
+            state.structuredChatSleptAtByPaneKey
+          )
+        },
         worktree.id,
         targetHostId
       )

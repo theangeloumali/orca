@@ -22,6 +22,7 @@ export type WorkspaceActivityDeps = {
   ptysById: ReadonlyMap<string, RuntimePtyWorktreeRecord>
   getPtyLivenessVerdict(ptyId: string): PtyLivenessVerdict | null
   isPtyStopRequested(ptyId: string): boolean
+  isChatAsleep(sessionId: string, worktreeId: string): boolean
   mobileSessionTabsByWorktree: ReadonlyMap<string, RuntimeMobileSessionTabsSnapshot>
   sessionTabsPublication: Pick<SessionTabsPublication, 'onPublished'>
 }
@@ -120,7 +121,9 @@ export class WorkspaceActivity {
     return {
       terminal: this.readWorkspaceTerminalLiveness(worktreeId),
       browser: tabs.some((tab) => tab.type === 'browser'),
-      structuredChat: tabs.some((tab) => tab.type === 'agent-session')
+      structuredChat: tabs.some(
+        (tab) => tab.type === 'agent-session' && !this.deps.isChatAsleep(tab.sessionId, worktreeId)
+      )
     }
   }
 

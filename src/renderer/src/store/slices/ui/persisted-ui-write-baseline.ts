@@ -37,6 +37,7 @@ export type PersistedUIWriteBaseline = {
   notificationsMutedByWorktree: Record<string, boolean>
   filterRepoIds: readonly string[]
   acknowledgedAgentsByPaneKey: Record<string, number>
+  agentRankByPaneKey: Record<string, number>
   activityClearedAtByPaneKey: Record<string, number>
   manuallyUnreadTurnsByPaneKey: Record<string, number>
 }
@@ -76,6 +77,7 @@ const PERSISTED_UI_WRITE_BASELINE_FIELD_SET = {
   notificationsMutedByWorktree: true,
   filterRepoIds: true,
   acknowledgedAgentsByPaneKey: true,
+  agentRankByPaneKey: true,
   activityClearedAtByPaneKey: true,
   manuallyUnreadTurnsByPaneKey: true
 } satisfies Record<keyof PersistedUIWriteBaseline, true>
@@ -176,6 +178,7 @@ function writeFieldEqual(field: keyof PersistedUIWriteBaseline, a: unknown, b: u
     field === 'showDotfilesByWorktree' ||
     field === 'notificationsMutedByWorktree' ||
     field === 'acknowledgedAgentsByPaneKey' ||
+    field === 'agentRankByPaneKey' ||
     field === 'activityClearedAtByPaneKey' ||
     field === 'manuallyUnreadTurnsByPaneKey'
   ) {
