@@ -3,7 +3,8 @@ import { useShallow } from '@/store/shallow'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import type { WorkspaceNeedsYouReader } from '@/lib/workspace/sidebar-visibility/desktop-workspace-row-facts'
-import { hasFolderLiveTerminalOnHost } from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
+import { hasFolderOpenSessionOnHost } from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
+import { getOpenChatHostsByWorktreeId } from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
 import { selectHidesEmptyProjectGroups } from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
 import {
   selectPendingWorktreeCreationKeys,
@@ -86,17 +87,32 @@ export function useSidebarHostVisibleScope(args: {
   const ownershipIndex = useWindowOwnershipIndex()
   const thisWindowKey = currentWindowKey()
   // A joined string keeps the selection stable.
-  const runningFolderIdList = useAppStoreFields(
-    ['repos', 'worktreesByRepo', 'wslHostStatuses', 'tabsByWorktree', 'ptyIdsByTabId'],
+  const openFolderIdList = useAppStoreFields(
+    [
+      'repos',
+      'worktreesByRepo',
+      'wslHostStatuses',
+      'tabsByWorktree',
+      'ptyIdsByTabId',
+      'unifiedTabsByWorktree',
+      'structuredChatSleptAtByPaneKey'
+    ],
     (s) =>
       showOnlyRunningTerminals
         ? folderWorkspaces
             .filter((folder) =>
-              hasFolderLiveTerminalOnHost(s, s.tabsByWorktree, s.ptyIdsByTabId, {
-                folder,
-                projectGroups,
-                defaultHostId
-              })
+              hasFolderOpenSessionOnHost(
+                s,
+                {
+                  terminalTabs: s.tabsByWorktree,
+                  ptyIdsByTabId: s.ptyIdsByTabId,
+                  openChatHostsByWorktreeId: getOpenChatHostsByWorktreeId(
+                    s.unifiedTabsByWorktree,
+                    s.structuredChatSleptAtByPaneKey
+                  )
+                },
+                { folder, projectGroups, defaultHostId }
+              )
             )
             .map((folder) => folder.id)
             .join('\n')
@@ -151,7 +167,7 @@ export function useSidebarHostVisibleScope(args: {
     ? args.listedWorktrees
     : null
   const hostFolders = useMemo(() => {
-    const runningFolderIds = new Set(runningFolderIdList.split('\n'))
+    const openFolderIds = new Set(openFolderIdList.split('\n'))
     return selectVisibleFolderWorkspaces({
       folderWorkspaces,
       projectGroups,
@@ -160,7 +176,7 @@ export function useSidebarHostVisibleScope(args: {
       defaultHostId,
       pairedDeviceIdsByEnvironment,
       botListedIdentities: botListedWorktreeIdentities,
-      hasRunningTerminal: (folder) => runningFolderIds.has(folder.id),
+      hasOpenSession: (folder) => openFolderIds.has(folder.id),
       needsYou: workspaceNeedsYou
         ? (folder) => workspaceNeedsYou({ id: folderWorkspaceKey(folder.id) })
         : undefined,
@@ -178,7 +194,7 @@ export function useSidebarHostVisibleScope(args: {
     listedWorktrees,
     pairedDeviceIdsByEnvironment,
     projectGroups,
-    runningFolderIdList,
+    openFolderIdList,
     showOnlyNeedsYou,
     showOnlyRunningTerminals,
     visibleHostIdSet,

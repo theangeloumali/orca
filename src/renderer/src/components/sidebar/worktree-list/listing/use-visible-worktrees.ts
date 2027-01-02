@@ -22,7 +22,9 @@ import {
   getPairedDeviceIdsByEnvironment
 } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import {
+  getOpenChatHostsByWorktreeId,
   getOwnLivePtyIdsByTabId,
+  NO_OPEN_CHATS,
   getVisibleWorktreeBrowserActivityTabs,
   getVisibleWorktreeTerminalActivityTabs,
   getStructuredChatWorktreeIds,
@@ -163,6 +165,13 @@ export function useVisibleSidebarWorktrees(args: {
   const browserTabsByWorktree = useAppStoreKey('browserTabsByWorktree', (browserTabsByWorktree) =>
     !showSleepingWorkspaces ? getVisibleWorktreeBrowserActivityTabs(browserTabsByWorktree) : null
   )
+  const openChatHostsByWorktreeId = useAppStoreFields(
+    ['unifiedTabsByWorktree', 'structuredChatSleptAtByPaneKey'],
+    (s) =>
+      showOnlyRunningTerminals
+        ? getOpenChatHostsByWorktreeId(s.unifiedTabsByWorktree, s.structuredChatSleptAtByPaneKey)
+        : NO_OPEN_CHATS
+  )
   const worktreeIdsWithStructuredChat = useAppStoreFields(
     ['unifiedTabsByWorktree', 'structuredChatSleptAtByPaneKey'],
     (s) =>
@@ -220,6 +229,7 @@ export function useVisibleSidebarWorktrees(args: {
           ptyIdsByTabId,
           worktreeIdsWithLivePty,
           browserTabsByWorktree,
+          openChatHostsByWorktreeId,
           worktreeIdsWithStructuredChat,
           worktreeIdsWithLiveAgent,
           sleepingSweepExemptWorktreeIds,
@@ -300,6 +310,7 @@ export function useVisibleSidebarWorktrees(args: {
       lineageParentIdentities,
       worktreesByRepo,
       pairedDeviceIdsByEnvironment,
+      openChatHostsByWorktreeId,
       worktreeIdsWithStructuredChat
     ]
   )

@@ -11,7 +11,14 @@ import {
   repo,
   worktree
 } from '@/components/sidebar/worktree-list/grouping/worktree-list-groups-test-fixtures'
-import { hasLiveTerminalOnHost, type TerminalHostState } from './live-terminal-on-host'
+import { makeStructuredChatTab } from '@/store/slices/tabs/tab-group.test-fixture'
+import { chatPaneKey } from '#shared/agent-session/view/structured-agent-session-projection'
+import {
+  hasLiveTerminalOnHost,
+  hasOpenSessionOnHost,
+  type TerminalHostState
+} from './live-terminal-on-host'
+import { getOpenChatHostsByWorktreeId } from './visible-worktree-activity-inputs'
 
 const WSL_ENV = 'wsl-ubuntu'
 const WSL_HOST = toRuntimeExecutionHostId(WSL_ENV)
@@ -65,5 +72,93 @@ describe('hasLiveTerminalOnHost', () => {
 
     expect(isLive(aliasHost)).toBe(false)
     expect(isLive(LOCAL_EXECUTION_HOST_ID)).toBe(true)
+  })
+})
+
+describe('hasOpenSessionOnHost', () => {
+  const SESSION_ID = '0298a0ee-4685-41dc-b6c0-e99b2a7bcd44'
+  const chatOn = (executionHostId?: typeof WSL_HOST | 'local') => ({
+    [shared.id]: [
+      makeStructuredChatTab({
+        id: 'tab-chat',
+        worktreeId: shared.id,
+        entityId: SESSION_ID,
+        executionHostId
+      })
+    ]
+  })
+  const isOpenOn = (
+    hostId: typeof WSL_HOST | 'local',
+    tabs: ReturnType<typeof chatOn>,
+    options: { sleptAt?: number | null; distro?: WslHostConnectionState } = {}
+  ) =>
+    hasOpenSessionOnHost(
+      stateWithDistro(options.distro ?? 'ready'),
+      {
+        terminalTabs: {},
+        ptyIdsByTabId: {},
+        openChatHostsByWorktreeId: getOpenChatHostsByWorktreeId(
+          tabs,
+          options.sleptAt === undefined ? {} : { [chatPaneKey(SESSION_ID)]: options.sleptAt }
+        )
+      },
+      shared.id,
+      hostId
+    )
+
+  it('keeps a workspace whose only session is an open chat', () => {
+    expect(isOpenOn('local', chatOn('local'), { sleptAt: null })).toBe(true)
+    expect(isOpenOn('local', chatOn('local'))).toBe(true)
+  })
+
+  it('drops a workspace whose only chat is asleep', () => {
+    expect(isOpenOn('local', chatOn('local'), { sleptAt: 1_000 })).toBe(false)
+  })
+
+  it('credits a chat only to the machine that owns it', () => {
+    expect(isOpenOn(WSL_HOST, chatOn('local'))).toBe(false)
+    expect(isOpenOn(WSL_HOST, chatOn(WSL_HOST))).toBe(true)
+    expect(isOpenOn('local', chatOn(WSL_HOST))).toBe(false)
+  })
+
+  it('ends a chat when the WSL distro it runs on stops', () => {
+    expect(isOpenOn(WSL_HOST, chatOn(WSL_HOST), { distro: 'distro-stopped' })).toBe(false)
+  })
+
+  it('still counts a live terminal with no chat', () => {
+    expect(
+      hasOpenSessionOnHost(
+        stateWithDistro('ready'),
+        { terminalTabs, ptyIdsByTabId, openChatHostsByWorktreeId: new Map() },
+        shared.id,
+        'local'
+      )
+    ).toBe(true)
+  })
+})
+
+describe('getOpenChatHostsByWorktreeId', () => {
+  const chatTitled = (label: string) => ({
+    'wt-1': [
+      makeStructuredChatTab({
+        id: 'tab-chat',
+        worktreeId: 'wt-1',
+        entityId: 'session-1',
+        label
+      })
+    ]
+  })
+
+  it('keeps its identity when a chat is only renamed, so the list does not recompute', () => {
+    const sleptAt = {}
+    expect(getOpenChatHostsByWorktreeId(chatTitled('after'), sleptAt)).toBe(
+      getOpenChatHostsByWorktreeId(chatTitled('before'), sleptAt)
+    )
+  })
+
+  it('counts one conversation shown in two tabs once', () => {
+    const [tab] = chatTitled('chat')['wt-1']
+    const twice = { 'wt-1': [tab, { ...tab, id: 'tab-chat-copy' }] }
+    expect(getOpenChatHostsByWorktreeId(twice, {}).get('wt-1')).toHaveLength(1)
   })
 })

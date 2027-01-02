@@ -26,9 +26,13 @@ import {
   isWorkspaceOwnedByOtherWindow,
   type WindowOwnershipLookup
 } from '../../../../../shared/window-ownership/window-ownership-lookup'
-import type { BrowserActivityTab } from './visible-worktree-activity-inputs'
+import {
+  NO_OPEN_CHATS,
+  type BrowserActivityTab,
+  type OpenChatHostsByWorktreeId
+} from './visible-worktree-activity-inputs'
 import { isInactiveWorkspace } from '@/lib/workspace/activity/worktree-activity-state'
-import { hasLiveTerminalOnHost, type TerminalHostState } from './live-terminal-on-host'
+import { hasOpenSessionOnHost, type TerminalHostState } from './live-terminal-on-host'
 
 export type DesktopWorkspaceRowFactInputs = {
   repoMap: ReadonlyMap<string, Repo>
@@ -38,6 +42,7 @@ export type DesktopWorkspaceRowFactInputs = {
   pairedDeviceIdsByEnvironment: ReadonlyMap<string, string>
   tabsByWorktree: Record<string, Pick<TerminalTab, 'id'>[]> | null
   ptyIdsByTabId?: Record<string, string[]> | null
+  openChatHostsByWorktreeId?: OpenChatHostsByWorktreeId
   worktreeIdsWithLivePty?: ReadonlySet<string>
   browserTabsByWorktree?: Record<string, BrowserActivityTab[]> | null
   worktreeIdsWithLiveAgent: ReadonlySet<string>
@@ -99,11 +104,14 @@ export function buildDesktopWorkspaceRowFactReader(
     isDetachedHead: isDetachedHeadWorkspace,
     isMainWorktree: (worktree) => worktree.isMainWorktree,
     needsYou: inputs.worktreeNeedsYou,
-    hasRunningTerminal: (worktree) =>
-      hasLiveTerminalOnHost(
+    hasOpenSession: (worktree) =>
+      hasOpenSessionOnHost(
         inputs.terminalHostState,
-        inputs.tabsByWorktree ?? {},
-        inputs.ptyIdsByTabId ?? {},
+        {
+          terminalTabs: inputs.tabsByWorktree ?? {},
+          ptyIdsByTabId: inputs.ptyIdsByTabId ?? {},
+          openChatHostsByWorktreeId: inputs.openChatHostsByWorktreeId ?? NO_OPEN_CHATS
+        },
         worktree.id,
         hostId(worktree) ?? inputs.defaultHostId
       ),

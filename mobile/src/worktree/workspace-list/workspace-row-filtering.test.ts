@@ -63,6 +63,12 @@ describe('filterWorktrees under Active only', () => {
     expect(shown.map((w) => w.worktreeId)).toEqual(['wt-counted'])
   })
 
+  it('keeps a row whose only session is an open chat', () => {
+    const chatOnly = row('wt-chat', { hasOpenChat: true })
+    const shown = filterWorktrees([idle, chatOnly], ACTIVE_ONLY, '')
+    expect(shown.map((w) => w.worktreeId)).toEqual(['wt-chat'])
+  })
+
   it('keeps a row whose host lost contact with its terminal, as the feed does', () => {
     const lostContact = row('wt-lost', { unverifiableTerminalCount: 1 })
     const shown = filterWorktrees([idle, lostContact], ACTIVE_ONLY, '')

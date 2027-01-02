@@ -36,7 +36,7 @@ export function selectVisibleFolderWorkspaces(args: {
   defaultHostId: ExecutionHostId
   pairedDeviceIdsByEnvironment: Parameters<typeof filterFolderWorkspacesFromOtherDevices>[1]
   botListedIdentities: ReadonlySet<string> | undefined
-  hasRunningTerminal: (folder: FolderWorkspace) => boolean
+  hasOpenSession: (folder: FolderWorkspace) => boolean
   needsYou?: (folder: FolderWorkspace) => boolean
   /** Raw sidebar find text; matched against the folder name. */
   findQuery?: string
@@ -56,7 +56,7 @@ export function selectVisibleFolderWorkspaces(args: {
   const parents = args.lineageParentIdentities
   const findQuery = args.findQuery ?? ''
   return filterFolderWorkspacesForListingRules(deviceVisible, args.filters, {
-    hasRunningTerminal: args.hasRunningTerminal,
+    hasOpenSession: args.hasOpenSession,
     needsYou: args.needsYou,
     matchesFind: normalizeFindQuery(findQuery)
       ? (folder) => folderMatchesSidebarFind(folder, findQuery)

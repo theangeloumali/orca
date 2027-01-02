@@ -27,7 +27,10 @@ import {
 import { withoutCompanionCheckouts } from '#shared/worktree/visibility/companion-checkouts'
 import type { WindowOwnershipLookup } from '../../../../../shared/window-ownership/window-ownership-lookup'
 import type { SidebarLineageParentIdentities } from '../../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
-import type { BrowserActivityTab } from './visible-worktree-activity-inputs'
+import type {
+  BrowserActivityTab,
+  OpenChatHostsByWorktreeId
+} from './visible-worktree-activity-inputs'
 import {
   buildDesktopWorkspaceRowFactReader,
   type DesktopWorkspaceRowFactInputs
@@ -48,6 +51,7 @@ export type VisibleWorktreeOptions = {
   showSleepingWorkspaces: boolean
   tabsByWorktree: Record<string, Pick<TerminalTab, 'id'>[]> | null
   ptyIdsByTabId?: Record<string, string[]> | null
+  openChatHostsByWorktreeId?: OpenChatHostsByWorktreeId
   worktreeIdsWithLivePty?: ReadonlySet<string>
   browserTabsByWorktree?: Record<string, BrowserActivityTab[]> | null
   worktreeIdsWithLiveAgent: ReadonlySet<string>

@@ -9,7 +9,7 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
-import { getWorkspaceSessionTabActivityIds } from '../../../../shared/workspace-session/workspace-session-tab-activity'
+import { getWorkspaceSessionTabActivity } from '../../../../shared/workspace-session/workspace-session-tab-activity'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type {
   RuntimeLeafRecord,
@@ -207,7 +207,7 @@ export function applyRuntimeWorktreePsSessionActivity(args: {
   /** Non-minting: a listing must not issue handles, only recognise the ones already bound. */
   getTerminalHandlesForPty: (ptyId: string) => readonly string[]
   /** A chat this host slept does not keep its workspace awake; unknown chats still do. */
-  readChatStatus?: Parameters<typeof getWorkspaceSessionTabActivityIds>[1]
+  readChatStatus?: Parameters<typeof getWorkspaceSessionTabActivity>[1]
   getSummary: RuntimeWorktreePsSummaryLookup
 }): {
   mirroredWorktreeIdByTabId: Map<string, string>
@@ -248,10 +248,15 @@ export function applyRuntimeWorktreePsSessionActivity(args: {
       }
     }
     const lookup = hostId === LOCAL_EXECUTION_HOST_ID ? args.readChatStatus : undefined
-    for (const worktreeId of getWorkspaceSessionTabActivityIds(session, lookup)) {
+    const { browser, structuredChat } = getWorkspaceSessionTabActivity(session, lookup)
+    for (const worktreeId of new Set([...browser, ...structuredChat])) {
       const summary = getSummary(worktreeId)
-      if (summary) {
-        summary.hasHostSidebarActivity = true
+      if (!summary) {
+        continue
+      }
+      summary.hasHostSidebarActivity = true
+      if (structuredChat.has(worktreeId)) {
+        summary.hasOpenChat = true
       }
     }
   }

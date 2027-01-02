@@ -23,17 +23,17 @@ function readerFor(ptyIdsByTabId: Record<string, string[]>) {
   })
 }
 
-describe('hasRunningTerminal', () => {
+describe('hasOpenSession', () => {
   it('reads true when any of the workspace tabs has a live PTY', () => {
     const worktree = makeWorktree({ id: 'wt-1', repoId: 'repo-1' })
-    expect(readerFor({ 'tab-2': ['pty-1'] }).hasRunningTerminal(worktree)).toBe(true)
+    expect(readerFor({ 'tab-2': ['pty-1'] }).hasOpenSession(worktree)).toBe(true)
   })
 
   it('reads false for an exited PTY or a workspace with no tabs', () => {
     expect(
-      readerFor({ 'tab-1': [] }).hasRunningTerminal(makeWorktree({ id: 'wt-1', repoId: 'r' }))
+      readerFor({ 'tab-1': [] }).hasOpenSession(makeWorktree({ id: 'wt-1', repoId: 'r' }))
     ).toBe(false)
-    expect(readerFor({}).hasRunningTerminal(makeWorktree({ id: 'wt-2', repoId: 'r' }))).toBe(false)
+    expect(readerFor({}).hasOpenSession(makeWorktree({ id: 'wt-2', repoId: 'r' }))).toBe(false)
   })
 
   it('reads a twin workspace id as live only on the machine its PTY runs on', () => {
@@ -60,7 +60,23 @@ describe('hasRunningTerminal', () => {
         wslHostStatuses: {}
       }
     })
-    expect(reader.hasRunningTerminal(local)).toBe(false)
-    expect(reader.hasRunningTerminal(remote)).toBe(true)
+    expect(reader.hasOpenSession(local)).toBe(false)
+    expect(reader.hasOpenSession(remote)).toBe(true)
+  })
+
+  it('reads true for a workspace whose only session is an open chat', () => {
+    const reader = buildDesktopWorkspaceRowFactReader({
+      repoMap: new Map(),
+      hiddenProjects: NO_HIDDEN_PROJECTS,
+      defaultHostId: 'local',
+      pairedDeviceIdsByEnvironment: new Map(),
+      tabsByWorktree: {},
+      ptyIdsByTabId: {},
+      openChatHostsByWorktreeId: new Map([['wt-1', ['local']]]),
+      worktreeIdsWithLiveAgent: new Set(),
+      terminalHostState: { repos: [], worktreesByRepo: {}, wslHostStatuses: {} }
+    })
+    expect(reader.hasOpenSession(makeWorktree({ id: 'wt-1', repoId: 'r' }))).toBe(true)
+    expect(reader.hasOpenSession(makeWorktree({ id: 'wt-2', repoId: 'r' }))).toBe(false)
   })
 })

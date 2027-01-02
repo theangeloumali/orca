@@ -71,8 +71,12 @@ export function isIdleWorkspaceActivity(facts: WorkspaceActivityFacts): boolean 
 }
 
 /** Lost contact keeps the row; an unlisted id has no activity, so nothing runs there. */
-export function activityHasRunningTerminal(facts: WorkspaceActivityFacts | undefined): boolean {
-  return facts?.terminal === 'live' || facts?.terminal === 'unverifiable'
+export function activityHasOpenSession(facts: WorkspaceActivityFacts | undefined): boolean {
+  return (
+    facts?.terminal === 'live' ||
+    facts?.terminal === 'unverifiable' ||
+    facts?.structuredChat === true
+  )
 }
 
 export function workspaceActivityFactsEqual(

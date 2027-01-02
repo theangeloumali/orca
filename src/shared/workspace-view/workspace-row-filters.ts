@@ -77,7 +77,7 @@ export type WorkspaceRowFactReader<Row> = {
   isMainWorktree: (row: Row) => boolean
   isSleeping: (row: Row) => boolean
   /** Desktop reads local live PTYs; the feed and phone read the host's count, lost contact included. */
-  hasRunningTerminal: (row: Row) => boolean
+  hasOpenSession: (row: Row) => boolean
   /** Desktop reads the agent attention class; a reader without it (phone, feed, older host) keeps the row. */
   needsYou?: (row: Row) => boolean
 }
@@ -141,7 +141,7 @@ function buildWorkspaceRowPredicate<Row>(
       }
     }
     // Before the folder exit: Active only hides idle folders and the main checkout too.
-    if (filters.showOnlyRunningTerminals && !read.hasRunningTerminal(row)) {
+    if (filters.showOnlyRunningTerminals && !read.hasOpenSession(row)) {
       return false
     }
     if (read.isFolderWorkspace(row)) {
@@ -171,7 +171,7 @@ function buildWorkspaceRowPredicate<Row>(
 
 /** What the listing rules read to judge a folder workspace and the lineage drawn beneath it. */
 export type FolderListingReader<Folder> = {
-  hasRunningTerminal: (folder: Folder) => boolean
+  hasOpenSession: (folder: Folder) => boolean
   /** Wired only while Needs you is on; absent keeps every folder, as for rows. */
   needsYou?: (folder: Folder) => boolean
   /** Wired only while a find query is typed. */
@@ -190,7 +190,7 @@ export function filterFolderWorkspacesForListingRules<Folder>(
   read: FolderListingReader<Folder>
 ): readonly Folder[] {
   const rules = [
-    filters.showOnlyRunningTerminals ? read.hasRunningTerminal : undefined,
+    filters.showOnlyRunningTerminals ? read.hasOpenSession : undefined,
     filters.showOnlyNeedsYou ? read.needsYou : undefined,
     read.matchesFind
   ].filter((rule) => rule !== undefined)

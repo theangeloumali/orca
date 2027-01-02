@@ -9,7 +9,7 @@ type FolderListingArgs = Parameters<typeof selectVisibleFolderWorkspaces>[0]
 export function resolveFeedFolderListing(
   args: Omit<Parameters<typeof resolveFeedFolderScope>[0], 'hideWorkspacesFromOtherDevices'> & {
     filters: FolderListingArgs['filters']
-    hasRunningTerminal: (row: Worktree) => boolean
+    hasOpenSession: (row: Worktree) => boolean
     listedWorktrees: FolderListingArgs['listedWorktrees']
     lineageParentIdentities: FolderListingArgs['lineageParentIdentities']
   }
@@ -29,7 +29,7 @@ export function resolveFeedFolderListing(
     defaultHostId: args.defaultHostId,
     pairedDeviceIdsByEnvironment: args.pairedDeviceIdsByEnvironment,
     botListedIdentities: args.botListedWorktreeIdentities,
-    hasRunningTerminal: (folder) => args.hasRunningTerminal(getFolderWorkspaceWorktree(folder)),
+    hasOpenSession: (folder) => args.hasOpenSession(getFolderWorkspaceWorktree(folder)),
     listedWorktrees: args.listedWorktrees,
     lineageParentIdentities: args.lineageParentIdentities
   })

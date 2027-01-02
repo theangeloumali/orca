@@ -48,7 +48,7 @@ import {
   withoutBotListedWorktrees
 } from '../selection/visible-worktrees'
 import {
-  activityHasRunningTerminal,
+  activityHasOpenSession,
   isIdleWorkspaceActivity
 } from '../feed-facts/workspace-activity-facts'
 import { hasHostScopedCollapse } from '../hosts/host-section-collapse'
@@ -124,7 +124,7 @@ export function planSidebarFeedRows(
   const rankByIdentity = new Map(rankedIdentities.map((identity, rank) => [identity, rank]))
   const factsOf = (worktree: Worktree) => byIdentity.get(getWorktreeHostIdentity(worktree))?.facts
   const runningAt = (row: Worktree) =>
-    activityHasRunningTerminal(domains.activity.get(getWorktreeHostIdentity(row)))
+    activityHasOpenSession(domains.activity.get(getWorktreeHostIdentity(row)))
   const pairedDeviceIdsByEnvironment = feedPairedDeviceIdsByEnvironment(domains)
   const projectWindowScope = extras.projectWindowScope
   const isTabScope = projectWindowScope?.kind === 'tab'
@@ -179,7 +179,7 @@ export function planSidebarFeedRows(
       isCliCreated: (worktree) => factsOf(worktree)?.cliCreated === true,
       isDetachedHead: (worktree) => factsOf(worktree)?.detachedHead === true,
       isMainWorktree: (worktree) => worktree.isMainWorktree,
-      hasRunningTerminal: runningAt,
+      hasOpenSession: runningAt,
       isSleeping: (worktree) => {
         if (ownershipFilter.isWorktreeForeignOwned(worktree, resolveWorktreeHostId(worktree))) {
           return false
@@ -229,7 +229,7 @@ export function planSidebarFeedRows(
     defaultHostId,
     filters: view.filters,
     pairedDeviceIdsByEnvironment,
-    hasRunningTerminal: runningAt,
+    hasOpenSession: runningAt,
     listedWorktrees: visibleWorktrees,
     lineageParentIdentities: index.lineageParentIdentities
   })

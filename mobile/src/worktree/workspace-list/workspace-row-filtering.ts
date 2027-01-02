@@ -138,8 +138,8 @@ function phoneRowFacts(
     // Why the guess: #8873's exemption must fail open on hosts that predate isMainWorktree.
     isMainWorktree: (w) => w.isMainWorktree ?? guessDefaultBranchWorkspace(w),
     isSleeping: (w) => !isWorktreeActive(w),
-    // Lost contact is unverifiable, never gone, as the feed reads it (activityHasRunningTerminal).
-    hasRunningTerminal: (w) => w.liveTerminalCount > 0 || (w.unverifiableTerminalCount ?? 0) > 0,
+    hasOpenSession: (w) =>
+      w.liveTerminalCount > 0 || (w.unverifiableTerminalCount ?? 0) > 0 || w.hasOpenChat === true,
     // An older desktop sends no agent state; without the fact, Needs you keeps its rows.
     needsYou: (w) => !hasWorktreeAgentState(w) || rowNeedsYou(w)
   }
@@ -167,7 +167,7 @@ function withListedFolderAncestors(
   const kept = new Set<Worktree>([
     ...listedRows,
     ...filterFolderWorkspacesForListingRules(folders, filters, {
-      hasRunningTerminal: read.hasRunningTerminal,
+      hasOpenSession: read.hasOpenSession,
       needsYou: read.needsYou,
       identityOf: getWorktreeRowIdentity,
       listedRowIdentities: listedRows.map(getWorktreeRowIdentity),
