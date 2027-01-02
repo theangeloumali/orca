@@ -70,7 +70,7 @@ export function hasLiveTerminalOnHost(
 
 export type OpenSessionSources = {
   terminalTabs: Readonly<Record<string, readonly { id: string }[]>>
-  ptyIdsByTabId: Readonly<Record<string, readonly string[]>>
+  livePtyIdsByTabId: Readonly<Record<string, readonly string[]>>
   openChatHostsByWorktreeId: OpenChatHostsByWorktreeId
 }
 
@@ -101,8 +101,13 @@ export function hasOpenSessionOnHost(
   hostId: ExecutionHostId
 ): boolean {
   return (
-    hasLiveTerminalOnHost(state, sources.terminalTabs, sources.ptyIdsByTabId, worktreeId, hostId) ||
-    countOpenChatsOnHost(state, sources.openChatHostsByWorktreeId, worktreeId, hostId) > 0
+    hasLiveTerminalOnHost(
+      state,
+      sources.terminalTabs,
+      sources.livePtyIdsByTabId,
+      worktreeId,
+      hostId
+    ) || countOpenChatsOnHost(state, sources.openChatHostsByWorktreeId, worktreeId, hostId) > 0
   )
 }
 

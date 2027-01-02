@@ -105,7 +105,7 @@ export function useSidebarHostVisibleScope(args: {
                 s,
                 {
                   terminalTabs: s.tabsByWorktree,
-                  ptyIdsByTabId: s.ptyIdsByTabId,
+                  livePtyIdsByTabId: s.ptyIdsByTabId,
                   openChatHostsByWorktreeId: getOpenChatHostsByWorktreeId(
                     s.unifiedTabsByWorktree,
                     s.structuredChatSleptAtByPaneKey

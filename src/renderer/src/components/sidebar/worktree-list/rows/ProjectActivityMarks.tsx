@@ -4,7 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import StatusIndicator from '../../workspace-card/surface/StatusIndicator'
 import { useProjectActivity, type HeaderWorkspaceScope } from './use-project-activity'
-import type { WorktreeStatus } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
+import type { WorktreeStatus } from '#shared/worktree/row-display/worktree-status-rollup'
 
 type ProjectRowTone = 'closed' | 'needs-you' | 'failed' | 'open'
 

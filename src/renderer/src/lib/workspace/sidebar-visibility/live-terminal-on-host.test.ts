@@ -96,7 +96,7 @@ describe('hasOpenSessionOnHost', () => {
       stateWithDistro(options.distro ?? 'ready'),
       {
         terminalTabs: {},
-        ptyIdsByTabId: {},
+        livePtyIdsByTabId: {},
         openChatHostsByWorktreeId: getOpenChatHostsByWorktreeId(
           tabs,
           options.sleptAt === undefined ? {} : { [chatPaneKey(SESSION_ID)]: options.sleptAt }
@@ -128,7 +128,7 @@ describe('hasOpenSessionOnHost', () => {
     expect(
       hasOpenSessionOnHost(
         stateWithDistro('ready'),
-        { terminalTabs: {}, ptyIdsByTabId: {}, openChatHostsByWorktreeId },
+        { terminalTabs: {}, livePtyIdsByTabId: {}, openChatHostsByWorktreeId },
         folderKey,
         remoteHost
       )
@@ -143,7 +143,7 @@ describe('hasOpenSessionOnHost', () => {
     expect(
       hasOpenSessionOnHost(
         stateWithDistro('ready'),
-        { terminalTabs, ptyIdsByTabId, openChatHostsByWorktreeId: new Map() },
+        { terminalTabs, livePtyIdsByTabId: ptyIdsByTabId, openChatHostsByWorktreeId: new Map() },
         shared.id,
         'local'
       )

@@ -104,7 +104,7 @@ const REVEAL_WORKSPACE: Record<keyof WorkspaceRowFilters, (context: RevealContex
         state,
         {
           terminalTabs: state.tabsByWorktree,
-          ptyIdsByTabId: state.ptyIdsByTabId,
+          livePtyIdsByTabId: state.ptyIdsByTabId,
           openChatHostsByWorktreeId: getOpenChatHostsByWorktreeId(
             state.unifiedTabsByWorktree,
             state.structuredChatSleptAtByPaneKey

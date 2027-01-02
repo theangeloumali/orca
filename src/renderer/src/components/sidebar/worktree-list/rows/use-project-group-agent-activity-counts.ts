@@ -21,7 +21,6 @@ import {
 import { getDescendantGroupIds } from '#shared/project/groups/project-group-descendants'
 import {
   getRepoExecutionHostId,
-  getSettingsFocusedExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '#shared/execution-host/execution-host'
@@ -40,7 +39,6 @@ type ProjectGroupWorkspaceSources = {
   folderEntries: readonly (Pick<FolderWorkspace, 'id' | 'projectGroupId'> &
     Partial<Pick<FolderWorkspace, 'connectionId' | 'executionHostId'>>)[]
   projectGroups?: readonly Pick<ProjectGroup, 'id' | 'connectionId' | 'executionHostId'>[]
-  defaultHostId?: ExecutionHostId
 }
 
 /** The group and every subgroup beneath it, as the sidebar draws them. */
@@ -95,7 +93,7 @@ export function collectProjectGroupWorkspaceScope(
         getFolderWorkspaceExecutionHostIdForRows({
           folderWorkspace,
           projectGroup: groupById.get(folderWorkspace.projectGroupId),
-          defaultHostId: sources.defaultHostId ?? LOCAL_EXECUTION_HOST_ID
+          defaultHostId: LOCAL_EXECUTION_HOST_ID
         }),
         folderWorkspaceKey(folderWorkspace.id)
       )
@@ -111,17 +109,15 @@ export function useProjectGroupWorkspaceScope(
   const workspacesByRepoId = useAppStoreFields(['worktreesByRepo'], selectWorktreesByRepo)
   const folderEntries = useAppStoreFields(['folderWorkspaces'], selectFolderWorkspaces)
   const projectGroups = useAppStoreKey('projectGroups')
-  const defaultHostId = useAppStoreKey('settings', getSettingsFocusedExecutionHostId)
   return useMemo(
     () =>
       collectProjectGroupWorkspaceScope(subtreeGroupIds, {
         repos,
         workspacesByRepoId,
         folderEntries,
-        projectGroups,
-        defaultHostId
+        projectGroups
       }),
-    [subtreeGroupIds, repos, workspacesByRepoId, folderEntries, projectGroups, defaultHostId]
+    [subtreeGroupIds, repos, workspacesByRepoId, folderEntries, projectGroups]
   )
 }
 

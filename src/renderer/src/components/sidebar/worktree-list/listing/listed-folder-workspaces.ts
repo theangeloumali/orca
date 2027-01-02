@@ -33,7 +33,7 @@ export function selectListedFolderWorkspaces(
         terminalHostState,
         {
           terminalTabs: options.tabsByWorktree ?? {},
-          ptyIdsByTabId: options.ptyIdsByTabId ?? {},
+          livePtyIdsByTabId: options.ptyIdsByTabId ?? {},
           openChatHostsByWorktreeId: options.openChatHostsByWorktreeId ?? NO_OPEN_CHATS
         },
         { folder, projectGroups: args.projectGroups, defaultHostId: options.defaultHostId }

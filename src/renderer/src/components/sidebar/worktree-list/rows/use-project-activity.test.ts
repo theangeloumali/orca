@@ -62,7 +62,7 @@ const REMOTE_ONLY = new Map<ExecutionHostId, string[]>([['ssh:gpu-vm', [shared.i
 // One live tab in the shared id, its PTY on the SSH machine.
 const remoteTerminal = {
   terminalTabs: { [shared.id]: [{ id: 'tab-remote' }] },
-  ptyIdsByTabId: { 'tab-remote': [toAppSshPtyId('gpu-vm', 'pty-1')] }
+  livePtyIdsByTabId: { 'tab-remote': [toAppSshPtyId('gpu-vm', 'pty-1')] }
 }
 const WSL_ENV = 'wsl-ubuntu'
 const WSL_HOST = toRuntimeExecutionHostId(WSL_ENV)
@@ -76,7 +76,7 @@ const WSL_ONLY = new Map<ExecutionHostId, string[]>([[WSL_HOST, [wslWorkspace.id
 // A retained PTY on the WSL server, plus one whose create never reached a server.
 const wslTerminals = {
   terminalTabs: { [wslWorkspace.id]: [{ id: 'tab-wsl' }, { id: 'tab-unstarted' }] },
-  ptyIdsByTabId: {
+  livePtyIdsByTabId: {
     'tab-wsl': [toRemoteRuntimePtyId('pty-7', WSL_ENV)],
     'tab-unstarted': ['pty-local']
   }
@@ -104,7 +104,7 @@ describe('countOpenSessions', () => {
   it('counts every open chat and every live terminal, not the workspaces holding them', () => {
     const sessions = countOpenSessions(hostState, LOCAL_ONLY, {
       terminalTabs: { [shared.id]: [{ id: 'tab-1' }, { id: 'tab-2' }] },
-      ptyIdsByTabId: { 'tab-1': ['pty-1', 'pty-2'], 'tab-2': ['pty-3'] },
+      livePtyIdsByTabId: { 'tab-1': ['pty-1', 'pty-2'], 'tab-2': ['pty-3'] },
       openChatHostsByWorktreeId: new Map([[shared.id, ['local', 'local']]])
     })
     expect(sessions).toEqual({ chats: 2, terminals: 3 })
@@ -175,7 +175,7 @@ describe('useProjectActivity', () => {
       tabsByWorktree: {
         [wslWorkspace.id]: [makeTab({ id: 'tab-wsl', worktreeId: wslWorkspace.id })]
       },
-      ptyIdsByTabId: { 'tab-wsl': wslTerminals.ptyIdsByTabId['tab-wsl'] },
+      ptyIdsByTabId: { 'tab-wsl': wslTerminals.livePtyIdsByTabId['tab-wsl'] },
       wslHostStatuses: wslStatus('ready')
     })
     const { result } = renderHook(() => useProjectActivity(WSL_ONLY))

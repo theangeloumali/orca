@@ -1,9 +1,6 @@
 import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
-import type {
-  TerminalLayoutSnapshot,
-  TerminalTab
-} from '../../../../../shared/workspace-layout/terminal-tab-types'
+import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
 import {
   getStructuredAgentSessionTabs,
   structuredTabPaneKey,
@@ -13,7 +10,7 @@ import { createWorktreeTabBucketProjection } from '@/lib/workspace/tabs/worktree
 import { tabHasLivePty } from '../../../../../shared/workspace-layout/terminal-surfaces/tab-has-live-pty'
 import { sameWorktreeIdSet } from '@/lib/workspace/activity/worktree-activity-state'
 import { ownWorkspaceValues } from '@/lib/workspace/ownership/own-workspace-entries'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import type { StructuredChatSleptAtByPaneKey } from '@/store/slices/agent-status/structured-sessions/structured-chat-slept-at'
 
 export type TerminalActivityTab = Pick<TerminalTab, 'id'>
@@ -169,34 +166,6 @@ export function getOpenChatHostsByWorktreeId(
   const bySleptAt = openChatHosts.get(chats) ?? new WeakMap()
   openChatHosts.set(chats, bySleptAt.set(sleptAtByPaneKey, stable))
   return stable
-}
-
-export type TerminalLeafPtyIds = Pick<TerminalLayoutSnapshot, 'ptyIdsByLeafId'>
-let leafPtySource: Record<string, TerminalLayoutSnapshot> | null = null
-let leafPtyIds: Record<string, TerminalLeafPtyIds> = {}
-
-export function getTerminalLeafPtyIds(
-  terminalLayoutsByTabId: Record<string, TerminalLayoutSnapshot>
-): Record<string, TerminalLeafPtyIds> {
-  if (terminalLayoutsByTabId === leafPtySource) {
-    return leafPtyIds
-  }
-  leafPtySource = terminalLayoutsByTabId
-  const tabIds = Object.keys(terminalLayoutsByTabId)
-  const unchanged =
-    tabIds.length === Object.keys(leafPtyIds).length &&
-    tabIds.every(
-      (tabId) => leafPtyIds[tabId]?.ptyIdsByLeafId === terminalLayoutsByTabId[tabId]?.ptyIdsByLeafId
-    )
-  if (!unchanged) {
-    leafPtyIds = Object.fromEntries(
-      tabIds.map((tabId) => [
-        tabId,
-        { ptyIdsByLeafId: terminalLayoutsByTabId[tabId]?.ptyIdsByLeafId }
-      ])
-    )
-  }
-  return leafPtyIds
 }
 
 export function getOwnLivePtyIdsByTabId(

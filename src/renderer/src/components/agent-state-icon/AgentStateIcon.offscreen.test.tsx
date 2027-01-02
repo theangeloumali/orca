@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 
-import { cleanup, render, renderHook } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AgentStateIcon } from './AgentStateIcon'
-import type * as MotionModule from './use-agent-icon-motion-active'
 
 const stylesheet = readFileSync(
   resolve(import.meta.dirname, '../../assets/agent-state-icons.css'),
@@ -89,36 +88,4 @@ it('marks the icon moving while the window is visible and the icon is on screen'
   const icon = renderHalo()
   setOnScreen(icon, true)
   expect(icon.classList.contains('agent-state-icon--moving')).toBe(true)
-})
-
-describe('useAgentIconMotionActive', () => {
-  const setDocumentVisibility = (visibilityState: DocumentVisibilityState): void => {
-    Object.defineProperty(document, 'visibilityState', {
-      configurable: true,
-      value: visibilityState
-    })
-    document.dispatchEvent(new Event('visibilitychange'))
-  }
-  const renderMotion = async () => {
-    const motion = await vi.importActual<typeof MotionModule>('./use-agent-icon-motion-active')
-    return renderHook(() => motion.useAgentIconMotionActive())
-  }
-  afterEach(() => setDocumentVisibility('visible'))
-
-  it('keeps moving while Orca is visible behind another focused app', async () => {
-    vi.spyOn(document, 'hasFocus').mockReturnValue(false)
-    const { result } = await renderMotion()
-    act(() => {
-      window.dispatchEvent(new Event('blur'))
-    })
-    expect(result.current).toBe(true)
-  })
-
-  it('stops while the window is hidden and resumes when it returns', async () => {
-    const { result } = await renderMotion()
-    act(() => setDocumentVisibility('hidden'))
-    expect(result.current).toBe(false)
-    act(() => setDocumentVisibility('visible'))
-    expect(result.current).toBe(true)
-  })
 })

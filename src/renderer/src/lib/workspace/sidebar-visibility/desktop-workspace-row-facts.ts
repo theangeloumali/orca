@@ -109,7 +109,7 @@ export function buildDesktopWorkspaceRowFactReader(
         inputs.terminalHostState,
         {
           terminalTabs: inputs.tabsByWorktree ?? {},
-          ptyIdsByTabId: inputs.ptyIdsByTabId ?? {},
+          livePtyIdsByTabId: inputs.ptyIdsByTabId ?? {},
           openChatHostsByWorktreeId: inputs.openChatHostsByWorktreeId ?? NO_OPEN_CHATS
         },
         worktree.id,

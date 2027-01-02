@@ -28,15 +28,6 @@ const STATUSES_BY_URGENCY: readonly WorktreeStatus[] = [
   'working',
   'monitoring'
 ]
-const SESSION_COUNT_FIELDS = [
-  'tabsByWorktree',
-  'ptyIdsByTabId',
-  'unifiedTabsByWorktree',
-  'structuredChatSleptAtByPaneKey',
-  'repos',
-  'worktreesByRepo',
-  'wslHostStatuses'
-] as const
 
 export function getHeaderWorkspaceScope(
   row: Pick<GroupHeaderRow, 'hostId' | 'hostWorktreeIds' | 'worktreeIds'>
@@ -64,7 +55,7 @@ export function countOpenSessions(
       counts.terminals += countLiveTerminalsOnHost(
         state,
         sources.terminalTabs,
-        sources.ptyIdsByTabId,
+        sources.livePtyIdsByTabId,
         worktreeId,
         hostId
       )
@@ -105,7 +96,15 @@ export function useProjectActivity(scope: HeaderWorkspaceScope): ProjectActivity
   )
   const statuses = useHostScopedWorktreeActivityStatuses(workspaceRefs)
   const counts = useAppStoreFields(
-    SESSION_COUNT_FIELDS,
+    [
+      'tabsByWorktree',
+      'ptyIdsByTabId',
+      'unifiedTabsByWorktree',
+      'structuredChatSleptAtByPaneKey',
+      'repos',
+      'worktreesByRepo',
+      'wslHostStatuses'
+    ],
     useShallow((state) =>
       countSessions(
         {
@@ -115,7 +114,7 @@ export function useProjectActivity(scope: HeaderWorkspaceScope): ProjectActivity
         },
         {
           terminalTabs: getVisibleWorktreeTerminalActivityTabs(state.tabsByWorktree),
-          ptyIdsByTabId: state.ptyIdsByTabId,
+          livePtyIdsByTabId: state.ptyIdsByTabId,
           openChatHostsByWorktreeId: getOpenChatHostsByWorktreeId(
             state.unifiedTabsByWorktree,
             state.structuredChatSleptAtByPaneKey
