@@ -307,7 +307,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
       }
       data-agent-send-target={sendTargetStatus}
       title={titleParts.length > 0 ? titleParts.join(' • ') : undefined}
-      role={participatesInLineage ? 'treeitem' : undefined}
+      role="treeitem"
       aria-level={participatesInLineage ? (lineage?.depth ?? 0) + 1 : undefined}
     >
       {lineageChildCount > 0 && !hideLineageConnectors ? (

@@ -1,11 +1,11 @@
 import { contrastRatio, hexToRgb, mix, over, type Rgba } from '../color/rgba-contrast'
 
-export const HOST_TINT_LEVELS = ['header', 'subtle', 'strong', 'working'] as const
+export const HOST_TINT_LEVELS = ['header', 'subtle', 'strong'] as const
 export type HostTintLevel = (typeof HOST_TINT_LEVELS)[number]
 export type HostTintPercents = Readonly<Record<HostTintLevel, number>>
 
 /** Each level's intended tint; a color only gets less when muted text would drop under AA. */
-export const HOST_TINT_TARGETS: HostTintPercents = { header: 7, subtle: 4, strong: 7, working: 8 }
+export const HOST_TINT_TARGETS: HostTintPercents = { header: 7, subtle: 4, strong: 7 }
 
 /** Sidebar colors a tint is checked against; `selected` paints over the tinted surface. */
 export type SidebarContrastPalette = {
@@ -38,7 +38,7 @@ export const SIDEBAR_CONTRAST_THEMES: readonly SidebarContrastPalette[] = [
 /** Share of foreground host-appearance.css lifts muted text by on a selected tinted card. */
 export const SELECTED_MUTED_LIFT = 72
 const AA_BODY_TEXT = 4.5
-const RAIL_ONLY: HostTintPercents = { header: 0, subtle: 0, strong: 0, working: 0 }
+const RAIL_ONLY: HostTintPercents = { header: 0, subtle: 0, strong: 0 }
 
 /** The painted sidebar as one palette, or null when a token does not parse (rail-only tints). */
 export function readSidebarContrastPalette(
@@ -111,8 +111,7 @@ export function hostTintPercents(
   const percents: HostTintPercents = {
     header: readableTintPercent(color, HOST_TINT_TARGETS.header, palettes),
     subtle: readableTintPercent(color, HOST_TINT_TARGETS.subtle, palettes),
-    strong: readableTintPercent(color, HOST_TINT_TARGETS.strong, palettes),
-    working: readableTintPercent(color, HOST_TINT_TARGETS.working, palettes)
+    strong: readableTintPercent(color, HOST_TINT_TARGETS.strong, palettes)
   }
   byColor.set(hexColor, percents)
   return percents

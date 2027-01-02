@@ -9,10 +9,10 @@ import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status
 import type { WorktreeStatus } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
 import { FilledBellIcon } from '../identity/worktree-card-glyphs'
 import StatusIndicator from './StatusIndicator'
-import { useWorktreeCardTitleStatus } from './worktree-card-title-status'
+import { useVisibleAgentSignals, useWorktreeCardTitleStatus } from './worktree-card-title-status'
 import { useWorktreeCardSlotState } from './use-worktree-card-slot-state'
+import { agentLinesShowStatus } from '../slots/agent-lines-show-status'
 import { laneStatusWithLineage } from './worktree-card-lineage-lane-status'
-import { SessionRowHighlight } from './SessionRowHighlight'
 import { getEphemeralVmHostState } from '../../../../../../shared/execution-host/execution-host-health'
 import { getVmStateLabel, VmStateIcon, WorktreeCardVmStateBadge } from './WorktreeCardVmStateBadge'
 import type { WorktreeCardPrDisplay } from '@/lib/workspace/references/worktree-card-pr-display'
@@ -121,14 +121,13 @@ export function WorktreeCardStatusSlot({
     vmRuntime,
     vmWaking
   } = useWorktreeCardSlotState(worktreeId)
-  const isSleeping = useWorktreeCardTitleStatus()?.sleeping ?? workspaceSleeping
-  const status = statusOverride ?? laneStatusWithLineage(activity, lineageStatus)
-  const rowHighlight = <SessionRowHighlight status={statusOverride ?? activity} />
-  const withRowHighlight = (slot: React.ReactNode): React.JSX.Element => (
-    <>
-      {rowHighlight}
-      {slot}
-    </>
+  const titleStatus = useWorktreeCardTitleStatus()
+  const isSleeping = titleStatus?.sleeping ?? workspaceSleeping
+  const shownByAgentLines = agentLinesShowStatus(activity, useVisibleAgentSignals())
+  const status =
+    statusOverride ?? laneStatusWithLineage(shownByAgentLines ? 'active' : activity, lineageStatus)
+  const isTurnLive = [activity, status].some(
+    (current) => current === 'working' || current === 'permission'
   )
   const vmState = vmRuntime ? getEphemeralVmHostState(vmRuntime.status, vmWaking) : null
   const vmFailure = vmRuntime?.failure ?? null
@@ -257,13 +256,11 @@ export function WorktreeCardStatusSlot({
       showPassiveAlert,
       passiveAlertSizeClassName
     )
-    return withRowHighlight(vmBadge)
+    return vmBadge
   }
 
   if (!unreadActionEnabled) {
-    return withRowHighlight(
-      overlayNewCardUnreadStatus(passiveStatus, showPassiveAlert, passiveAlertSizeClassName)
-    )
+    return overlayNewCardUnreadStatus(passiveStatus, showPassiveAlert, passiveAlertSizeClassName)
   }
 
   const actionLabel = isUnread
@@ -272,8 +269,7 @@ export function WorktreeCardStatusSlot({
   const statusTooltipLabel = vmState ? getVmStateLabel(vmState, t) : passiveStatusLabel
   // A running or blocked turn is newer than the prior turn's unread, so it keeps its glyph and the bell becomes a dot.
   // Monitoring keeps the bell: that turn has ended and its result is waiting for the user.
-  const showsUnreadBell =
-    isUnread && !(showStatus && !vmState && (status === 'working' || status === 'permission'))
+  const showsUnreadBell = isUnread && !(showStatus && !vmState && isTurnLive)
   const tooltip = [
     showStatus && !showsUnreadBell ? statusTooltipLabel : null,
     hasHeldBrowserPrompt ? pendingPromptLabel : null,
@@ -302,7 +298,6 @@ export function WorktreeCardStatusSlot({
 
   return (
     <>
-      {rowHighlight}
       <Tooltip>
         <TooltipTrigger asChild>
           <button

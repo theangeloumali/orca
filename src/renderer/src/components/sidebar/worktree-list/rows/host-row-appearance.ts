@@ -24,7 +24,6 @@ type HostColorStyle = CSSProperties & {
   '--host-tint-header': string
   '--host-tint-subtle': string
   '--host-tint-strong': string
-  '--host-tint-working': string
 }
 
 type AppearanceRow =
@@ -77,7 +76,6 @@ export function hostColorStyle(
     '--host-color': appearance.color,
     '--host-tint-header': `${tint.header}%`,
     '--host-tint-subtle': `${tint.subtle}%`,
-    '--host-tint-strong': `${tint.strong}%`,
-    '--host-tint-working': `${tint.working}%`
+    '--host-tint-strong': `${tint.strong}%`
   }
 }

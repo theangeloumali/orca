@@ -136,7 +136,10 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
       affiliateList: card.affiliateListMode,
       deleteQuickAction: card.showDeleteQuickAction,
       compactLine: card.compactLine,
-      ...(card.threadRows ? { listsThreads: true } : {}),
+      ...(card.threadRows || (card.openSessions && !card.openSessions.folded)
+        ? { listsThreads: true }
+        : {}),
+      ...(card.openSessions?.folded && card.showStatus ? { foldsSessions: true } : {}),
       ...(card.tab ? { tab: true } : {}),
       lineHostLabel:
         card.compactLine &&

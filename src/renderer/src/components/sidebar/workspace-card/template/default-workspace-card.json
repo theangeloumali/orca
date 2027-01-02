@@ -127,7 +127,7 @@
                 },
                 {
                   "el": "Row",
-                  "when": "!vars.hasWindowMarker && (vars.titleIndicators || vars.newStyle)",
+                  "when": "!vars.hasWindowMarker && (vars.titleIndicators || vars.newStyle || place.foldsSessions == true)",
                   "props": {
                     "push": true,
                     "keep": true,
@@ -136,6 +136,10 @@
                     "marker": "delete-covers-trailing"
                   },
                   "children": [
+                    {
+                      "el": "SessionCounts",
+                      "when": "place.foldsSessions == true"
+                    },
                     {
                       "el": "Row",
                       "when": "vars.titleIndicators",

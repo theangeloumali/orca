@@ -11051,6 +11051,10 @@
           "openChats_other": "開啟的聊天：{{count}}",
           "openTerminals_other": "開啟的終端機：{{count}}",
           "needsYou": "需要你"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_other": "還有 {{count}} 個終端機",
+          "restingChats_other": "閒置的聊天：{{count}}"
         }
       },
       "shared": {

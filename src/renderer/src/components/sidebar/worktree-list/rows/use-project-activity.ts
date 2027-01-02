@@ -88,14 +88,9 @@ function createOpenSessionCounter(scope: HeaderWorkspaceScope) {
   }
 }
 
-export function useProjectActivity(scope: HeaderWorkspaceScope): ProjectActivity {
+export function useOpenSessionCounts(scope: HeaderWorkspaceScope): OpenSessionCounts {
   const countSessions = useMemo(() => createOpenSessionCounter(scope), [scope])
-  const workspaceRefs = useMemo<LineageChildRef[]>(
-    () => [...scope].flatMap(([hostId, ids]) => ids.map((id) => ({ id, hostId }))),
-    [scope]
-  )
-  const statuses = useHostScopedWorktreeActivityStatuses(workspaceRefs)
-  const counts = useAppStoreFields(
+  return useAppStoreFields(
     [
       'tabsByWorktree',
       'ptyIdsByTabId',
@@ -123,6 +118,15 @@ export function useProjectActivity(scope: HeaderWorkspaceScope): ProjectActivity
       )
     )
   )
+}
+
+export function useProjectActivity(scope: HeaderWorkspaceScope): ProjectActivity {
+  const workspaceRefs = useMemo<LineageChildRef[]>(
+    () => [...scope].flatMap(([hostId, ids]) => ids.map((id) => ({ id, hostId }))),
+    [scope]
+  )
+  const statuses = useHostScopedWorktreeActivityStatuses(workspaceRefs)
+  const counts = useOpenSessionCounts(scope)
   const status = strongestProjectStatus(statuses.values(), counts.chats + counts.terminals > 0)
   return { ...counts, status }
 }

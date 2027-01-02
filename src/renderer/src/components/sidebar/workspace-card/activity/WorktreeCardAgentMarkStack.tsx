@@ -252,7 +252,7 @@ export function MarkBadgeGlyph({
         data-agent-mark-badge="monitoring"
         className="pointer-events-none absolute top-[7.5px] left-[7.5px] flex"
       >
-        <AgentStateIcon state="watching" size={9} label={null} />
+        <AgentStateIcon state="watching" size={9} label={null} still />
       </span>
     )
   }

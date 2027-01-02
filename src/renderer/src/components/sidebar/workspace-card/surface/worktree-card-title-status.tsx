@@ -22,8 +22,7 @@ import {
   type HostScopedWorktreeKey
 } from '../../../../../../shared/worktree/host-qualified-identity'
 import { selectAgentRowsUnread } from '../activity/worktree-card-agent-ack-inputs'
-import { useIsWorktreePickingSendTarget } from '../activity/use-worktree-agent-send-targets'
-import { useWorktreeAgentExpansionState } from '../activity/worktree-card-agents-expansion-state'
+import { useAgentListFold } from '../../threads/unified/use-agent-list-fold'
 import {
   selectWorktreeActivityStatus,
   subscribeWorktreeActivity
@@ -38,10 +37,12 @@ import {
   buildSlotAgentSignals,
   type SlotAgentSignals
 } from '../slots/worktree-card-slot-agent-signals'
+import { agentLinesShowStatus } from '../slots/agent-lines-show-status'
 import {
   titleRowSlot,
   titleRowUnread,
-  type SlotException
+  type SlotException,
+  type SlotLineSignal
 } from '../slots/worktree-card-slot-signal'
 import {
   expandWorkspaceUnreadTargets,
@@ -65,6 +66,7 @@ const NO_DESCENDANTS: readonly HostScopedWorktreeKey[] = []
 const NO_EXCEPTIONS: readonly SlotException[] = []
 const EMPTY_CHILD_REFS: readonly LineageChildRef[] = []
 const EMPTY_UNREAD: readonly boolean[] = []
+const NO_SIGNALS: readonly SlotLineSignal[] = []
 const getFalse = (): boolean => false
 const getInactiveStatus = (): WorktreeStatus => 'inactive'
 const getEmptyUnread = (): readonly boolean[] => EMPTY_UNREAD
@@ -117,6 +119,7 @@ export type TitleStatus = {
 }
 
 const TitleStatusContext = createContext<TitleStatus | null>(null)
+const VisibleAgentSignalsContext = createContext<readonly SlotLineSignal[]>(NO_SIGNALS)
 
 function useSlotAgentSignals(agents: DashboardAgentRow[]): SlotAgentSignals {
   const hasAgents = agents.length > 0
@@ -138,6 +141,40 @@ function useSlotAgentSignals(agents: DashboardAgentRow[]): SlotAgentSignals {
   )
 }
 
+function useVisibleAgentLines(card: WorktreeCardController, signals: SlotAgentSignals) {
+  const { agents, folded } = useAgentListFold(card, true)
+  const drawsAgents = agents !== 'none' && !card.windowMarkerOwnerKey && !card.compactLine
+  const linesShown = drawsAgents && !folded
+  const summaryShown = drawsAgents && folded && !card.newCardStyleV2
+  const visibleAgentSignals = useMemo(() => {
+    if (linesShown) {
+      return signals.allSignals
+    }
+    return summaryShown
+      ? signals.lines
+          .filter(({ agent }) => signals.rootRows.includes(agent))
+          .map(({ signal }) => signal)
+      : NO_SIGNALS
+  }, [linesShown, signals, summaryShown])
+  return { linesShown, visibleAgentSignals }
+}
+
+export function ClassicCardAgentSignals({
+  card,
+  children
+}: {
+  card: WorktreeCardController
+  children: React.ReactNode
+}): React.JSX.Element {
+  const signals = useSlotAgentSignals(card.inlineAgentRows)
+  const { visibleAgentSignals } = useVisibleAgentLines(card, signals)
+  return (
+    <VisibleAgentSignalsContext.Provider value={visibleAgentSignals}>
+      {children}
+    </VisibleAgentSignalsContext.Provider>
+  )
+}
+
 function tabActivityAt(entry: WorktreeCardController['tab']) {
   return entry && entry.among > 1 ? (entry.tab.lastFocusedAt ?? entry.tab.createdAt) : null
 }
@@ -155,13 +192,7 @@ export function WorktreeCardTitleStatusProvider({
   sleeping: boolean
   children: React.ReactNode
 }): React.JSX.Element {
-  const {
-    worktree,
-    showStatus,
-    showInlineAgentList,
-    lineageCollapsed,
-    lineageDescendantIdentities
-  } = card
+  const { worktree, showStatus, lineageCollapsed, lineageDescendantIdentities } = card
   const v2 = card.newCardStyleV2
   // Open in another window, the row is its title alone in every style: no status lane, no agent lines.
   const moved = Boolean(card.windowMarkerOwnerKey)
@@ -194,25 +225,7 @@ export function WorktreeCardTitleStatusProvider({
     (map) => Boolean(map[identity]),
     false
   )
-  // Classic and PR focused (v1) fold multiple roots; Minimal (v2) folds even a single root behind the mark stack.
-  const canFoldBehindSummary =
-    showInlineAgentList &&
-    signals.rootCount > 0 &&
-    card.agentActivityDisplayMode === 'compact' &&
-    (signals.rootCount > 1 || v2)
-  const pickingSendTarget = useIsWorktreePickingSendTarget(worktree.id, canFoldBehindSummary)
-  const { compactRootListExpanded } = useWorktreeAgentExpansionState(
-    worktree.id,
-    worktree.hostId,
-    canFoldBehindSummary
-  )
-  const foldedBehindSummary = canFoldBehindSummary && !compactRootListExpanded && !pickingSendTarget
-  const linesShown =
-    !moved &&
-    !card.compactLine &&
-    showInlineAgentList &&
-    signals.rootCount > 0 &&
-    !foldedBehindSummary
+  const { linesShown, visibleAgentSignals } = useVisibleAgentLines(card, signals)
   const descendants = lineageDescendantIdentities ?? NO_DESCENDANTS
   const hiddenDescendants = lineageCollapsed ? descendants : NO_DESCENDANTS
   const lineage = useLineageSlotSummary(descendants, lineageCollapsed)
@@ -334,10 +347,12 @@ export function WorktreeCardTitleStatusProvider({
   }
   const ownWorking =
     trackOwnWorktreeStatus &&
+    !agentLinesShowStatus('working', visibleAgentSignals) &&
     (ownWorktreeStatus === 'working' ||
       signals.allSignals.some((s) => s.kind === 'working' && !s.monitoring))
   const ownMonitoring =
     trackOwnWorktreeStatus &&
+    !agentLinesShowStatus('monitoring', visibleAgentSignals) &&
     (ownWorktreeStatus === 'monitoring' || signals.allSignals.some((s) => s.kind === 'working'))
   const liveWork: TitleStatus['liveWork'] =
     ownWorking ||
@@ -396,7 +411,13 @@ export function WorktreeCardTitleStatusProvider({
       vmState
     ]
   )
-  return <TitleStatusContext.Provider value={value}>{children}</TitleStatusContext.Provider>
+  return (
+    <TitleStatusContext.Provider value={value}>
+      <VisibleAgentSignalsContext.Provider value={visibleAgentSignals}>
+        {children}
+      </VisibleAgentSignalsContext.Provider>
+    </TitleStatusContext.Provider>
+  )
 }
 
 /** True while the card holds an unread result: its own, any of its agents' or a collapsed child's. */
@@ -420,4 +441,8 @@ export function useWorktreeCardAgentSignals(
 /** The card's rolled-up title status, or null outside a new-style card. */
 export function useWorktreeCardTitleStatus(): TitleStatus | null {
   return useContext(TitleStatusContext)
+}
+
+export function useVisibleAgentSignals(): readonly SlotLineSignal[] {
+  return useContext(VisibleAgentSignalsContext)
 }

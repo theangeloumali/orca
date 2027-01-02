@@ -63,6 +63,14 @@ export function parseColor(value: string, tokens: Tokens): Rgba {
   return hexToRgb(hex)
 }
 
+export function mutedTextLiftPercent(css: string): number {
+  const lift =
+    /--muted-foreground: color-mix\(\s*in srgb,\s*var\(--worktree-sidebar-foreground\) (\d+)%,\s*var\(--worktree-sidebar\)\s*\)/.exec(
+      css
+    )
+  return Number(lift?.[1])
+}
+
 /** The body of the rule whose selector is exactly `selector`, comments stripped. */
 export function cssRuleBody(css: string, selector: string): string {
   const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, '')

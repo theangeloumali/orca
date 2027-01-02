@@ -11610,6 +11610,16 @@
           "openTerminals_few": "{{count}} открытых терминала",
           "openTerminals_many": "{{count}} открытых терминалов",
           "needsYou": "Ждут вас"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_one": "Ещё {{count}} терминал",
+          "moreTerminals_other": "Ещё {{count}} терминалов",
+          "moreTerminals_few": "Ещё {{count}} терминала",
+          "moreTerminals_many": "Ещё {{count}} терминалов",
+          "restingChats_one": "{{count}} неактивный чат",
+          "restingChats_other": "{{count}} неактивных чатов",
+          "restingChats_few": "{{count}} неактивных чата",
+          "restingChats_many": "{{count}} неактивных чатов"
         }
       },
       "shared": {

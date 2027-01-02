@@ -11064,6 +11064,12 @@
           "openTerminals_one": "{{count}} offenes Terminal",
           "openTerminals_other": "{{count}} offene Terminals",
           "needsYou": "Braucht dich"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_one": "{{count}} weiteres Terminal",
+          "moreTerminals_other": "{{count}} weitere Terminals",
+          "restingChats_one": "{{count}} ruhender Chat",
+          "restingChats_other": "{{count}} ruhende Chats"
         }
       },
       "shared": {

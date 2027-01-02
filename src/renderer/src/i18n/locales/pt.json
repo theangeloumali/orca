@@ -17315,6 +17315,14 @@
           "openTerminals_other": "{{count}} terminais abertos",
           "openTerminals_many": "{{count}} terminais abertos",
           "needsYou": "Precisa de você"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_one": "Mais {{count}} terminal",
+          "moreTerminals_other": "Mais {{count}} terminais",
+          "moreTerminals_many": "Mais {{count}} terminais",
+          "restingChats_one": "{{count}} chat em repouso",
+          "restingChats_other": "{{count}} chats em repouso",
+          "restingChats_many": "{{count}} chats em repouso"
         }
       },
       "editor": {

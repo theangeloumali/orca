@@ -11104,6 +11104,12 @@
           "openTerminals_one": "{{count}} open terminal",
           "openTerminals_other": "{{count}} open terminals",
           "needsYou": "Needs you"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_one": "{{count}} more terminal",
+          "moreTerminals_other": "{{count}} more terminals",
+          "restingChats_one": "{{count}} resting chat",
+          "restingChats_other": "{{count}} resting chats"
         }
       },
       "shared": {

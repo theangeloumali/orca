@@ -105,6 +105,7 @@ export type WorkspaceCardFacts = {
     compactLine: boolean
     /** Unified sidebar: this card has rows of its own under its agents. */
     listsThreads?: boolean
+    foldsSessions?: boolean
     /** Unified sidebar: this card is one open tab of a thread nobody named. */
     tab?: boolean
     /** A line on another paired server than its bot's: that server's name, in place of the host mark. */

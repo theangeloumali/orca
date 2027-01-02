@@ -64,4 +64,11 @@ describe('sidebar color layering', () => {
       hostCss.indexOf("[data-host-tint='strong']")
     )
   })
+
+  it('drops the device and group wash from a row that shows an activity color', () => {
+    const lit = ':is([data-worktree-item-row], .project-header-row):has([data-activity-tone])'
+    expect(cssRuleBody(hostCss, lit)).toMatch(/background-color: transparent/)
+    expect(hostCss.indexOf(lit)).toBeGreaterThan(hostCss.indexOf("[data-group-tint='strong'] {"))
+    expect(outsideComponentsLayer(hostCss)).not.toContain(lit)
+  })
 })

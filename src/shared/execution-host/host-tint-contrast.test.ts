@@ -62,8 +62,7 @@ describe('host tint contrast', () => {
     expect(hostTintPercents('#ef4444', null)).toEqual({
       header: 0,
       subtle: 0,
-      strong: 0,
-      working: 0
+      strong: 0
     })
   })
 })

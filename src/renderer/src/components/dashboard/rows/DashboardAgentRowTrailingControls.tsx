@@ -118,7 +118,7 @@ export function DashboardAgentRowTrailingControls({
       )}
       {!hasChildDisclosure && !sendTargetStatus && hideDismiss && relativeTimestamp !== null && (
         <span
-          className="pointer-events-none shrink-0 text-[10px] leading-none text-muted-foreground/60"
+          className="pointer-events-none shrink-0 text-[10px] leading-none text-muted-foreground/70"
           aria-hidden
         >
           {relativeTimestamp}
@@ -129,7 +129,7 @@ export function DashboardAgentRowTrailingControls({
           {!hasChildDisclosure && relativeTimestamp !== null && (
             <span
               className={cn(
-                '[grid-area:1/1] pointer-events-none text-[10px] leading-none text-muted-foreground/60',
+                '[grid-area:1/1] pointer-events-none text-[10px] leading-none text-muted-foreground/70',
                 'transition-opacity duration-150',
                 'group-hover/agent-row:opacity-0 group-has-focus-visible/dismiss:opacity-0 [@media(hover:none)]:opacity-0'
               )}
@@ -163,7 +163,7 @@ export function DashboardAgentRowTrailingControls({
           childAgentsExpanded={childAgentsExpanded}
           onToggleChildAgents={onToggleChildAgents}
           timestamp={
-            <span className="text-[10px] leading-none text-muted-foreground/60">
+            <span className="text-[10px] leading-none text-muted-foreground/70">
               {relativeTimestamp}
             </span>
           }

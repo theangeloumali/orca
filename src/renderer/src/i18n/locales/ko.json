@@ -9747,6 +9747,10 @@
           "openChats_other": "열린 채팅 {{count}}개",
           "openTerminals_other": "열린 터미널 {{count}}개",
           "needsYou": "확인 필요"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_other": "터미널 {{count}}개 더",
+          "restingChats_other": "쉬는 중인 채팅 {{count}}개"
         }
       },
       "shared": {

@@ -44,6 +44,7 @@ export function CardRowFrame({
           aria-label={title}
           aria-expanded={expanded}
           data-earlier-threads-toggle={expanded === undefined ? undefined : ''}
+          data-card-row-target=""
           onClick={onOpen}
           className="absolute inset-0 cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
         />
@@ -54,7 +55,7 @@ export function CardRowFrame({
             className={cn(
               'pointer-events-none inline-flex shrink-0 items-center justify-center text-muted-foreground',
               // As wide as a tab card's icon, so every tab's name starts on one line.
-              isTab ? 'size-3.5 p-px' : compact ? 'w-[13px]' : 'w-3.5'
+              isTab ? 'size-3.5 p-px' : compact ? 'size-[13px]' : 'size-3.5'
             )}
           >
             {icon}

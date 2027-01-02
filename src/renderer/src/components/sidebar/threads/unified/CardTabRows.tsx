@@ -6,28 +6,28 @@ import { useAppStoreFieldsWhen } from '@/store/use-app-store-keys'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 import type { WorktreeCardController } from '../../workspace-card/controller/use-worktree-card-controller'
 import { useStartPageFocused } from '../../use-start-page-focused'
-import { CardRowFrame } from './CardRowFrame'
+import { CardRowFrame, type CardRowLayout } from './CardRowFrame'
+import { cardRowLayout } from './CardRowList'
 import { TabFace } from './TabFace'
 import { ThreadRowTime } from './ThreadRowTime'
 import { useCardTabActions } from './use-card-tab-actions'
+import { useFocusAfterClose } from './use-focus-after-close'
 
 /** The open tabs of a thread the user named, under that name. */
 export function CardTabRows({
-  card: {
-    worktree,
-    isActive,
-    onSelectionGesture,
-    isDeleting,
-    agentActivityDisplayMode,
-    compactCards
-  },
-  tabs
+  card,
+  tabs,
+  layout = 'tab'
 }: {
   card: WorktreeCardController
   tabs: readonly Tab[]
+  layout?: CardRowLayout | 'tab'
 }): React.JSX.Element {
   const t = useTranslate()
+  const { worktree, isActive, onSelectionGesture, isDeleting } = card
+  const rowLayout = cardRowLayout(card)
   const actions = useCardTabActions(worktree.hostId)
+  const keepFocusAfterClose = useFocusAfterClose()
   const startPageFocused = useStartPageFocused()
   const frontTabId = useAppStoreFieldsWhen(
     isActive && !startPageFocused,
@@ -41,8 +41,12 @@ export function CardTabRows({
         <TabFace key={tab.id} tab={tab}>
           {({ icon, title, mark }) => (
             <CardRowFrame
-              layout="tab"
-              icon={icon}
+              layout={layout}
+              icon={
+                <span className="size-full text-[var(--open-session-icon,currentColor)]">
+                  {icon}
+                </span>
+              }
               title={title}
               selected={tab.id === frontTabId}
               onOpen={(event) => {
@@ -59,16 +63,17 @@ export function CardTabRows({
                     <span className="pointer-events-none flex [grid-area:1/1] group-hover/compact-agent-row:opacity-0 group-focus-within/close:opacity-0 [@media(hover:none)]:opacity-0">
                       <ThreadRowTime
                         at={tab.createdAt}
-                        layout={
-                          agentActivityDisplayMode === 'full' && !compactCards ? 'full' : 'title'
-                        }
+                        layout={layout === 'tab' && rowLayout === 'compact' ? 'title' : rowLayout}
                       />
                     </span>
                     <button
                       type="button"
                       aria-label={t('auto.components.tab.bar.SortableTab.95db5f2f7d', 'Close tab')}
-                      onClick={(event: MouseEvent) => {
+                      onClick={(event: MouseEvent<HTMLButtonElement>) => {
                         event.stopPropagation()
+                        if (event.detail === 0) {
+                          keepFocusAfterClose(event.currentTarget)
+                        }
                         // A second click could hit the next row after this one goes.
                         if (event.detail <= 1) {
                           void actions.close(tab)
