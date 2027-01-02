@@ -9747,6 +9747,10 @@
           "openChats_other": "打开的聊天：{{count}}",
           "openTerminals_other": "打开的终端：{{count}}",
           "needsYou": "需要你"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_other": "还有 {{count}} 个终端",
+          "restingChats_other": "闲置的聊天：{{count}}"
         }
       },
       "shared": {

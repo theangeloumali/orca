@@ -9984,6 +9984,14 @@
           "openTerminals_other": "{{count}} terminales abiertas",
           "openTerminals_many": "{{count}} terminales abiertas",
           "needsYou": "Te necesita"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_one": "{{count}} terminal más",
+          "moreTerminals_other": "{{count}} terminales más",
+          "moreTerminals_many": "{{count}} terminales más",
+          "restingChats_one": "{{count}} chat en reposo",
+          "restingChats_other": "{{count}} chats en reposo",
+          "restingChats_many": "{{count}} chats en reposo"
         }
       },
       "shared": {

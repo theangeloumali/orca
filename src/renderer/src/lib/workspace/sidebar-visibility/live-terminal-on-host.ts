@@ -38,6 +38,22 @@ function stoppedWslEnvironmentOf(
   return environmentId && isWslHostStopped(state, environmentId) ? environmentId : null
 }
 
+export function createLivePtyCheck(
+  state: TerminalHostState,
+  worktreeId: string,
+  hostId: ExecutionHostId
+): (ptyId: string) => boolean {
+  const stoppedHost = stoppedWslEnvironmentOf(state, worktreeId, hostId)
+  return (ptyId) =>
+    ptyOutlivesStoppedHost(ptyId, stoppedHost) &&
+    isExecutionHostForWorktree(
+      state,
+      worktreeId,
+      hostId,
+      getPtyExecutionHost(ptyId) ?? LOCAL_EXECUTION_HOST_ID
+    )
+}
+
 export function countLiveTerminalsOnHost(
   state: TerminalHostState,
   terminalTabs: Readonly<Record<string, readonly { id: string }[]>>,
@@ -46,20 +62,9 @@ export function countLiveTerminalsOnHost(
   hostId: ExecutionHostId
 ): number {
   const ptyIds = (terminalTabs[worktreeId] ?? []).flatMap((tab) => ptyIdsByTabId[tab.id] ?? [])
-  if (ptyIds.length === 0) {
-    return 0
-  }
-  const stoppedHost = stoppedWslEnvironmentOf(state, worktreeId, hostId)
-  return ptyIds.filter(
-    (ptyId) =>
-      ptyOutlivesStoppedHost(ptyId, stoppedHost) &&
-      isExecutionHostForWorktree(
-        state,
-        worktreeId,
-        hostId,
-        getPtyExecutionHost(ptyId) ?? LOCAL_EXECUTION_HOST_ID
-      )
-  ).length
+  return ptyIds.length === 0
+    ? 0
+    : ptyIds.filter(createLivePtyCheck(state, worktreeId, hostId)).length
 }
 
 export function hasLiveTerminalOnHost(
@@ -74,6 +79,23 @@ export type OpenSessionSources = {
   openChatHostsByWorktreeId: OpenChatHostsByWorktreeId
 }
 
+export function createOpenChatCheck(
+  state: TerminalHostState,
+  worktreeId: string,
+  hostId: ExecutionHostId
+): (chatHost: ExecutionHostId | null) => boolean {
+  if (stoppedWslEnvironmentOf(state, worktreeId, hostId)) {
+    return () => false
+  }
+  const isFolderWorkspace = parseWorkspaceKey(worktreeId)?.type === 'folder'
+  const unnamedChatHost = isFolderWorkspace
+    ? hostId
+    : (resolveQualifiedWorktreeExecutionOwner(selectWorktreesByRepo(state), state.repos, worktreeId)
+        ?.hostId ?? LOCAL_EXECUTION_HOST_ID)
+  return (chatHost) =>
+    isExecutionHostForWorktree(state, worktreeId, hostId, chatHost ?? unnamedChatHost)
+}
+
 export function countOpenChatsOnHost(
   state: TerminalHostState,
   openChatHostsByWorktreeId: OpenChatHostsByWorktreeId,
@@ -81,17 +103,7 @@ export function countOpenChatsOnHost(
   hostId: ExecutionHostId
 ): number {
   const chatHosts = openChatHostsByWorktreeId.get(worktreeId)
-  if (!chatHosts || stoppedWslEnvironmentOf(state, worktreeId, hostId)) {
-    return 0
-  }
-  const isFolderWorkspace = parseWorkspaceKey(worktreeId)?.type === 'folder'
-  const unnamedChatHost = isFolderWorkspace
-    ? hostId
-    : (resolveQualifiedWorktreeExecutionOwner(selectWorktreesByRepo(state), state.repos, worktreeId)
-        ?.hostId ?? LOCAL_EXECUTION_HOST_ID)
-  return chatHosts.filter((chatHost) =>
-    isExecutionHostForWorktree(state, worktreeId, hostId, chatHost ?? unnamedChatHost)
-  ).length
+  return chatHosts ? chatHosts.filter(createOpenChatCheck(state, worktreeId, hostId)).length : 0
 }
 
 export function hasOpenSessionOnHost(

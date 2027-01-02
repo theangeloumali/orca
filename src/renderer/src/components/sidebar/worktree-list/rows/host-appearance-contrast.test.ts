@@ -6,6 +6,7 @@ import {
   builtInThemeTokens,
   cssRuleBody,
   mainCss,
+  mutedTextLiftPercent,
   parseColor
 } from '../../../../assets/main-css-tokens.test-fixture'
 import {
@@ -27,33 +28,17 @@ function fallbackPercent(selector: string, level: HostTintLevel, prefix = 'host'
   return Number(pattern.exec(ruleBody(selector))?.[1])
 }
 
-function fixedPercent(selector: string): number {
-  return Number(
-    /color-mix\(in srgb, var\([\w-]+\) (\d+)%, transparent\)/.exec(ruleBody(selector))?.[1]
-  )
-}
-
 function selectedWashPercent(dark: boolean): number {
   const opener = `${dark ? '.dark ' : ''}[data-worktree-card-surface][data-worktree-card-active='primary'] {`
   const body = mainCss.slice(mainCss.indexOf(opener), mainCss.indexOf('}', mainCss.indexOf(opener)))
   return Number(/--worktree-sidebar-foreground\) (\d+)%, transparent/.exec(body)?.[1])
 }
 
-function selectedMutedLift(): number {
-  const lift =
-    /--muted-foreground: color-mix\(\s*in srgb,\s*var\(--worktree-sidebar-foreground\) (\d+)%,\s*var\(--worktree-sidebar\)\s*\)/.exec(
-      hostCss
-    )
-  return Number(lift?.[1])
-}
-
 const SELECTORS: Record<HostTintLevel, string> = {
   header: '[data-host-header-color][data-host-header-tinted]',
   subtle: "[data-host-tint='subtle']",
-  strong: "[data-host-tint='strong']",
-  working: "[data-worktree-item-row]:has([data-session-highlight='working'])"
+  strong: "[data-host-tint='strong']"
 }
-const NEEDS_YOU = "[data-worktree-item-row]:has([data-session-highlight='needs-you'])"
 const WORST_CASE_CUSTOM = ['#ff0000', '#000000', '#ffffff', '#00ff00']
 const HOST_COLORS = [...REPO_COLORS, ...WORST_CASE_CUSTOM]
 
@@ -62,7 +47,7 @@ describe('device color tints keep muted text at WCAG AA', () => {
     for (const level of HOST_TINT_LEVELS) {
       expect(fallbackPercent(SELECTORS[level], level)).toBe(HOST_TINT_TARGETS[level])
     }
-    expect(selectedMutedLift()).toBe(SELECTED_MUTED_LIFT)
+    expect(mutedTextLiftPercent(hostCss)).toBe(SELECTED_MUTED_LIFT)
   })
 
   it('group tints fall back to the same AA targets as device tints', () => {
@@ -78,7 +63,7 @@ describe('device color tints keep muted text at WCAG AA', () => {
     const surface = parseColor(tokens.get('--worktree-sidebar') ?? '', tokens)
     const muted = parseColor(tokens.get('--muted-foreground') ?? '', tokens)
     const foreground = parseColor(tokens.get('--worktree-sidebar-foreground') ?? '', tokens)
-    const liftedMuted = mix(foreground, surface, selectedMutedLift())
+    const liftedMuted = mix(foreground, surface, mutedTextLiftPercent(hostCss))
     const wash = selectedWashPercent(dark)
     const readable = (color: Rgba, percent: number, selectable: boolean): number[] => {
       const tinted = mix(color, surface, percent)
@@ -107,15 +92,5 @@ describe('device color tints keep muted text at WCAG AA', () => {
         expect(Math.min(...ratios)).toBeGreaterThanOrEqual(AA_BODY_TEXT)
       })
     }
-
-    it(`${theme} uncolored working and needs-you rows stay AA`, () => {
-      const working = parseColor('var(--agent-working)', tokens)
-      const question = parseColor('var(--agent-question)', tokens)
-      const ratios = [
-        ...readable(working, fallbackPercent(SELECTORS.working, 'working'), true),
-        ...readable(question, fixedPercent(NEEDS_YOU), true)
-      ]
-      expect(Math.min(...ratios)).toBeGreaterThanOrEqual(AA_BODY_TEXT)
-    })
   }
 })

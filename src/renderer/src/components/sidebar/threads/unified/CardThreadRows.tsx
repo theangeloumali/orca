@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react'
+import { useState } from 'react'
 import { Terminal } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { useTranslate } from '@/i18n/use-translate'
@@ -12,12 +12,14 @@ import { useStartPageFocused } from '../../use-start-page-focused'
 import { useFrontThreadKey } from '../use-front-thread-key'
 import { plainTerminalKey } from './plain-terminal-threads'
 import { CardRowFrame, type CardRowLayout } from './CardRowFrame'
+import { CardRowList, cardRowLayout, keepEventsFromCard } from './CardRowList'
 import { CardTabRows } from './CardTabRows'
 import { RowDoneButton } from './RowDoneButton'
 import { ThreadHoverCard } from './ThreadHoverCard'
 import { useThreadRowFacts } from './thread-row-facts'
 import { ThreadRowTime } from './ThreadRowTime'
 import { UnifiedThreadMenu } from './UnifiedThreadMenu'
+import { useRememberedExpansion } from './use-remembered-expansion'
 import {
   useUnifiedThreadActions,
   type CardThreads,
@@ -25,21 +27,6 @@ import {
 } from './unified-threads-store'
 
 const MAX_EARLIER = 10
-// Survives the virtualizer's remounts; a reload folds them again.
-const expandedWorkspaces = new Set<string>()
-
-const stop = (event: SyntheticEvent) => event.stopPropagation()
-const guard = {
-  onClick: stop,
-  onDoubleClick: stop,
-  onMouseDown: stop,
-  onPointerDown: stop,
-  onKeyDown: (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.stopPropagation()
-    }
-  }
-}
 
 /** A card's plain terminals and closed threads, on the same columns as its agent rows. */
 export function CardThreadRows({
@@ -55,14 +42,13 @@ export function CardThreadRows({
   const t = useTranslate()
   const actions = useUnifiedThreadActions()
   const identity = getWorktreeHostIdentity(card.worktree)
-  const [expanded, setExpanded] = useState(() => expandedWorkspaces.has(identity))
+  const [expanded, toggle] = useRememberedExpansion(`${identity}:earlier`)
   const startPageFocused = useStartPageFocused()
   const frontTerminal = useFrontThreadKey(
     terminals.length > 0 && !startPageFocused,
     plainTerminalKey
   )
-  const layout: CardRowLayout =
-    card.agentActivityDisplayMode === 'compact' || card.compactCards ? 'compact' : 'full'
+  const layout = cardRowLayout(card)
   const tabRows = tabs.length ? (
     <div className={cn('flex flex-col', layout === 'compact' && 'ms-2')}>
       <CardTabRows card={card} tabs={tabs} />
@@ -71,7 +57,7 @@ export function CardThreadRows({
   if (!actions) {
     return (
       tabRows && (
-        <div data-compact-agent-list={layout === 'compact' || undefined} {...guard}>
+        <div data-compact-agent-list={layout === 'compact' || undefined} {...keepEventsFromCard}>
           {tabRows}
         </div>
       )
@@ -82,27 +68,8 @@ export function CardThreadRows({
     ...actions,
     archive: (paneKey) => actions.archive(paneKey, { undoToast: true })
   }
-  const toggle = (): void => {
-    if (expanded) {
-      expandedWorkspaces.delete(identity)
-    } else {
-      expandedWorkspaces.add(identity)
-    }
-    setExpanded(!expanded)
-  }
   return (
-    <div
-      className={cn(
-        'flex flex-col',
-        layout === 'compact' && 'gap-0.5',
-        // Continues the agent list or stands in for it, so it keeps that list's gap instead of the card's.
-        (agents === 'list' || (agents === 'none' && tight)) && '-mt-1',
-        agents === 'panel' && '-mt-1.5 px-0.5'
-      )}
-      // Same hook as the agent list: its CSS sets the compact rows' offset.
-      data-compact-agent-list={layout === 'compact' || undefined}
-      {...guard}
-    >
+    <CardRowList layout={layout} agents={agents} tight={tight}>
       {tabRows}
       {terminals.map((thread) => (
         <CardThreadRow
@@ -142,7 +109,7 @@ export function CardThreadRows({
           onOpen={() => appStoreActions.showAiVaultSearch()}
         />
       ) : null}
-    </div>
+    </CardRowList>
   )
 }
 

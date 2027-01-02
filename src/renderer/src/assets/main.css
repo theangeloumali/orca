@@ -3,6 +3,7 @@
 @source not '../**/*.spec.{ts,tsx}';
 @import 'tw-animate-css';
 @import './agent-state-icons.css';
+@import './activity-tone.css';
 @import './terminal.css';
 @import './text-shimmer.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
@@ -435,6 +436,12 @@
   --agent-working-text: var(--color-amber-700);
   /* A finished result nobody has opened, in both themes. */
   --agent-done: var(--color-emerald-500);
+  --activity-open: #1d4ed8;
+  --activity-working: #047857;
+  --activity-needs-you: #a16207;
+  --activity-failed: #be123c;
+  --activity-project-fill: 17%;
+  --activity-workspace-fill: 8%;
   /* Legible weight for text/glyphs on a tinted --agent-question surface. */
   --agent-question-text: var(--color-orange-700);
   /* Answer card edge and the outline shared by its option tiles, badges, answer field and Skip. */
@@ -637,6 +644,12 @@
   --terminal-pane-locate: var(--color-blue-400);
   --ai-action-accent: var(--color-violet-400);
   --agent-question: var(--color-orange-500);
+  --activity-open: #60a5fa;
+  --activity-working: #34d399;
+  --activity-needs-you: #fb923c;
+  --activity-failed: #f87171;
+  --activity-project-fill: 22%;
+  --activity-workspace-fill: 10%;
   --agent-working-text: var(--color-yellow-400);
   --agent-question-text: var(--color-orange-300);
   --question-card-border-mix: 16%;
@@ -3906,40 +3919,6 @@ html.native-shell .app-layout[data-landing] > .app-shell-frame > [data-floating-
 
 .window-marker-row:hover [data-window-marker-badge] {
   color: var(--worktree-sidebar-foreground);
-}
-
-@layer components {
-  .project-header-row {
-    isolation: isolate;
-  }
-  .project-header-row::before {
-    position: absolute;
-    inset: 1px 4px;
-    z-index: -1;
-    border-radius: var(--radius-md);
-    content: '';
-  }
-  .project-header-row:has([data-project-activity='open']) {
-    --project-row-tint: color-mix(in srgb, var(--color-emerald-500) 13%, transparent);
-  }
-  .project-header-row:has([data-project-activity='failed']) {
-    --project-row-tint: color-mix(in srgb, var(--destructive) 14%, transparent);
-  }
-  .project-header-row:has([data-project-activity='needs-you']) {
-    --project-row-tint: color-mix(in srgb, var(--agent-question) 17%, transparent);
-  }
-  .project-header-row:not(:has([data-project-activity='closed']))::before {
-    background: var(--project-row-tint);
-  }
-  .project-header-row:not(:has([data-project-activity='closed'])) [data-repo-header-actions] {
-    background-image: linear-gradient(var(--project-row-tint), var(--project-row-tint));
-  }
-  .project-header-row:has([data-project-activity='closed']) [data-section-title] {
-    color: var(--muted-foreground);
-  }
-  .project-header-row:has([data-project-activity='closed']) [data-section-icon] {
-    opacity: 0.6;
-  }
 }
 
 .worktree-agent-row-hover:hover {

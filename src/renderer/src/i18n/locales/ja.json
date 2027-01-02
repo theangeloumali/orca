@@ -9745,6 +9745,10 @@
           "openChats_other": "開いているチャット: {{count}}",
           "openTerminals_other": "開いているターミナル: {{count}}",
           "needsYou": "対応待ち"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_other": "ほか {{count}} 個のターミナル",
+          "restingChats_other": "休止中のチャット: {{count}}"
         }
       },
       "shared": {

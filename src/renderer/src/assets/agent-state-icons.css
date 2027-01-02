@@ -9,18 +9,18 @@
 }
 
 .agent-state-icon[data-agent-state-icon='permission'] {
-  color: var(--agent-question);
+  color: var(--agent-icon-question, var(--agent-question));
 }
 .agent-state-icon[data-agent-state-icon='question'] {
-  color: var(--unread);
+  color: var(--agent-icon-question, var(--unread));
 }
 .agent-state-icon[data-agent-state-icon='review'],
 .agent-state-icon[data-agent-state-icon='working'],
 .agent-state-icon[data-agent-state-icon='watching'] {
-  color: var(--color-emerald-500);
+  color: var(--agent-icon-live, var(--color-emerald-500));
 }
 .agent-state-icon[data-agent-state-icon='failed'] {
-  color: var(--destructive);
+  color: var(--agent-icon-failed, var(--destructive));
 }
 .agent-state-icon[data-agent-state-icon='thinking'],
 .agent-state-icon[data-agent-state-icon='paused'] {

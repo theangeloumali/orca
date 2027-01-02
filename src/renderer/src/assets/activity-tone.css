@@ -1,0 +1,106 @@
+@layer components {
+  .activity-row {
+    --activity-fill: var(--activity-workspace-fill);
+    --activity-label-share: 60%;
+    isolation: isolate;
+  }
+
+  .activity-row[data-worktree-card-active='primary'] {
+    --activity-label-share: 30%;
+  }
+
+  .activity-row::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--activity-tint, transparent);
+    pointer-events: none;
+    transition: background-color 200ms ease;
+  }
+
+  .activity-row.project-header-row {
+    --activity-fill: var(--activity-project-fill);
+  }
+
+  .activity-row.project-header-row::after {
+    inset: 1px 4px;
+    border-radius: var(--radius-md);
+  }
+
+  .activity-row:has([data-activity-tone='open']) {
+    --activity-color: var(--activity-open);
+    --open-session-icon: var(--activity-open);
+  }
+
+  .activity-row:has([data-activity-tone='working']) {
+    --activity-color: var(--activity-working);
+  }
+
+  .activity-row:has([data-activity-tone='failed']) {
+    --activity-color: var(--activity-failed);
+  }
+
+  .activity-row:has([data-activity-tone='needs-you']) {
+    --activity-color: var(--activity-needs-you);
+  }
+
+  .activity-row:has([data-activity-tone]),
+  [data-activity-tone] {
+    --agent-icon-live: var(--activity-working);
+    --agent-working: var(--activity-working);
+    --agent-working-text: var(--activity-working);
+    --agent-icon-failed: var(--activity-failed);
+    --agent-icon-question: var(--activity-needs-you);
+  }
+
+  .activity-row:has([data-activity-tone]) {
+    --activity-tint: color-mix(in srgb, var(--activity-color) var(--activity-fill), transparent);
+    --muted-foreground: color-mix(
+      in srgb,
+      var(--worktree-sidebar-foreground) 72%,
+      var(--worktree-sidebar)
+    );
+  }
+
+  .activity-row:has([data-activity-tone])
+    :is([class*='text-muted-foreground/60'], [class*='text-muted-foreground/70']) {
+    --muted-foreground: var(--worktree-sidebar-foreground);
+  }
+
+  .activity-row:has([data-activity-tone]) [data-worktree-card-slot='needs'] {
+    --agent-question-text: color-mix(
+      in srgb,
+      var(--activity-needs-you) var(--activity-label-share),
+      var(--worktree-sidebar-foreground)
+    );
+  }
+
+  .activity-row:has([data-activity-tone]) [data-worktree-card-slot='failed'] {
+    --destructive: color-mix(
+      in srgb,
+      var(--activity-failed) var(--activity-label-share),
+      var(--worktree-sidebar-foreground)
+    );
+  }
+
+  .activity-row:has([data-activity-tone]) [data-repo-header-actions] {
+    @variant can-hover {
+      background-image: linear-gradient(var(--activity-tint), var(--activity-tint));
+    }
+  }
+
+  .activity-row[data-worktree-card-active='primary']:has([data-activity-tone])::after {
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--worktree-sidebar-foreground) 30%, transparent);
+  }
+
+  .project-header-row:not(:has([data-activity-tone])) [data-section-title] {
+    color: var(--muted-foreground);
+  }
+
+  .project-header-row:not(:has([data-activity-tone])) [data-section-icon] {
+    opacity: 0.8;
+  }
+}

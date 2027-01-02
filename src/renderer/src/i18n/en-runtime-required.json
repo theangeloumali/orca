@@ -931,6 +931,12 @@
           "foundRepositories_one": "Found {{count}} repository in {{path}}.",
           "foundRepositories_other": "Found {{count}} repositories in {{path}}."
         },
+        "CardOpenSessionRows": {
+          "moreTerminals_one": "{{count}} more terminal",
+          "moreTerminals_other": "{{count}} more terminals",
+          "restingChats_one": "{{count}} resting chat",
+          "restingChats_other": "{{count}} resting chats"
+        },
         "ClientGroupingHint": {
           "offer_one": "Group {{count}} ungrouped by client…",
           "offer_other": "Group {{count}} ungrouped by client…"

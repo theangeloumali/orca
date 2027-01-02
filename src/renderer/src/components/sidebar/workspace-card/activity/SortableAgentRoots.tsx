@@ -69,6 +69,7 @@ export function SortableAgentRoots({
   return (
     <DndContext
       sensors={sensors}
+      accessibility={{ container: document.body }}
       collisionDetection={nearestAgentToPointer}
       modifiers={LIST_MODIFIERS}
       onDragEnd={({ active, over }) => {

@@ -10,16 +10,22 @@ import {
   getWorktreeCardFrameGeometry,
   WORKTREE_CARD_SURFACE_CLASS_NAME
 } from './worktree-card-frame-geometry'
+import { isListedCard } from '../controller/is-listed-card'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import { DEFAULT_WORKSPACE_CARD_TEMPLATE } from '../template/default-workspace-card'
 import { renderWorkspaceCardTemplate } from '../template/render-workspace-card-template'
-import { WorktreeCardTitleStatusProvider } from './worktree-card-title-status'
+import {
+  ClassicCardAgentSignals,
+  WorktreeCardTitleStatusProvider
+} from './worktree-card-title-status'
 import { SharedHomeThreads, useSplitsIntoThreads } from '../../threads/unified/SharedHomeThreads'
 import { TabCards } from '../../threads/unified/TabCards'
 import { useCardThreadRows } from '../../threads/unified/use-card-thread-rows'
+import { useOpenSessionFold } from '../../threads/unified/use-open-session-rows'
 import { useIsUnnamedThread } from '../../threads/unified/use-thread-home-tabs'
 import { agentThreadName } from '../../threads/unified/unnamed-thread-name'
 import { WORKTREE_CARD_SURFACE_LEFT_INSET } from '../../worktree-list/rows/indentation'
+import { WorkspaceActivityTone } from '../activity/WorkspaceActivity'
 
 let contentObserver: ResizeObserver | undefined
 
@@ -57,11 +63,16 @@ export function WorktreeCardSurface({ card }: CardSurfaceProps): React.JSX.Eleme
   return card.settings?.experimentalUnifiedSidebar === true ? (
     <UnifiedCardSurface card={card} />
   ) : (
-    <CardSurface card={card} />
+    <OpenSessionCard card={card} />
   )
 }
 
 const drawTabCard = (card: WorktreeCardController): React.JSX.Element => <CardSurface card={card} />
+
+function OpenSessionCard({ card }: CardSurfaceProps): React.JSX.Element {
+  const openSessions = useOpenSessionFold(card)
+  return <CardSurface card={openSessions ? { ...card, openSessions } : card} />
+}
 
 function UnifiedCardSurface({ card }: CardSurfaceProps): React.JSX.Element {
   const ownCard = <UnifiedCard card={card} />
@@ -161,16 +172,18 @@ function CardSurface({ card }: CardSurfaceProps): React.JSX.Element {
         {templateContent}
       </WorktreeCardTitleStatusProvider>
     ) : (
-      templateContent
+      <ClassicCardAgentSignals card={card}>{templateContent}</ClassicCardAgentSignals>
     )
   const { cardStyle } = geometryFor(frame.statusLane)
   const titleOnlyCard = frame.singleLine
+  const showsActivity = card.showStatus && !card.tab && isListedCard(card)
 
   const cardBody = (
     <div
       className={cn(
         WORKTREE_CARD_SURFACE_CLASS_NAME,
         'flex flex-col',
+        showsActivity && 'activity-row',
         // A bot's line is as tall as its chat's row.
         titleOnlyCard
           ? card.compactLine
@@ -226,6 +239,7 @@ function CardSurface({ card }: CardSurfaceProps): React.JSX.Element {
       aria-busy={isDeleting}
       style={cardStyle}
     >
+      {showsActivity ? <WorkspaceActivityTone card={card} /> : null}
       {isDeleting && (
         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/50 backdrop-blur-[1px]">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1 text-[11px] font-medium text-foreground shadow-sm border border-border/50">

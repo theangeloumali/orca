@@ -3,6 +3,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import WorktreeCardAgents from '../activity/WorktreeCardAgents'
+import { WorkspaceSessionCounts } from '../activity/WorkspaceActivity'
 import { WorktreeCardAgentMarkStack } from '../activity/WorktreeCardAgentMarkStack'
 import {
   renderWorktreeCardIndicators,
@@ -15,6 +16,7 @@ import {
 } from '../metadata/worktree-card-meta-items'
 import { WorktreeCardStatusLane } from '../surface/worktree-card-status-lane'
 import { WorktreeLineageToggle } from '../identity/WorktreeLineageToggle'
+import { CardOpenSessionRows } from '../../threads/unified/CardOpenSessionRows'
 import { CardThreadRows } from '../../threads/unified/CardThreadRows'
 import { cardElement } from './card-template-compiler'
 
@@ -95,8 +97,15 @@ export const CARD_ACTIVITY_PARTS = {
   ThreadRows: part(['tight'], (props, _children, card) =>
     card.threadRows ? (
       <CardThreadRows card={card} rows={card.threadRows} tight={props.tight === true} />
+    ) : card.openSessions ? (
+      <CardOpenSessionRows
+        card={card}
+        agents={card.openSessions.agents}
+        tight={props.tight === true}
+      />
     ) : null
   ),
+  SessionCounts: part([], (_props, _children, card) => <WorkspaceSessionCounts card={card} />),
   RemoteBranchConflict: part([], (_props, _children, { remoteBranchConflict }) =>
     remoteBranchConflict ? (
       <WorktreeCardRemoteBranchConflict

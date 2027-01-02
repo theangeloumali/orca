@@ -1,5 +1,6 @@
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 import type { CardThreads } from '../../threads/unified/unified-threads-store'
+import type { AgentListFold } from '../../threads/unified/use-agent-list-fold'
 import { useCallback, useState } from 'react'
 import { useWorkspaceReferenceDetails } from '../review/use-workspace-reference-details'
 import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
@@ -238,6 +239,7 @@ export function useWorktreeCardController(
 export type WorktreeCardController = ReturnType<typeof useWorktreeCardController> & {
   /** Unified sidebar only: rows this card draws under its agents. */
   threadRows?: CardThreads
+  openSessions?: AgentListFold
   /** Unified sidebar only: this card is one tab of an unnamed thread, `among` how many. Agent rows
    *  beside it speak for the workspace. */
   tab?: {

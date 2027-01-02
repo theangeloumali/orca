@@ -187,7 +187,7 @@ export function renderWorktreeSectionHeaderRow(
                 ctx.pinDragOver &&
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40',
               row.repo && 'overflow-hidden',
-              isRepoHeader && 'project-header-row'
+              isRepoHeader && 'activity-row project-header-row'
             )}
             data-group-tint={groupAppearance?.tint}
             style={{
@@ -280,7 +280,11 @@ export function renderWorktreeSectionHeaderRow(
                     onDelete={ctx.onDeleteProjectGroup}
                   />
                   {isRepoHeader ? (
-                    <RepoHeaderTitleExtras row={row} activityId={activityId} />
+                    <RepoHeaderTitleExtras
+                      row={row}
+                      activityId={activityId}
+                      collapsed={isHeaderCollapsed}
+                    />
                   ) : null}
                 </div>
               </div>

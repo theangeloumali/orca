@@ -4,8 +4,7 @@ import { unifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 import { useShallow } from '@/store/shallow'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useIsWorktreePickingSendTarget } from '../../workspace-card/activity/use-worktree-agent-send-targets'
-import { useWorktreeAgentExpansionState } from '../../workspace-card/activity/worktree-card-agents-expansion-state'
+import { isListedCard } from '../../workspace-card/controller/is-listed-card'
 import type { WorktreeCardController } from '../../workspace-card/controller/use-worktree-card-controller'
 import type { SidebarThread } from '../thread-record'
 import {
@@ -15,6 +14,7 @@ import {
   useUnifiedThreads,
   type CardThreads
 } from './unified-threads-store'
+import { useAgentListFold } from './use-agent-list-fold'
 import { useIsUnnamedThread, useThreadHomeTabs } from './use-thread-home-tabs'
 
 const paused = () => () => {}
@@ -39,11 +39,7 @@ export function useCardThreadRows(
       }
     })
   )
-  const listed =
-    !card.affiliateListMode &&
-    !card.compactLine &&
-    !card.windowMarkerOwnerKey &&
-    !card.windowMarkerLabel
+  const listed = isListedCard(card)
   const current =
     listed &&
     showClosedThreads &&
@@ -76,29 +72,7 @@ export function useCardThreadRows(
     current ? readEarlier : noRows
   )
   const hasRows = tabs.length > 0 || terminals.length > 0 || earlier.length > 0
-
-  const drawsAgents =
-    card.showInlineAgentList && !card.compactCards && card.inlineAgentRows.length > 0
-  const canFold =
-    !standalone &&
-    hasRows &&
-    drawsAgents &&
-    card.agentActivityDisplayMode === 'compact' &&
-    (card.newCardStyleV2 ||
-      card.inlineAgentRows.filter((row) => row.lineage?.parentPaneKey === undefined).length > 1)
-  const { compactRootListExpanded } = useWorktreeAgentExpansionState(
-    worktree.id,
-    worktree.hostId,
-    canFold
-  )
-  const pickingSendTarget = useIsWorktreePickingSendTarget(worktree.id, canFold)
-  // These rows belong to the agent list, so folding it folds them too.
-  const folded = canFold && !pickingSendTarget && !compactRootListExpanded
-  const agents = !drawsAgents
-    ? 'none'
-    : canFold && !card.newCardStyleV2 && !pickingSendTarget
-      ? 'panel'
-      : 'list'
+  const { agents, folded } = useAgentListFold(card, hasRows && !standalone)
   return useMemo(
     () => (hasRows && !folded ? { terminals, tabs, replacesTitle, earlier, agents } : null),
     [hasRows, folded, terminals, tabs, replacesTitle, earlier, agents]

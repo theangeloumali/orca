@@ -11064,6 +11064,12 @@
           "openTerminals_one": "{{count}} açık terminal",
           "openTerminals_other": "{{count}} açık terminal",
           "needsYou": "Sizi bekliyor"
+        },
+        "CardOpenSessionRows": {
+          "moreTerminals_one": "{{count}} terminal daha",
+          "moreTerminals_other": "{{count}} terminal daha",
+          "restingChats_one": "{{count}} boşta sohbet",
+          "restingChats_other": "{{count}} boşta sohbet"
         }
       },
       "shared": {
