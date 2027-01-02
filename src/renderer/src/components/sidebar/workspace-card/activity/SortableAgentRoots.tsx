@@ -5,6 +5,7 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type Modifier
 } from '@dnd-kit/core'
 import {
@@ -29,6 +30,23 @@ const keepInsideList: Modifier = ({ transform, draggingNodeRect, containerNodeRe
 }
 const LIST_MODIFIERS = [keepInsideList]
 
+const nearestAgentToPointer: CollisionDetection = (args) => {
+  const pointerY = args.pointerCoordinates?.y
+  if (pointerY === undefined) {
+    return closestCenter(args)
+  }
+  return args.droppableContainers
+    .flatMap((droppableContainer) => {
+      const rect = args.droppableRects.get(droppableContainer.id)
+      if (!rect) {
+        return []
+      }
+      const value = Math.max(rect.top - pointerY, pointerY - rect.bottom, 0)
+      return [{ id: droppableContainer.id, data: { droppableContainer, value } }]
+    })
+    .toSorted((left, right) => left.data.value - right.data.value)
+}
+
 export type AgentDragHandleProps = Pick<
   React.HTMLAttributes<HTMLElement>,
   'onPointerDownCapture' | 'onDragStartCapture'
@@ -51,7 +69,7 @@ export function SortableAgentRoots({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={nearestAgentToPointer}
       modifiers={LIST_MODIFIERS}
       onDragEnd={({ active, over }) => {
         if (over && over.id !== active.id) {

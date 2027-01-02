@@ -5,7 +5,7 @@ import {
   type AgentSessionSleepFields
 } from '../agent-session/view/agent-session-status-slept-at'
 import { normalizeWorkspaceSessionKeyToWorkspaceId } from '../workspace/identity/workspace-scope'
-import { LOCAL_EXECUTION_HOST_ID } from '../execution-host/execution-host'
+import { LOCAL_EXECUTION_HOST_ID, parseExecutionHostId } from '../execution-host/execution-host'
 import type { Tab } from '../workspace-layout/tab-groups/tab-types'
 import {
   getExecutionHostIdFromWorktreeHostIdentity,
@@ -64,6 +64,9 @@ export function getWorkspaceIdsWithAwakeChat(
   readChatStatus: ChatStatusLookup | undefined
 ): Set<string> {
   const isAwake = (tab: Tab): boolean => {
+    if (parseExecutionHostId(tab.executionHostId)?.kind === 'runtime') {
+      return true
+    }
     const status = readChatStatus?.(tab.entityId, tab.worktreeId)
     return status === undefined || agentSessionStatusSleptAt(status) === null
   }

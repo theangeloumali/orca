@@ -6,6 +6,7 @@ import type { WorkspaceSessionState } from '../../../../shared/workspace-session
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
+  parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
@@ -251,7 +252,10 @@ export function applyRuntimeWorktreePsSessionActivity(args: {
       }
     }
     const lookup = hostId === LOCAL_EXECUTION_HOST_ID ? args.readChatStatus : undefined
-    const awakeChatIds = getWorkspaceIdsWithAwakeChat(session, args.readChatStatus)
+    const awakeChatIds = getWorkspaceIdsWithAwakeChat(
+      session,
+      parseExecutionHostId(hostId)?.kind === 'runtime' ? undefined : args.readChatStatus
+    )
     for (const worktreeId of getWorkspaceSessionTabActivityIds(session, lookup)) {
       const summary = getSummary(worktreeId)
       if (!summary) {

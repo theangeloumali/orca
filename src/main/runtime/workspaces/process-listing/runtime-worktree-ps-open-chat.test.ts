@@ -71,3 +71,7 @@ it('reads the sleep mark of a chat that works on another machine', () => {
   expect(hasOpenChatWith(1_000, 'ssh:box')).toBeUndefined()
   expect(hasOpenChatWith(undefined, 'ssh:box')).toBe(true)
 })
+
+it("never reads this computer's sleep mark for a chat on a paired computer", () => {
+  expect(hasOpenChatWith(1_000, 'runtime:paired-computer')).toBe(true)
+})
