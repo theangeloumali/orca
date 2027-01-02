@@ -9664,8 +9664,8 @@
         "activeOnly": {
           "label": "仅活动中",
           "tooltipOn": "显示所有工作区",
-          "tooltipOff": "仅显示有运行中终端的工作区",
-          "filterAria": "仅显示有运行中终端的工作区",
+          "tooltipOff": "仅显示有打开的聊天或终端的工作区",
+          "filterAria": "仅显示有打开的聊天或终端的工作区",
           "status": "显示 {{total}} 个项目中的 {{shown}} 个",
           "statusWorkspaces": "显示 {{total}} 个工作区中的 {{shown}} 个",
           "showAll": "全部显示",
@@ -9731,7 +9731,6 @@
           "offer_other": "将 {{count}} 个未分组项目按客户分组…"
         },
         "AgentActivityBadges": {
-          "workspacesWithTerminals_other": "终端已打开：{{count}}",
           "agentsNeedYou": "需要你处理：{{count}}",
           "agentsWorking": "工作中：{{count}}"
         },
@@ -9743,6 +9742,11 @@
         },
         "SidebarColors": {
           "editAll": "编辑所有侧边栏颜色…"
+        },
+        "ProjectActivityMarks": {
+          "openChats_other": "打开的聊天：{{count}}",
+          "openTerminals_other": "打开的终端：{{count}}",
+          "needsYou": "需要你"
         }
       },
       "shared": {

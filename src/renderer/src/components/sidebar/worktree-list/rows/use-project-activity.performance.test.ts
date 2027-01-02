@@ -5,9 +5,11 @@ import { useAppStore } from '@/store'
 import { makeLayout, makeTab } from '@/store/terminals/testing/terminal-tab.test-fixture'
 import { getVisibleWorktreeTerminalActivityTabs } from '@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs'
 import { repo, worktree } from '../grouping/worktree-list-groups-test-fixtures'
-import { useProjectActivityCounts } from './use-project-activity-counts'
+import { countLiveTerminalsOnHost } from '@/lib/workspace/sidebar-visibility/live-terminal-on-host'
+import { useProjectActivity } from './use-project-activity'
 
 vi.mock('@/lib/workspace/sidebar-visibility/visible-worktree-activity-inputs', { spy: true })
+vi.mock('@/lib/workspace/sidebar-visibility/live-terminal-on-host', { spy: true })
 
 const SCOPE = new Map([['local' as const, [worktree.id]]])
 const LEAF_PTYS = { 'leaf-1': 'pty-1' }
@@ -48,22 +50,25 @@ it('recounts a project header on a PTY change, never on a terminal title write',
     worktreesByRepo: { [repo.id]: [worktree] },
     ...titleWrite('zsh')
   })
-  // Each recount walks the accepted agent map once; the spy only counts those walks.
-  const scans = vi.spyOn(useAppStore.getState().agentStatusByPaneKey, Symbol.iterator)
-  const { result } = renderHook(() => useProjectActivityCounts(SCOPE))
-  const mounted = scans.mock.calls.length
+  const recounts = vi.mocked(countLiveTerminalsOnHost)
+  recounts.mockClear()
+  const agentScans = vi.spyOn(useAppStore.getState().agentStatusByPaneKey, Symbol.iterator)
+  const { result } = renderHook(() => useProjectActivity(SCOPE))
+  const mountedRecounts = recounts.mock.calls.length
+  const mountedScans = agentScans.mock.calls.length
 
   for (let write = 0; write < 20; write++) {
     act(() => {
       useAppStore.setState(titleWrite(`vim ${write}`))
     })
   }
-  expect(scans.mock.calls.length - mounted).toBe(0)
+  expect(recounts.mock.calls.length - mountedRecounts).toBe(0)
+  expect(agentScans.mock.calls.length - mountedScans).toBe(0)
 
   act(() => {
     useAppStore.setState({ ptyIdsByTabId: { 'tab-1': ['pty-1'] } })
   })
-  expect(scans.mock.calls.length - mounted).toBe(1)
+  expect(recounts.mock.calls.length - mountedRecounts).toBe(1)
   expect(result.current.terminals).toBe(1)
 })
 
@@ -76,7 +81,7 @@ it('wakes a project header for a field it reads, never for an unrelated store wr
   let renders = 0
   const { result } = renderHook(() => {
     renders++
-    return useProjectActivityCounts(SCOPE)
+    return useProjectActivity(SCOPE)
   })
   const mountedRenders = renders
   const selectorRuns = vi.mocked(getVisibleWorktreeTerminalActivityTabs)

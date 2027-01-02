@@ -2,7 +2,9 @@ import type { BranchContext } from './worktree-agent-branch-context'
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { appStoreActions } from '@/store/actions'
 import { Collapse } from '@/components/ui/collapse'
-import { useAppStoreEntry } from '@/store/use-app-store-keys'
+import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
+import { orderAgentsByRank } from '@/lib/agent-status/presentation/agent-row-order'
+import { SortableAgentRoots, type AgentDragHandleProps } from './SortableAgentRoots'
 import DashboardAgentRow from '@/components/dashboard/DashboardAgentRow'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useAgentPresentation, useWorktreeAgentRow } from './useWorktreeAgentRows'
@@ -70,11 +72,16 @@ export function useCardAgentRoots(worktreeId: string, executionHostId?: Executio
     `roots\0${worktreeId}`,
     useCallback((p) => p.display.roots(worktreeId), [worktreeId])
   )
-  const roots = useUnarchivedAgentKeys(
+  const listedRoots = useUnarchivedAgentKeys(
     worktreeId,
     useHostRootKeys(worktreeId, executionHostId, allRoots)
   )
-  return { roots, hostFiltered: roots !== allRoots }
+  const rankByPaneKey = useAppStoreKey('agentRankByPaneKey')
+  const roots = useMemo(
+    () => orderAgentsByRank(listedRoots, rankByPaneKey),
+    [listedRoots, rankByPaneKey]
+  )
+  return { roots, hostFiltered: listedRoots !== allRoots }
 }
 
 /** The same agents as cards of their own, for a shared folder that has no card. */
@@ -271,6 +278,22 @@ const AgentBranches = React.memo(function AgentBranches({
   timerActive: boolean
   root?: boolean
 }) {
+  if (root && keysToRender.length > 1 && !context.targets) {
+    return (
+      <SortableAgentRoots
+        paneKeys={keysToRender}
+        renderAgent={(key, dragHandle) => (
+          <AgentBranch
+            paneKey={key}
+            context={context}
+            timerActive={timerActive}
+            root
+            dragHandle={dragHandle}
+          />
+        )}
+      />
+    )
+  }
   return (
     <>
       {keysToRender.map((key) => (
@@ -289,12 +312,14 @@ const AgentBranch = React.memo(function AgentBranch({
   paneKey,
   context,
   timerActive,
-  root
+  root,
+  dragHandle
 }: {
   paneKey: string
   context: BranchContext
   timerActive: boolean
   root: boolean
+  dragHandle?: AgentDragHandleProps
 }) {
   const row = useWorktreeAgentRow(paneKey)
   const children = useAgentPresentation(
@@ -379,39 +404,41 @@ const AgentBranch = React.memo(function AgentBranch({
   )
   return (
     <div className={threads ? 'min-w-0' : compact ? cn('min-w-0', root && 'ms-2') : undefined}>
-      {threads ? (
-        <ThreadAgentRow
-          {...common}
-          look={threads}
-          // The row stands for its sub-agents too, as the folder's card did.
-          isFocusedPane={paneKey === context.focusedPaneKey || focusedDescendant}
-          parentConversationDescription={parentConversationDescription}
-          onArchive={archive.onArchive}
-          archiveRunning={archive.dismissAs === 'running'}
-        />
-      ) : compact ? (
-        <CompactAgentRow
-          {...common}
-          parentConversationDescription={parentConversationDescription}
-          cacheTimerActive={timerActive}
-          onArchive={archive.onArchive}
-          archiveRunning={archive.dismissAs === 'running'}
-        />
-      ) : (
-        <DashboardAgentRow
-          {...common}
-          now={context.now}
-          onDismiss={archive.onArchive ?? context.onDismiss}
-          dismissAs={
-            archive.dismissAs === 'dismiss' && paneKey === context.homePaneKey
-              ? 'none'
-              : archive.dismissAs
-          }
-          stateDotSize="sm"
-          hideExpand
-          hideLineageConnectors
-        />
-      )}
+      <div {...dragHandle} className="min-w-0">
+        {threads ? (
+          <ThreadAgentRow
+            {...common}
+            look={threads}
+            // The row stands for its sub-agents too, as the folder's card did.
+            isFocusedPane={paneKey === context.focusedPaneKey || focusedDescendant}
+            parentConversationDescription={parentConversationDescription}
+            onArchive={archive.onArchive}
+            archiveRunning={archive.dismissAs === 'running'}
+          />
+        ) : compact ? (
+          <CompactAgentRow
+            {...common}
+            parentConversationDescription={parentConversationDescription}
+            cacheTimerActive={timerActive}
+            onArchive={archive.onArchive}
+            archiveRunning={archive.dismissAs === 'running'}
+          />
+        ) : (
+          <DashboardAgentRow
+            {...common}
+            now={context.now}
+            onDismiss={archive.onArchive ?? context.onDismiss}
+            dismissAs={
+              archive.dismissAs === 'dismiss' && paneKey === context.homePaneKey
+                ? 'none'
+                : archive.dismissAs
+            }
+            stateDotSize="sm"
+            hideExpand
+            hideLineageConnectors
+          />
+        )}
+      </div>
       {hasChildren ? (
         threads ? (
           <div className="ps-5 pe-1">

@@ -3,9 +3,13 @@ import { cn } from '@/lib/class-names'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-animation-pause'
 import { handleAgentIconAnimationStart } from './agent-icon-clock'
-import { AGENT_ICON_GLYPH_PATHS, AGENT_ICON_TRACE_PATH } from './agent-icon-glyphs'
+import {
+  AGENT_ICON_GLYPH_PATHS,
+  AGENT_ICON_ORBIT_DOT_PATH,
+  AGENT_ICON_TRACE_PATH
+} from './agent-icon-glyphs'
 import { AGENT_ICON_DISC_STATES, AGENT_ICON_MOTION, type AgentIconState } from './agent-icon-states'
-import { useAgentIconMotionActive, useAgentIconWindowActive } from './use-agent-icon-motion-active'
+import { useAgentIconMotionActive, useAgentIconWindowVisible } from './use-agent-icon-motion-active'
 
 const LEAVE_MS = 190
 
@@ -60,6 +64,20 @@ function Face({
       </>
     )
   }
+  if (animated && motion === 'trace') {
+    return (
+      <span className="agent-state-icon__trace" data-agent-icon-trace="">
+        <svg
+          viewBox="0 0 48 24"
+          className="agent-state-icon__line"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d={AGENT_ICON_TRACE_PATH} />
+        </svg>
+      </span>
+    )
+  }
   return (
     <>
       <svg
@@ -74,23 +92,20 @@ function Face({
       >
         <GlyphPaths state={state} />
       </svg>
-      {animated && motion === 'trace' ? (
-        <span className="agent-state-icon__trace" data-agent-icon-trace="">
-          <svg
-            viewBox="0 0 48 24"
-            className="agent-state-icon__line"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d={AGENT_ICON_TRACE_PATH} />
-          </svg>
-        </span>
+      {motion === 'orbit' ? (
+        <svg
+          viewBox="0 0 24 24"
+          className={cn('agent-state-icon__orbit-dot', animated && 'agent-state-icon__orbit')}
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d={AGENT_ICON_ORBIT_DOT_PATH} />
+        </svg>
       ) : null}
     </>
   )
 }
 
-// Keeps the outgoing state for one fade; a change while unfocused snaps instead.
 function useLeavingState(state: AgentIconState, animate: boolean): AgentIconState | null {
   const [shown, setShown] = useState<{ state: AgentIconState; leaving: AgentIconState | null }>({
     state,
@@ -117,10 +132,10 @@ export const AgentStateIcon = React.memo(function AgentStateIcon({
   className
 }: AgentStateIconProps): React.JSX.Element {
   const reducedMotion = usePrefersReducedMotion()
-  const windowActive = useAgentIconWindowActive()
+  const windowVisible = useAgentIconWindowVisible()
   const moving = useAgentIconMotionActive() && !still
   const animated = !still && !reducedMotion
-  const leaving = useLeavingState(state, windowActive)
+  const leaving = useLeavingState(state, windowVisible)
   const style: SizeStyle = { width: size, height: size, '--agent-icon-steps': size }
 
   return (
@@ -134,7 +149,7 @@ export const AgentStateIcon = React.memo(function AgentStateIcon({
       className={cn(
         'agent-state-icon',
         moving && 'agent-state-icon--moving',
-        windowActive && 'agent-state-icon--live',
+        windowVisible && 'agent-state-icon--live',
         reducedMotion && 'agent-state-icon--reduced',
         className
       )}

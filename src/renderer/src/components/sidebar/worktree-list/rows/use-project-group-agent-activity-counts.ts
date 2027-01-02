@@ -19,17 +19,19 @@ import {
   type HostAgentActivityCounts
 } from '#shared/sidebar-list/hosts/host-agent-activity'
 import { getDescendantGroupIds } from '#shared/project/groups/project-group-descendants'
-import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
+import { getRepoExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
 import {
   createRepoRowExecutionHostLookup,
   resolveWorktreeExecutionHost
 } from '#shared/execution-host/worktree-execution-host-resolution'
+import type { HeaderWorkspaceScope } from './use-project-activity'
 
 type ProjectGroupWorkspaceSources = {
   repos: readonly (Pick<Repo, 'id'> &
     Partial<Pick<Repo, 'projectGroupId' | 'hiddenAt' | 'connectionId' | 'executionHostId'>>)[]
   workspacesByRepoId: Readonly<Record<string, readonly Pick<Worktree, 'id' | 'hostId'>[]>>
-  folderEntries: readonly Pick<FolderWorkspace, 'id' | 'projectGroupId'>[]
+  folderEntries: readonly (Pick<FolderWorkspace, 'id' | 'projectGroupId'> &
+    Partial<Pick<FolderWorkspace, 'connectionId' | 'executionHostId'>>)[]
 }
 
 /** The group and every subgroup beneath it, as the sidebar draws them. */
@@ -41,12 +43,26 @@ export function useProjectGroupSubtreeIds(groupId: string): ReadonlySet<string> 
   )
 }
 
-/** Workspace ids under a group subtree, read from the catalog so folded rows still count. */
 export function collectProjectGroupWorkspaceIds(
   subtreeGroupIds: ReadonlySet<string>,
   sources: ProjectGroupWorkspaceSources
 ): string[] {
-  const ids: string[] = []
+  return [...collectProjectGroupWorkspaceScope(subtreeGroupIds, sources).values()].flat()
+}
+
+function collectProjectGroupWorkspaceScope(
+  subtreeGroupIds: ReadonlySet<string>,
+  sources: ProjectGroupWorkspaceSources
+): HeaderWorkspaceScope {
+  const idsByHost = new Map<ExecutionHostId, string[]>()
+  const addWorkspace = (hostId: ExecutionHostId, worktreeId: string): void => {
+    const hostWorktreeIds = idsByHost.get(hostId)
+    if (hostWorktreeIds) {
+      hostWorktreeIds.push(worktreeId)
+    } else {
+      idsByHost.set(hostId, [worktreeId])
+    }
+  }
   const ownerLookup = createRepoRowExecutionHostLookup(sources.repos)
   for (const repo of sources.repos) {
     if (!isRepoHidden(repo) && repo.projectGroupId && subtreeGroupIds.has(repo.projectGroupId)) {
@@ -58,17 +74,34 @@ export function collectProjectGroupWorkspaceIds(
           hostId: worktree.hostId
         })
         if (owner.kind === 'resolved' && owner.hostId === hostId) {
-          ids.push(worktree.id)
+          addWorkspace(hostId, worktree.id)
         }
       }
     }
   }
   for (const folderWorkspace of sources.folderEntries) {
     if (subtreeGroupIds.has(folderWorkspace.projectGroupId)) {
-      ids.push(folderWorkspaceKey(folderWorkspace.id))
+      addWorkspace(getRepoExecutionHostId(folderWorkspace), folderWorkspaceKey(folderWorkspace.id))
     }
   }
-  return ids
+  return idsByHost
+}
+
+export function useProjectGroupWorkspaceScope(
+  subtreeGroupIds: ReadonlySet<string>
+): HeaderWorkspaceScope {
+  const repos = useAppStoreKey('repos')
+  const workspacesByRepoId = useAppStoreFields(['worktreesByRepo'], selectWorktreesByRepo)
+  const folderEntries = useAppStoreFields(['folderWorkspaces'], selectFolderWorkspaces)
+  return useMemo(
+    () =>
+      collectProjectGroupWorkspaceScope(subtreeGroupIds, {
+        repos,
+        workspacesByRepoId,
+        folderEntries
+      }),
+    [subtreeGroupIds, repos, workspacesByRepoId, folderEntries]
+  )
 }
 
 /** Live working / needs-you counts for a group subtree; recomputes on agent-status epochs and a 30s clock. */

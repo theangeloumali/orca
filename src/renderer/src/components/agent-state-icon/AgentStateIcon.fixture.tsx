@@ -8,6 +8,7 @@ const ALL_STATES: AgentIconState[] = [
   'review',
   'failed',
   'working',
+  'watching',
   'thinking',
   'idle',
   'paused'

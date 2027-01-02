@@ -183,7 +183,8 @@ export function renderWorktreeSectionHeaderRow(
               isPinnedHeader &&
                 ctx.pinDragOver &&
                 'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40',
-              row.repo && 'overflow-hidden'
+              row.repo && 'overflow-hidden',
+              isRepoHeader && 'project-header-row'
             )}
             data-group-tint={groupAppearance?.tint}
             style={{
@@ -236,10 +237,10 @@ export function renderWorktreeSectionHeaderRow(
               {...drag.handleAttributes}
               className={cn(
                 'flex min-w-0 flex-1 items-center gap-1.5 self-stretch',
-                // Reserve the actions' width only while they overlay the fold arrow.
-                ctx.foldBesideTitle &&
-                  (hostContext || isRepoHeader || isProjectGroupHeader) &&
-                  'can-hover:group-hover:pr-12 can-hover:group-has-[:focus-visible]:pr-12 can-hover:group-has-[button[aria-expanded=true]]:pr-12',
+                (isRepoHeader || (ctx.foldBesideTitle && (hostContext || isProjectGroupHeader))) &&
+                  (ctx.foldBesideTitle
+                    ? 'can-hover:group-hover:pr-12 can-hover:group-has-[:focus-visible]:pr-12 can-hover:group-has-[button[aria-expanded=true]]:pr-12'
+                    : 'can-hover:group-hover:pr-18 can-hover:group-has-[:focus-visible]:pr-18 can-hover:group-has-[button[aria-expanded=true]]:pr-18'),
                 drag.isDraggable && 'cursor-grab active:cursor-grabbing'
               )}
             >
@@ -254,7 +255,10 @@ export function renderWorktreeSectionHeaderRow(
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   {shownGroupColor?.color ? <ColorDot color={shownGroupColor.color} /> : null}
-                  <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
+                  <div
+                    data-section-title=""
+                    className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}
+                  >
                     {label}
                   </div>
                   {isPinnedHeader || ctx.foldBesideTitle ? collapseAffordance : null}

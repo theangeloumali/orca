@@ -1,5 +1,5 @@
 import React, { useId } from 'react'
-import { Activity } from 'lucide-react'
+import { AgentStateIcon } from '@/components/agent-state-icon/AgentStateIcon'
 import {
   BotRowChevron,
   BotRowMarkGlyph,
@@ -95,11 +95,7 @@ export function WorktreeCardLineEnd({
             className={CARD_TIME_SLOT_CLASS_NAME}
           >
             {mark === 'monitoring' ? (
-              <Activity
-                className="size-3 text-agent-working-text"
-                strokeWidth={2.4}
-                aria-hidden="true"
-              />
+              <AgentStateIcon state="watching" size={12} label={null} />
             ) : (
               <BotRowMarkGlyph mark={mark === 'page-prompt' ? 'permission' : mark} />
             )}

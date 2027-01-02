@@ -206,7 +206,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
           label={t('auto.components.sidebar.activeOnly.label', 'Active only')}
           ariaLabel={t(
             'auto.components.sidebar.activeOnly.filterAria',
-            'Show only workspaces with a running terminal'
+            'Show only workspaces with an open chat or terminal'
           )}
           checked={showOnlyRunningTerminals}
           onChange={setShowOnlyRunningTerminals}

@@ -38,30 +38,34 @@ function stoppedWslEnvironmentOf(
   return environmentId && isWslHostStopped(state, environmentId) ? environmentId : null
 }
 
-export function hasLiveTerminalOnHost(
+export function countLiveTerminalsOnHost(
   state: TerminalHostState,
   terminalTabs: Readonly<Record<string, readonly { id: string }[]>>,
   ptyIdsByTabId: Readonly<Record<string, readonly string[]>>,
   worktreeId: string,
   hostId: ExecutionHostId
-): boolean {
-  const tabs = terminalTabs[worktreeId]
-  if (!tabs?.length) {
-    return false
+): number {
+  const ptyIds = (terminalTabs[worktreeId] ?? []).flatMap((tab) => ptyIdsByTabId[tab.id] ?? [])
+  if (ptyIds.length === 0) {
+    return 0
   }
   const stoppedHost = stoppedWslEnvironmentOf(state, worktreeId, hostId)
-  return tabs.some((tab) =>
-    (ptyIdsByTabId[tab.id] ?? []).some(
-      (ptyId) =>
-        ptyOutlivesStoppedHost(ptyId, stoppedHost) &&
-        isExecutionHostForWorktree(
-          state,
-          worktreeId,
-          hostId,
-          getPtyExecutionHost(ptyId) ?? LOCAL_EXECUTION_HOST_ID
-        )
-    )
-  )
+  return ptyIds.filter(
+    (ptyId) =>
+      ptyOutlivesStoppedHost(ptyId, stoppedHost) &&
+      isExecutionHostForWorktree(
+        state,
+        worktreeId,
+        hostId,
+        getPtyExecutionHost(ptyId) ?? LOCAL_EXECUTION_HOST_ID
+      )
+  ).length
+}
+
+export function hasLiveTerminalOnHost(
+  ...terminalQuery: Parameters<typeof countLiveTerminalsOnHost>
+): boolean {
+  return countLiveTerminalsOnHost(...terminalQuery) > 0
 }
 
 export type OpenSessionSources = {

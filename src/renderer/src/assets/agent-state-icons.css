@@ -15,7 +15,8 @@
   color: var(--unread);
 }
 .agent-state-icon[data-agent-state-icon='review'],
-.agent-state-icon[data-agent-state-icon='working'] {
+.agent-state-icon[data-agent-state-icon='working'],
+.agent-state-icon[data-agent-state-icon='watching'] {
   color: var(--color-emerald-500);
 }
 .agent-state-icon[data-agent-state-icon='failed'] {
@@ -56,12 +57,10 @@
   stroke-linejoin: round;
 }
 
-/* Working: the trace scrolls one tile per beat and covers the still glyph. */
 .agent-state-icon__trace {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--background);
 }
 .agent-state-icon__trace svg {
   position: absolute;
@@ -74,6 +73,26 @@
 @keyframes agent-icon-trace {
   to {
     transform: translateX(-50%);
+  }
+}
+
+.agent-state-icon[data-agent-state-icon='watching'] .agent-state-icon__line {
+  stroke-opacity: 0.45;
+}
+.agent-state-icon__orbit-dot {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+.agent-state-icon__orbit {
+  animation: agent-icon-orbit calc(var(--agent-icon-beat) * 1.5) linear infinite;
+}
+@keyframes agent-icon-orbit {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -113,16 +132,15 @@
   }
 }
 
-/* Pause and hold the frame: unfocused window, still icon, or a row scrolled off screen. */
 .agent-state-icon:not(.agent-state-icon--moving) *,
 .agent-state-icon[data-animation-offscreen] .agent-state-icon__trace svg,
+.agent-state-icon[data-animation-offscreen] .agent-state-icon__orbit,
 .agent-state-icon[data-animation-offscreen] .agent-state-icon__flip,
 .agent-state-icon[data-animation-offscreen] .agent-state-icon__halo,
 [data-row-offscreen] .agent-state-icon * {
   animation-play-state: paused !important;
 }
 
-/* State change: 200 ms in, 150 ms out; only while the window is focused. */
 .agent-state-icon--live .agent-state-icon__layer--enter {
   transition:
     opacity 200ms var(--agent-icon-ease),

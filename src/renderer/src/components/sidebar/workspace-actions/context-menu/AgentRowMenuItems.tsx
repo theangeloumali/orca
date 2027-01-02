@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { Bell, BellOff, Check, Folder, SquareArrowOutUpRight } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Bell,
+  BellOff,
+  Check,
+  Folder,
+  SquareArrowOutUpRight
+} from 'lucide-react'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -14,6 +22,7 @@ import { useRowArchive } from '@/components/sidebar/threads/unified/use-row-arch
 import { useTranslate } from '@/i18n/use-translate'
 import { isAgentRowUnvisited } from '@/components/sidebar/workspace-card/activity/worktree-card-agent-ack-inputs'
 import { CopyTabIdMenuItem } from '@/components/tab-bar/pane-actions/CopyTabIdMenuItem'
+import { moveAgentInCard } from '@/components/sidebar/workspace-card/activity/move-agent-in-card'
 import { resolveAgentRowMenuTab, type AgentRowMenuTarget } from './agent-row-menu-target'
 
 export function AgentRowAwareMenuContent({
@@ -94,6 +103,7 @@ function AgentRowMenuItems({
   const markable = isAgentRowUnvisited(agent, 0)
   const { dismissAs, onArchive } = useRowArchive(agent.paneKey)
   const running = dismissAs === 'running'
+  const [moves] = useState(() => moveAgentInCard(target.element))
   const select = (action: () => void) => () => target.thread.run(action)
   return (
     <>
@@ -114,6 +124,18 @@ function AgentRowMenuItems({
             ? t('auto.components.sidebar.WorktreeContextMenu.8dacff1fe0', 'Mark Read')
             : t('auto.components.sidebar.WorktreeContextMenu.f50603c6b2', 'Mark Unread')}
         </DropdownMenuItem>
+      ) : null}
+      {moves ? (
+        <>
+          <DropdownMenuItem disabled={!moves.up} onSelect={select(() => moves.up?.())}>
+            <ArrowUp className="size-3.5" />
+            {t('accounts.order.moveUp', 'Move up')}
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!moves.down} onSelect={select(() => moves.down?.())}>
+            <ArrowDown className="size-3.5" />
+            {t('accounts.order.moveDown', 'Move down')}
+          </DropdownMenuItem>
+        </>
       ) : null}
       {reference ? (
         <CopyTabIdMenuItem

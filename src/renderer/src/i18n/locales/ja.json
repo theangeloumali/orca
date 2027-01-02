@@ -9662,8 +9662,8 @@
         "activeOnly": {
           "label": "アクティブのみ",
           "tooltipOn": "すべてのワークスペースを表示",
-          "tooltipOff": "実行中のターミナルがあるワークスペースのみ表示",
-          "filterAria": "実行中のターミナルがあるワークスペースのみ表示",
+          "tooltipOff": "開いているチャットまたはターミナルがあるワークスペースのみ表示",
+          "filterAria": "開いているチャットまたはターミナルがあるワークスペースのみ表示",
           "status": "{{total}} 件中 {{shown}} 件のプロジェクトを表示",
           "statusWorkspaces": "{{total}} 件中 {{shown}} 件のワークスペースを表示",
           "showAll": "すべて表示",
@@ -9729,7 +9729,6 @@
           "offer_other": "未分類の {{count}} 件をクライアントでグループ化…"
         },
         "AgentActivityBadges": {
-          "workspacesWithTerminals_other": "ターミナルが開いている: {{count}}",
           "agentsNeedYou": "対応待ちの Agent: {{count}}",
           "agentsWorking": "作業中の Agent: {{count}}"
         },
@@ -9741,6 +9740,11 @@
         },
         "SidebarColors": {
           "editAll": "サイドバーの色をすべて編集…"
+        },
+        "ProjectActivityMarks": {
+          "openChats_other": "開いているチャット: {{count}}",
+          "openTerminals_other": "開いているターミナル: {{count}}",
+          "needsYou": "対応待ち"
         }
       },
       "shared": {

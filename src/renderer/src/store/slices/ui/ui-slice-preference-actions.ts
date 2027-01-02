@@ -1,3 +1,4 @@
+import { rankAgentsInOrder } from '@/lib/agent-status/presentation/agent-row-order'
 import {
   DEFAULT_STATUS_BAR_USAGE_FORMAT,
   normalizeStatusBarUsageFormat
@@ -170,6 +171,12 @@ export function createUiPreferenceActions(set: AppStoreSet, get: AppStoreGet): P
         }
         return { notificationsMutedByWorktree: next }
       }),
+
+    agentRankByPaneKey: {},
+    setAgentOrder: (orderedPaneKeys) =>
+      set((s) => ({
+        agentRankByPaneKey: rankAgentsInOrder(s.agentRankByPaneKey, orderedPaneKeys)
+      })),
 
     filterRepoIds: [],
     setFilterRepoIds: (ids) => set({ filterRepoIds: ids }),
